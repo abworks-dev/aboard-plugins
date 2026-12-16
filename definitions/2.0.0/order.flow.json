@@ -1,0 +1,14 @@
+{
+  "format": "flow/1",
+  "id": "orders.amount-review",
+  "version": "1",
+  "title": "订单金额核算",
+  "requires": ["workflow.engine/1", "knowledge.search/1", "tool.calculate/1", "workflow.branch/1", "agent.runtime/1", "human.approval/1"],
+  "nodes": [
+    {"kind": "search", "template": "单价", "places": 0, "next": 2, "otherwise": 0},
+    {"kind": "calculate", "template": "$1.number * $input - $1.number2", "places": 2, "next": 3, "otherwise": 0},
+    {"kind": "condition", "template": "$2.exact >= 0", "places": 0, "next": 4, "otherwise": 0},
+    {"kind": "agent", "template": "请核对价格规则并解释应付金额。规则为 $1.text ，数量 $input ，核算金额 $2.decimal 元。", "places": 0, "next": 5, "otherwise": 0},
+    {"kind": "review", "template": "$4.text", "places": 0, "next": 0, "otherwise": 0}
+  ]
+}

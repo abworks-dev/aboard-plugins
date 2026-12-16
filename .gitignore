@@ -1,0 +1,11 @@
+/.data/
+/.dsh/
+__pycache__/
+/dist/
+/dist-v2/
+/delivery/
+*.exe
+*.test
+*.tmp
+.env
+.env.*

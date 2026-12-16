@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "plugins",
+  "items": [
+    {
+      "id": "aboard.agent.support",
+      "title": "售后答疑",
+      "version": "1.1.0",
+      "summary": "协助核对保修条件、整理回复。不会向买家发送消息或办理退款。",
+      "license": "LicenseRef-Aboard-Internal",
+      "path": "agents/support"
+    },
+    {
+      "id": "aboard.business.xianyu",
+      "title": "闲鱼商品管理",
+      "version": "1.1.0",
+      "summary": "管理本地商品、分类和库存，支持库存预警、批量状态变更和经营概览。不会向闲鱼发布或同步。",
+      "license": "LicenseRef-Aboard",
+      "path": "versions/xianyu-1.1"
+    },
+    {
+      "id": "aboard.examples.calc",
+      "title": "精确算术",
+      "version": "1.2.0",
+      "summary": "精确计算、单位换算和公历日期加减，保留分数与舍入说明。",
+      "license": "MIT",
+      "path": "examples/calc"
+    },
+    {
+      "id": "aboard.examples.glossary",
+      "title": "术语行首检索",
+      "version": "2.1.0",
+      "summary": "按资料行首检索术语。术语表单独保存，不自动提供给检索进程。",
+      "license": "LicenseRef-Aboard",
+      "path": "versions/glossary-model"
+    },
+    {
+      "id": "aboard.examples.outline",
+      "title": "列表行首检索",
+      "version": "2.0.0",
+      "summary": "在原有列表符号外，支持 1. 和 2) 等数字列表，保留原文位置。",
+      "license": "LicenseRef-Aboard",
+      "path": "versions/outline-2"
+    },
+    {
+      "id": "aboard.knowledge.passages",
+      "title": "SAG 段落检索",
+      "version": "1.0.0",
+      "summary": "仅检索本次输入，以非空正文行为段落，按 BM25 评分返回每份资料的最佳原词位置。",
+      "license": "LicenseRef-Aboard",
+      "path": "knowledge/passages"
+    },
+    {
+      "id": "aboard.knowledge.sag-wiki",
+      "title": "SAG Wiki 知识库",
+      "version": "1.1.0",
+      "summary": "按任务查找资料、核对出处，可在本机加密保存索引。",
+      "license": "LicenseRef-Aboard",
+      "path": "versions/sag-wiki-1.1"
+    },
+    {
+      "id": "aboard.workflow.settlement",
+      "title": "订单结算",
+      "version": "1.1.0",
+      "summary": "输入单价，核对整单金额和每份应付。只计算，不下单或扣款。",
+      "license": "LicenseRef-Aboard-Internal",
+      "path": "workflows/settlement"
+    }
+  ]
+}
