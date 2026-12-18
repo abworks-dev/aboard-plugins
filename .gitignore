@@ -9,3 +9,16 @@ __pycache__/
 *.tmp
 .env
 .env.*
+
+# Local development assistant instructions and configuration
+[Aa][Gg][Ee][Nn][Tt][Ss].md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.cursorrules
+.cursor/
+.claude/
+.agents/
+.dsh/
+.github/copilot-instructions.md
+.github/instructions/
