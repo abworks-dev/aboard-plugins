@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/Zleap-AI/SAG-Wiki",
+  "version": "1.0.5",
+  "apiReferenceCommit": "d127a7cac741b7ed7f25f18cf255bf8f10d64947",
+  "githubRelease": {
+    "tag": "v1.0.5",
+    "tagObject": "dd5142dca94b215d1254d002003a587affa4ce1f",
+    "commit": "0f2e860c4e576fe513ee2e18bfa9f4e0585b694d",
+    "buildMetadataSha256": "46286f5a0bad2fa70d08f03e5b15aa1814765b05b5ab43002ef1fbcea1d998cb"
+  },
+  "npm": {
+    "name": "@zleap-ai/sag",
+    "url": "https://registry.npmjs.org/@zleap-ai/sag/-/sag-1.0.5.tgz",
+    "size": 139340722,
+    "sha256": "9303a880f6aa86f496eac5bdc962fd34721de79a8b67eebe3bd0d16521f6f40c",
+    "integrity": "sha512-gptLECF0UrZoCgk8OAVTLP713FR79hNYIVUeNu2O//LaZO4SjibvlQ8aY22au3dwzlUd8GdJhRE4WEV0Lr/yYw=="
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "735a34d013f65abea13a18ded72eda3362156cdab391fe3e48649730b3aafa2c"
+  },
+  "windows-amd64": {
+    "member": "package/native/win32-x64/sag.exe",
+    "size": 51183616,
+    "sha256": "6be3fefb660e5377ebcd29c08ada9b4478546331097bdc233a50e8e6ab44e68f",
+    "embeddedBuildId": "release-df5bffd7852b16c5"
+  }
+}
