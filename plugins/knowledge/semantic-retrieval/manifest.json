@@ -1,0 +1,15 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.retrieval.semantic",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/semantic-retrieval",
+  "license": "Apache-2.0",
+  "domains": [
+    {
+      "id": "knowledge.retrieval",
+      "label": "Semantic Vector Hybrid Retrieval",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

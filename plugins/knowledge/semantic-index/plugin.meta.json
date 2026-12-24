@@ -1,0 +1,27 @@
+{
+  "title": "知识语义向量索引构建器",
+  "summary": "纯 Go 标准库离线语义向量索引插件，为已有文本及 TXT、PDF、XLSX、SRT、VTT 解析单元构建 128 维 L2 归一化 int8 量化向量（semantic-vec-v1）及 index-v1 兼容索引，单单元零跨源信息泄漏并保留精确引用坐标。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "index",
+    "semantic",
+    "vector",
+    "embedding"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

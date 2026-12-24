@@ -1,0 +1,138 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.connector.external",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/external-connector",
+  "license": "Apache-2.0",
+  "actions": [
+    {
+      "id": "external.knowledge.prepare-query",
+      "label": "Prepare Governed External Knowledge Query",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "instanceId": { "type": "string", "maxLength": 128 },
+          "resourceId": { "type": "string", "maxLength": 128 },
+          "workspaceId": { "type": "string", "maxLength": 128 },
+          "query": { "type": "string", "maxLength": 2048 },
+          "limit": { "type": "integer" },
+          "allowedFieldsJson": { "type": "string", "maxLength": 2048 },
+          "filtersJson": { "type": "string", "maxLength": 4096 }
+        },
+        "required": [
+          "instanceId",
+          "resourceId",
+          "workspaceId",
+          "query",
+          "limit",
+          "allowedFieldsJson",
+          "filtersJson"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "canonicalRequestJson": { "type": "string", "maxLength": 8192 },
+          "requestDigest": { "type": "string", "maxLength": 64 },
+          "allowedFieldCount": { "type": "integer" },
+          "appliedFilterCount": { "type": "integer" }
+        },
+        "required": [
+          "canonicalRequestJson",
+          "requestDigest",
+          "allowedFieldCount",
+          "appliedFilterCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "external.knowledge.verify-result",
+      "label": "Verify External Knowledge Hits and Citations",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "instanceId": { "type": "string", "maxLength": 128 },
+          "resourceId": { "type": "string", "maxLength": 128 },
+          "expectedVersion": { "type": "string", "maxLength": 128 },
+          "allowedSourceIdsJson": { "type": "string", "maxLength": 4096 },
+          "hitsJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": [
+          "instanceId",
+          "resourceId",
+          "expectedVersion",
+          "allowedSourceIdsJson",
+          "hitsJson"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "verifiedHitsJson": { "type": "string", "maxLength": 8192 },
+          "resultDigest": { "type": "string", "maxLength": 64 },
+          "verifiableCount": { "type": "integer" },
+          "unverifiedClueCount": { "type": "integer" },
+          "revokedExcludedCount": { "type": "integer" },
+          "versionDriftRejectedCount": { "type": "integer" }
+        },
+        "required": [
+          "verifiedHitsJson",
+          "resultDigest",
+          "verifiableCount",
+          "unverifiedClueCount",
+          "revokedExcludedCount",
+          "versionDriftRejectedCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "external.knowledge.convert-dsl",
+      "label": "Convert Upstream Knowledge Pipeline DSL Offline",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "sourceVendor": { "type": "string", "maxLength": 64 },
+          "dslJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": ["sourceVendor", "dslJson"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "sourceVendor": { "type": "string", "maxLength": 64 },
+          "diffJson": { "type": "string", "maxLength": 8192 },
+          "diffDigest": { "type": "string", "maxLength": 64 },
+          "credentialsStripped": { "type": "boolean" },
+          "strippedCredentialCount": { "type": "integer" },
+          "mappableCount": { "type": "integer" },
+          "rewriteRequiredCount": { "type": "integer" },
+          "vendorSpecificCount": { "type": "integer" },
+          "unsupportedCount": { "type": "integer" },
+          "publishBlocked": { "type": "boolean" }
+        },
+        "required": [
+          "sourceVendor",
+          "diffJson",
+          "diffDigest",
+          "credentialsStripped",
+          "strippedCredentialCount",
+          "mappableCount",
+          "rewriteRequiredCount",
+          "vendorSpecificCount",
+          "unsupportedCount",
+          "publishBlocked"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

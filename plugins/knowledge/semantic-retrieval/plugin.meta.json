@@ -1,0 +1,27 @@
+{
+  "title": "知识语义向量混合检索器",
+  "summary": "纯 Go 标准库离线语义向量与词项混合检索插件，支持 semantic-vec-v1 预计算量化向量与 index-v1 即时向量评分，实现中英跨语、同义词与模糊词形召回，严格校验可验证 UTF-8 引用区间、内外绑定隔离与撤销集合过滤。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "retrieval",
+    "semantic",
+    "vector",
+    "hybrid"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

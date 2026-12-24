@@ -1,0 +1,27 @@
+{
+  "title": "外部知识连接器与 DSL 转换器",
+  "summary": "纯 Go 标准库离线外部知识连接与治理参考插件（K-011/K-015），提供外发查询最小化校验、上游结果版本/来源校验与引用线索分级，以及 Dify/RAGFlow 知识管道 DSL 离线差异转换与凭据剥离。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "connector",
+    "external",
+    "dsl",
+    "governance"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}
