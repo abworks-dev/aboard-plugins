@@ -30,15 +30,12 @@ jobs:
         run: python -B scripts/build_passages.py --verify-clean
       - name: Rebuild the complete knowledge application in isolation
         run: python -B scripts/build_knowledge.py --verify-clean
-      - name: Verify the computation SDK, arithmetic vectors and isolated rebuild
-        run: |
-          python -B scripts/plugin.py doctor
-          python -B scripts/plugin.py check
-          python -B scripts/plugin.py verify-clean
       - name: Rebuild both support agent packages offline
         run: python -B scripts/build_agent.py --verify-clean
-      - name: Rebuild both order settlement workflow packages offline
-        run: python -B scripts/build_workflow.py --verify-clean
+      - name: Rebuild the independent Eino engine with locked dependencies
+        run: python -B scripts/build_engine.py --fetch-public --verify-clean
+      - name: Rebuild the finite interpreter and the restricted test profile offline
+        run: python -B scripts/build_finite.py --verify-clean
       - name: Check declarative examples outside the repositories
         run: python -B scripts/check_definitions.py
       - name: Keep review artifacts
@@ -50,3 +47,21 @@ jobs:
             dist-v2/*
           if-no-files-found: error
           retention-days: 7
+  independent-computation:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.2'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rebuild and verify the SDK v2 calculator offline
+        run: python -B -X utf8 scripts/plugin.py verify-clean --out .data/logs/ci-calc-v2
+      - name: Rebuild and verify the SDK v2 settlement package offline
+        run: python -B -X utf8 scripts/plugin.py verify-clean --source workflows/settlement/v2 --out .data/logs/ci-settlement-v2

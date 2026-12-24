@@ -4,7 +4,19 @@
 
 官方独立插件集合。第一项交付为 [列表行首检索](examples/outline/retrieval.go)，提供方 `outline.prefix.v1`。匹配时忽略缩进和 `- `、`* `、`• ` 三种列表前缀，返回原字段的 UTF-8 半开字节位置。通过现有设置面板选择标题和正文、仅标题或仅正文。
 
+## Eino 通用工作流引擎
+
+[引擎程序](workflows/eino/engine.go)使用 Eino v0.9.22 编译 `flow/1`，执行前向分支，等待委派或人工决定。插件标识为 `aboard.engine.eino`，版本为 `1.0.0`，许可标识为 `LicenseRef-Aboard-Internal`。Windows amd64 本机验证范围及依赖见[独立构建](docs/development.md#通用工作流引擎)。工作区启用引擎后可导入不同业务模板。引擎只负责编排，工作区另行配置检索、计算和智能体。停用前先处理等待中的运行，再次启用不会接管旧审批。
+
+## 有限图解释器
+
+[有限图解释器](workflows/finite/engine.go) `aboard.engine.finite` 1.0.0 与 Eino 工作流引擎使用同一完整协议。它按当前节点逐步解释前向图，只依赖 Go 标准库和公开 SDK。两者都能使用下方三份模板。切换前先完成仍需处理的人工复核和委派。确认停用当前引擎后再启用另一份，原发布版可直接发起新运行。历史按原编号和当前读权查看。
+
+[构建和验证](docs/development.md#有限图解释器)还会生成 `aboard.engine.finite.auto` 1.0.0。这是用于验证缺少人工复核能力的受限样本。含复核节点的流程会在预览时被拒绝，即使本次输入不会经过该节点。两包均为 Windows amd64 本机原生程序，许可标识为 `LicenseRef-Aboard-Internal`。
+
 ## 业务模板
+
+最小试用可导入[库存数量复核](definitions/2.1.0/quantity.flow.json)，选本区任务，输入 `9` 和 `10` 分别检查低库存和充足两个出口。若本区已选用检索服务，可导入[资料研读](definitions/2.1.0/reading.flow.json)检查命中和未命中。两份模板都只声明所需能力，见[文件摘要](definitions/2.1.0/SHA256SUMS)。
 
 [订单金额核算](definitions/2.0.0/order.flow.json)和[售后复核员](definitions/2.0.0/support.role.json)各自可单独使用。先核对[文件摘要](definitions/2.0.0/SHA256SUMS)。从工作流的「流程模板」或智能体的「新建智能体」选择相应模板文件，核对步骤或指令后填入草稿，再编辑、保存和发布。无需安装下方示例程序。发布不会启动任务或开通工具。
 
@@ -12,15 +24,13 @@
 
 ## 售后答疑智能体
 
-[1.0.0 售后答疑员](agents/support/)使用 Pi，适合先给简短答复，再根据买家补充的信息追问。[1.1.0 售后复核员](agents/support/)使用 Eino，可按授权读取资料版本、检索知识和核算金额。回答供人工核对，插件不会直接联系买家或办理退款。
+[1.0.0 售后答疑员](agents/support/support.go)使用 Pi，适合先给简短答复，再根据买家补充的信息追问。[1.1.0 售后复核员](agents/support/support.go)使用 Eino，可按授权读取资料版本、检索知识和核算金额。回答供人工核对，插件不会直接联系买家或办理退款。
 
 安装前由管理员核准来源和完整包摘要。两版可同时安装，同一工作区只能启用一版。先停用当前版本，再启用目标版本，新建角色并核对运行环境。工具、模型和发送范围均由用户确认，安装和再次启用不会代为授权。见[版本和验证记录](specs/003-definitions/tasks.md#agent-bundle-90)、[适配源码](agents/support/support.go)及[独立复建方法](docs/development.md#快速验证)。
 
 ## 订单结算工作流
 
-[两列版 1.0.0](workflows/settlement/)按单价乘件数、减优惠、分摊。[纵向版 1.1.0](workflows/settlement/)在分摊前增加服务费。以单价 17.50 元、3 件、整单减 2 元、平均分为 2 份为例，每份 25.25 元。加入 5% 服务费后，每份精确值为 2121/80 元，显示 26.51 元。每一步使用上一步的精确值，展示值不用于分摊余数结清。
-
-只启用本区工作流计算，另有独立个人备忘。不会读订单、授予智能体工具或产生交易。安装前核对旁置摘要及管理员核准的本机执行权限。见[复建方法](docs/development.md#快速验证)。
+[订单结算 2.0.0](workflows/settlement/v2/README.md)的工作区动作 `math.settlement` 供工作流使用。独立模板包含数量、扣款、服务费和分摊四步。以单价 17.50 元、3 件、整单减 2 元、服务费率 5%、平均分为 2 份为例，每份精确值为 `2121/80` 元，显示 `26.51` 元。每一步使用上一步的精确值。管理员分别核对 worker 包与模板摘要，由 Host 核准本区调用。[历史版本记录](specs/002-compute/tasks.md#workflow-bundle-89)
 
 ## 闲鱼商品管理 1.1.0
 
@@ -50,7 +60,7 @@
 
 ## 精确算术与开发工具
 
-[计算起步指南](docs/compute.md)提供 `new`、`doctor`、`check`、`test`、`pack`、`dev`、`inspect`、`try`、`logs`、`starter` 和 `verify-clean`。精确算术走[单独版本锁](compute.lock.json)，与检索包共用本机管理中心。工作流节点和智能体工具需在每个工作区分别授权。参见[交付范围](specs/002-compute/tasks.md)。
+[计算开发指南](docs/compute.md)提供通过公开 SDK v2 的依赖检查、试算、归档检查、复建和诊断命令。本地作者试算运行刚编译的受信源码。工作流节点与智能体工具的实际调用由 Host 在各工作区分别授权。[SDK 版本锁](pluginsdk-v2.lock.json) · [交付记录](specs/002-compute/tasks.md#plugin-compute-cutover-20261222)
 
 ## 独立验证
 
