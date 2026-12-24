@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "generatedFrom": "aboard-plugins market.json v1 plus the existing independent delivery locks",
+  "catalogSha256": "0329b53239ac8726820b79c75931b326e893860a9437b69cbc1e7911787e0b28",
+  "releases": [
+    {"id":"aboard.agent.support","version":"1.1.0","product":"role-bundle","scope":"workspace","module":"agent","license":"LicenseRef-Aboard-Internal","entries":["role"],"features":[],"notes":"角色与回答策略；不是通用智能体运行时，也不能在 V1 声明中自证运行时"},
+    {"id":"aboard.business.xianyu","version":"1.1.0","product":"application","scope":"workspace","module":"business","license":"LicenseRef-Aboard","entries":["application"],"features":[],"notes":"业务应用页面；旧检索封装不提供知识检索"},
+    {"id":"aboard.examples.calc","version":"1.2.0","product":"tool","scope":"workspace","module":"compute","license":"MIT","entries":["tool","workflow"],"features":["calculate.tool","calculate.workflow"],"notes":"双入口逐项验证；工作流与智能体分别授权"},
+    {"id":"aboard.examples.glossary","version":"2.1.0","product":"knowledge-bundle","scope":"workspace","module":"knowledge","license":"LicenseRef-Aboard","entries":["search"],"features":["records"],"notes":"检索及术语记录，不自动向检索进程提供术语数据"},
+    {"id":"aboard.examples.outline","version":"2.0.0","product":"knowledge-bundle","scope":"workspace","module":"knowledge","license":"LicenseRef-Aboard","entries":["search"],"features":["records"],"notes":"行首检索及设置面板"},
+    {"id":"aboard.knowledge.passages","version":"1.0.0","product":"retriever","scope":"workspace","module":"knowledge","license":"LicenseRef-Aboard","entries":["search"],"features":["records"],"notes":"仅检索本次输入中的资料段落"},
+    {"id":"aboard.knowledge.sag-wiki","version":"1.1.0","product":"knowledge-bundle","scope":"workspace","module":"knowledge","license":"LicenseRef-Aboard","entries":["search","view"],"features":["index"],"notes":"独立页面与索引；本区添加、授权和索引建立分别确认"},
+    {"id":"aboard.workflow.settlement","version":"1.1.0","product":"workflow-extension","scope":"workspace","module":"workflow","license":"LicenseRef-Aboard-Internal","entries":["workflow","view"],"features":["calculate.workflow"],"notes":"只提供工作流计算节点和金额备忘，不提供智能体工具"},
+    {"id":"aboard.engine.eino","version":"1.0.0","product":"engine","scope":"workspace","module":"workflow","license":"LicenseRef-Aboard-Internal","entries":["workflow"],"features":["workflow.review"],"notes":"完整流程控制能力，检索和计算另授权；仅本地已核制品"},
+    {"id":"aboard.engine.finite","version":"1.0.0","product":"engine","scope":"workspace","module":"workflow","license":"LicenseRef-Aboard-Internal","entries":["workflow"],"features":["workflow.review"],"notes":"支持等待人工；仅在引擎核验后切换"},
+    {"id":"aboard.engine.finite.auto","version":"1.0.0","product":"engine","scope":"workspace","module":"workflow","license":"LicenseRef-Aboard-Internal","entries":["workflow"],"features":[],"notes":"受限解释器；含人工复核定义的预览必须拒绝，不得继承完整引擎能力"}
+  ],
+  "dependencies": [
+    {"consumer":"local.research","relation":"required","target":"knowledge.search"},
+    {"consumer":"orders.review","relation":"required","target":"knowledge.search"},
+    {"consumer":"aftercare.reviewer","relation":"required","target":"knowledge.search"},
+    {"consumer":"quantities.review","relation":"required","target":"workflow.engine/1"},
+    {"consumer":"orders.review","relation":"required","target":"tool.calculate/1"},
+    {"consumer":"orders.review","relation":"required","target":"workflow.engine/1"},
+    {"consumer":"orders.review","relation":"required","target":"agent.runtime/1"},
+    {"consumer":"orders.review","relation":"required","target":"human.approval/1"},
+    {"consumer":"optional.chat","relation":"optional","target":"knowledge.search"},
+    {"consumer":"legacy.dashboard","relation":"conflict","target":"modern.dashboard"},
+    {"consumer":"可选经营看板","relation":"recommended","target":"inventory"},
+    {"consumer":"dual.notification","relation":"soft-conflict","target":"single.notification"}
+  ]
+}

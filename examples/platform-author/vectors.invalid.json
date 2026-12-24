@@ -1,0 +1,3 @@
+[
+  {"action": "demo.count", "input": {"text": 7}, "output": {"count": 1}}
+]

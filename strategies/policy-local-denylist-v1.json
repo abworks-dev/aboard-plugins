@@ -1,0 +1,22 @@
+{
+  "id": "local.denylist",
+  "version": "1.0.0",
+  "kind": "offline-restriction-policy",
+  "contract": "host.policy.restriction.v1",
+  "scope": "workspace",
+  "supportedActions": ["tasks.summary"],
+  "response": {
+    "policy": "privacy.mask",
+    "effect": "retain",
+    "hide": ["assignee"]
+  },
+  "failClosed": ["missing", "timeout", "unauthorized", "revoked", "disconnected", "expired", "unknown-field"],
+  "authority": {
+    "canGrant": false,
+    "canApprove": false,
+    "canIssueCredentials": false,
+    "canReadDatabase": false,
+    "canStartIdentityService": false,
+    "network": "disabled"
+  }
+}

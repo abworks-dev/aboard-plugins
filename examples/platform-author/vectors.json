@@ -1,0 +1,5 @@
+[
+  {"action": "demo.count", "input": {"text": "你好🌍"}, "output": {"count": 3}},
+  {"action": "demo.count", "input": {"text": ""}, "output": {"count": 0}},
+  {"action": "demo.summary", "input": {"count": 7}, "output": {"count": 7}}
+]

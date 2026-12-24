@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "context": {"installation":"install-a","tenant":"tenant-a","principal":"reader-a","session":"session-a","scope":"workspace","workspace":"research-a","openEpoch":"epoch-7","action":"tasks.summary","binding":"operation-b7","grantRevision":"5","compositionRevision":"9","policyRevision":"3"},
+  "fields": ["title", "status", "assignee"],
+  "mandatory": ["privacy.mask"],
+  "implementations": [
+    {"id":"local.denylist","kind":"offline","response":{"policy":"privacy.mask","until":2000000000,"effect":"retain","hide":["assignee"]}},
+    {"id":"team.allowlist","kind":"offline","response":{"policy":"privacy.mask","until":2000000000,"effect":"retain","hide":["title","assignee"]}}
+  ],
+  "cases": [
+    {"name":"denylist keeps title and status","implementation":"local.denylist","expected":{"state":"retain","fields":["title","status"]}},
+    {"name":"allowlist narrows independently","implementation":"team.allowlist","expected":{"state":"retain","fields":["status"]}},
+    {"name":"no response fails closed","implementation":null,"expected":{"state":"deny","fields":[]}},
+    {"name":"expired response fails closed","implementation":"local.denylist","until":1,"expected":{"state":"deny","fields":[]}},
+    {"name":"unknown field fails closed","implementation":"local.denylist","hide":["body"],"expected":{"state":"deny","fields":[]}},
+    {"name":"other workspace fails closed","implementation":"local.denylist","workspace":"research-b","expected":{"state":"deny","fields":[]}},
+    {"name":"approval gate does not dispatch","implementation":"local.denylist","effect":"review","expected":{"state":"review","fields":[]}}
+  ]
+}

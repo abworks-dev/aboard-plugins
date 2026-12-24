@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "context": {
+    "installation": "install-a",
+    "tenant": "tenant-a",
+    "principal": "reader-a",
+    "session": "session-a",
+    "scope": "workspace",
+    "workspace": "research-a",
+    "openEpoch": "epoch-7",
+    "action": "tasks.summary",
+    "binding": "operation-b7",
+    "grantRevision": "5",
+    "compositionRevision": "9",
+    "policyRevision": "3"
+  },
+  "fields": ["title", "status", "assignee"],
+  "mandatory": ["privacy.mask"],
+  "strategies": [
+    "strategies/policy-local-denylist-v1.json",
+    "strategies/policy-team-allowlist-v1.json"
+  ],
+  "cases": [
+    {"name": "local retain with denylist", "strategy": "local.denylist", "event": "normal", "expected": {"state": "retain", "fields": ["title", "status"]}},
+    {"name": "team retain with allowlist", "strategy": "team.allowlist", "event": "normal", "expected": {"state": "retain", "fields": ["status"]}},
+    {"name": "missing response", "strategy": null, "event": "missing", "expected": {"state": "deny", "fields": []}},
+    {"name": "timeout", "strategy": "local.denylist", "event": "timeout", "expected": {"state": "deny", "fields": []}},
+    {"name": "unauthorized workspace", "strategy": "local.denylist", "event": "unauthorized", "expected": {"state": "deny", "fields": []}},
+    {"name": "revoked session", "strategy": "team.allowlist", "event": "revoked", "expected": {"state": "deny", "fields": []}},
+    {"name": "disconnected policy source", "strategy": "team.allowlist", "event": "disconnected", "expected": {"state": "deny", "fields": []}},
+    {"name": "expired response", "strategy": "local.denylist", "event": "expired", "expected": {"state": "deny", "fields": []}},
+    {"name": "unknown field", "strategy": "local.denylist", "event": "unknown-field", "expected": {"state": "deny", "fields": []}},
+    {"name": "approval review never dispatches", "strategy": "local.denylist", "event": "review", "expected": {"state": "review", "fields": []}}
+  ]
+}
