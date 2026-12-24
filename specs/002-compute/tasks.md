@@ -8,6 +8,22 @@
 
 - [x] T005 [US4] 父会话按 SC-003 独立交付两版工作流插件、离线复建和消费回执。依赖公开工作流 SDK。
 
+<a id="plugin-compute-cutover-20261222"></a>
+## T004、T005 接入 v2 插件平台
+
+2026-12-22，计算制品代理按[本轮授权](../../docs/authorization.md#plugin-compute-cutover-20261222)迁移[精确算术](../../examples/calc/v2/README.md)和[订单结算](../../workflows/settlement/v2/README.md)。输入使用 Host 冻结的 SDK r2 `v2.0.0`，归档 SHA-256 为 `e3d8ec2cd5a1167cc47919fd1507a3d28f6462a1bf8cb6e12de7d048720d55c9`。两包各用 Go 1.27.2 Windows amd64 在独立临时目录复建两次，模块只通过本地文件代理获取。两轮的完整 ZIP 与 worker 字节均一致。公开 CLI 的 `pack`、`inspect`、`validate` 和 `test` 通过，类型反例返回退出码 `1`。真实处理函数及编译后进程分别通过相同向量，核对进程退出和应答后的标准输出边界。
+
+- T004 的工作区动作 `math.expression` 通过 61 条向量，覆盖原算术、进制、单位和日期、舍入、错误码及精度边界。[算术 ZIP](../../.data/logs/plugin-compute-cutover-1222-calc/aboard.examples.calc-2.0.0-windows-amd64.zip) SHA-256 为 `92092631a6f4e2a734800037d39701fe92f6418567af043a9a9a6c65078a398d`，worker 为 `a09c51729e2c53348f07a56be2c11055c779ead1b010a49649d9bf105f0c93b5`。[离线验证日志](../../.data/logs/plugin-compute-cutover-1222-calc.log)
+- T005 的工作区动作 `math.settlement` 通过 14 条向量。真实节点串联验证金额和费率使用精确分数，分摊 `2121/80` 的两位展示值为 `26.51`。[结算 ZIP](../../.data/logs/plugin-compute-cutover-1222-settlement/aboard.workflow.settlement-2.0.0-windows-amd64.zip) SHA-256 为 `ec0995ecd813c211afcd76d627d0de1a2e2b4ed303e86dbae918c41f0f80239f`，worker 为 `5c0d1e23016e8e23525633f440e954feb1966963eb8851b2a2294e7de108b287`。[结算节点模板](../../.data/logs/plugin-compute-cutover-1222-settlement/node-template.json)保留 1.1.0 的纵向四步，独立 SHA-256 为 `f65e4c5846c635ef944262061d0044eea71bc495c9c450c86b1e04f87e78bf76`。[离线验证日志](../../.data/logs/plugin-compute-cutover-1222-settlement.log)
+
+上述为作者侧交付。Host 独立验证核收、`workflow.calculate` 与 `tool.calculate` 的用途区分和旧接入退役，Workbench 记录联合验收。原件保留至替代接入通过。
+
+### 作者工具切换
+
+同日，计算制品代理将[开发指南](../../docs/compute.md)、[本地作者命令](../../scripts/plugin.py)、[共享快速检查](../../scripts/verify.py)的 `compute` 和 `workflow` 及 [CI 计算检查](../../.github/workflows/check.yml)切到 v2。[SDK v2 仓库锁](../../pluginsdk-v2.lock.json)核对同一份冻结归档。`inspect` 通过公开 CLI 只读检查，`try` 以 `sdk.Exchange` 启动刚编译的受信作者进程，使用当前 OS 用户权限。工作区授权和受控执行由 Host 验证。旧试算接收器调用已移除。旧算术与旧结算复建分别要求显式使用 `legacy-v1` 或指定旧版，并只取历史文件清单。
+
+[算术试算](../../.data/logs/plugin-compute-cutover-1222-try-calc-final.log)得到 `1/3` 和 `0.33`，[结算试算](../../.data/logs/plugin-compute-cutover-1222-try-settlement.log)得到 `2121/80` 和 `26.51`，均标记舍入。[只读归档检查](../../.data/logs/plugin-compute-cutover-1222-inspect.log)通过，[错误整包摘要](../../.data/logs/plugin-compute-cutover-1222-inspect-bad-pin.log)和[错误 SDK 归档](../../.data/logs/plugin-compute-cutover-1222-invalid-sdk.log)被拒。两个共享检查通过，[算术](../../.data/logs/plugin-compute-cutover-1222-cli-calc.log)和[结算](../../.data/logs/plugin-compute-cutover-1222-cli-settlement.log)通过新入口各复建两轮，保持上方 ZIP 与 worker 摘要。[旧算术 1.2.0](../../.data/logs/plugin-compute-cutover-1222-history-calc-final.log)、[旧结算 1.0.0](../../.data/logs/plugin-compute-cutover-1222-history-settlement-100.log)和[旧结算 1.1.0](../../.data/logs/plugin-compute-cutover-1222-history-settlement.log)逐字节匹配已交付归档。远端 CI 尚未触发。
+
 <a id="combination-91"></a>
 ## T004、T005 组合消费复核
 

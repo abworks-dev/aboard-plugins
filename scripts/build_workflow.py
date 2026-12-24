@@ -1,4 +1,4 @@
-"""Build both workflow versions offline. Refuse to overwrite a release."""
+"""Rebuild the two historical order settlement packages offline."""
 import argparse
 from hashlib import sha256
 import json
@@ -15,13 +15,16 @@ PROJECT = Path('workflows/settlement')
 SDK = 'v0.9.0'
 VERSIONS = ('1.0.0', '1.1.0')
 MODULE = 'github.com/abworks-dev/aboard-plugins/workflows/settlement'
+HISTORICAL_INPUTS = ('cmd/pack/main.go', 'cmd/worker/main.go', 'go.mod', 'go.sum', 'settlement.go', 'settlement_test.go')
 
 
 def source(version):
     root = build.ROOT / PROJECT
     h = sha256(version.encode())
-    for file in sorted(p for p in root.rglob('*') if p.is_file()):
-        h.update(file.relative_to(root).as_posix().encode() + b'\0')
+    for name in HISTORICAL_INPUTS:
+        file = root / name
+        build.require(file.resolve() == file and file.is_file(), 'missing or linked historical input')
+        h.update(name.encode() + b'\0')
         h.update(sha256(file.read_bytes()).digest())
     return h.hexdigest()
 
@@ -52,34 +55,45 @@ def files(root):
     return {p.relative_to(root): sha256(p.read_bytes()).digest() for p in root.rglob('*') if p.is_file()}
 
 
+def copy_inputs(project):
+    for name in HISTORICAL_INPUTS:
+        src = build.ROOT / PROJECT / name
+        build.require(src.resolve() == src and src.is_file(), 'missing or linked historical input')
+        target = project / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, target)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=build.ROOT / 'dist-workflow')
+    parser.add_argument('--version', choices=VERSIONS, required=True)
     parser.add_argument('--initialize-sums', action='store_true')
     parser.add_argument('--verify-clean', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
-    for version in VERSIONS:
-        target = out / ('settlement-' + version)
-        build.build(target, args.initialize_sums and version == VERSIONS[0], project=build.ROOT / PROJECT,
-                    version=SDK, validate=lambda d: verify(d, version),
-                    flags_for=lambda: f'-X {MODULE}.Version={version} -X {MODULE}.SourceDigest={source(version)}')
-        reference = build.ROOT / 'delivery' / target.name
-        if reference.is_dir() and target != reference:
-            build.require(files(reference) == files(target), 'drift from delivered workflow')
+    version = args.version
+    target = out / ('settlement-' + version)
+    with tempfile.TemporaryDirectory(prefix='aboard-settlement-v1-') as tmp:
+        project = Path(tmp)
+        copy_inputs(project)
+        build.build(target, args.initialize_sums, project=project,
+                     version=SDK, validate=lambda d: verify(d, version),
+                     flags_for=lambda: f'-X {MODULE}.Version={version} -X {MODULE}.SourceDigest={source(version)}')
+    reference = build.ROOT / 'delivery' / target.name
+    if reference.is_dir() and target != reference:
+        build.require(files(reference) == files(target), 'drift from delivered workflow')
     if args.verify_clean:
         with tempfile.TemporaryDirectory() as tmp:
             clean = Path(tmp)
-            shutil.copytree(build.ROOT / PROJECT, clean / PROJECT)
+            copy_inputs(clean / PROJECT)
             for name in ('scripts/build.py', 'scripts/check_package.py', 'scripts/build_workflow.py',
                          'workflow.lock.json', f'deps/pluginsdk-{SDK}.zip'):
                 (clean / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(build.ROOT / name, clean / name)
-            subprocess.run([sys.executable, '-B', 'scripts/build_workflow.py'], cwd=clean, check=True)
-            for version in VERSIONS:
-                target = 'settlement-' + version
-                build.require(files(out / target) == files(clean / 'dist-workflow' / target), 'isolated rebuild')
-            print('clean standalone workflow builds matched both releases')
+            subprocess.run([sys.executable, '-B', 'scripts/build_workflow.py', '--version', version], cwd=clean, check=True)
+            build.require(files(target) == files(clean / 'dist-workflow' / target.name), 'isolated rebuild')
+            print('clean standalone workflow build matched the frozen release')
 
 
 if __name__ == '__main__':

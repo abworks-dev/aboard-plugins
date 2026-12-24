@@ -1,0 +1,33 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.examples.calc",
+  "publisher": "aboard",
+  "source": "magpie-community/plugins@58b4d282eb3d681f951e5403a873acf29e4ff30f/packages/calc · Go 移植",
+  "license": "MIT",
+  "version": "2.0.0",
+  "platform": "windows-amd64",
+  "actions": [
+    {
+      "id": "math.expression",
+      "label": "精确算术",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {"expression": {"type": "string", "maxLength": 512}, "places": {"type": "integer"}},
+        "required": ["expression", "places"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "maxLength": 32},
+          "exact": {"type": "string", "maxLength": 2470},
+          "decimal": {"type": "string", "maxLength": 2470},
+          "rounded": {"type": "boolean"}
+        },
+        "required": ["code"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

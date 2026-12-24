@@ -1,8 +1,7 @@
-"""Offline Windows amd64 author tools for a trusted Aboard computation project."""
+"""Offline v2 inspection and author trial, plus the historical v1 arithmetic entry."""
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,22 +11,24 @@ import time
 import zipfile
 
 from build import ROOT, build, require, proxy
-from check_package import frame
 
 PROJECT = ROOT / 'examples/calc'
 MODULE = 'github.com/abworks-dev/aboard-plugins/examples/calc'
 SDK = 'v0.2.0'
 IDENTITY = re.compile(r'[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+')
 VERSION = re.compile(r'(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}')
+HISTORICAL_INPUTS = (
+    'cmd/pack/main.go', 'cmd/worker/main.go', 'expr.go', 'go.mod', 'go.sum',
+    'LICENSE', 'measure.go', 'measure_test.go', 'plugin.go', 'plugin_test.go',
+)
 
 
 def inputs():
     require(PROJECT.resolve() == PROJECT, 'linked project')
-    for p in sorted(PROJECT.rglob('*')):
-        require(p.resolve() == p, 'linked project input')
-        if p.is_file():
-            require(p.suffix == '.go' or p.name in ('LICENSE', 'go.mod', 'go.sum'), 'unexpected project input')
-            yield p
+    for name in HISTORICAL_INPUTS:
+        p = PROJECT / name
+        require(p.resolve() == p and p.is_file(), 'missing or linked historical input')
+        yield p
 
 
 def digest():
@@ -64,36 +65,32 @@ def create(dest, identity=None):
         target.write_bytes(data)
 
 
-def smoke(out):
+def verify_historical_package(out):
     package, = out.glob('*.zip')
     pin = hashlib.sha256(package.read_bytes()).hexdigest()
     require(package.with_suffix('.zip.sha256').read_bytes() == f'{pin}  {package.name}\n'.encode(), 'archive digest')
     with zipfile.ZipFile(package) as z:
         require(z.namelist() == ['manifest.json', 'compute.exe'], 'archive entries')
         desc = json.loads(z.read('manifest.json'))
-        image = z.read('compute.exe')
-    m = desc['manifest']
-    require(desc['sdk'] == SDK and desc['protocol'] == 'aboard.compute/1' and m['contract'] == 'math.expression.v1'
-            and m['package']['artifactDigest'] == digest() and hashlib.sha256(image).hexdigest() == desc['imageSha256'], 'descriptor')
-    hello = dict(protocol=desc['protocol'], id='c' * 32, provider=m['provider'], package=m['package']['packageId'], version=m['package']['version'])
-    # Only exercise the binary just built from the local project. External archives
-    # go exclusively through the separately trusted native receiver.
-    with tempfile.TemporaryDirectory(dir=out.parent) as td:
-        exe = Path(td) / 'compute.exe'
-        exe.write_bytes(image)
-        request = dict(id=hello['id'], input=dict(expression='0.1+0.2', places=3))
-        result = dict(id=hello['id'], result=dict(exact='3/10', decimal='0.3', rounded=False, code='ok'))
-        run = subprocess.run([exe], input=frame(hello) + frame(request), cwd=td, timeout=10,
-                             env={'SystemRoot': os.environ['SystemRoot'], 'GOMAXPROCS': '1'}, capture_output=True)
-        require(run.returncode == 0 and run.stdout == frame(hello) + frame(result), 'protocol or result mismatch')
-    print('verified', package.name, pin)
+        manifest = desc['manifest']
+        require(desc['sdk'] == SDK and desc['protocol'] == 'aboard.compute/1'
+                and manifest['contract'] == 'math.expression.v1'
+                and manifest['package']['artifactDigest'] == digest()
+                and hashlib.sha256(z.read('compute.exe')).hexdigest() == desc['imageSha256'], 'descriptor')
+    print('verified historical archive', package.name, pin)
 
 
 def candidate(out, version, mode='pack', initialize=False):
     require(VERSION.fullmatch(version) and len(version) <= 80, 'invalid version')
     def flags():
         return f'-X {MODULE}.SourceDigest={digest()} -X {MODULE}.Version={version}'
-    build(out, initialize, project=PROJECT, version=SDK, validate=smoke, mode=mode, flags_for=flags)
+    with tempfile.TemporaryDirectory(prefix='aboard-calc-v1-') as td:
+        project = Path(td)
+        for p in inputs():
+            target = project / p.relative_to(PROJECT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(p.read_bytes())
+        build(out, initialize, project=project, version=SDK, validate=verify_historical_package, mode=mode, flags_for=flags)
 
 
 def verify_clean(version):
@@ -102,8 +99,12 @@ def verify_clean(version):
         create(clean)
         first = Path(td) / 'first'
         candidate(first, version)
+        package, = first.glob('*.zip')
+        frozen = ROOT / 'delivery' / f'calc-{version}' / package.name
+        if frozen.is_file():
+            require(frozen.read_bytes() == package.read_bytes(), 'drift from delivered calculator')
         def run(*args):
-            return subprocess.run([sys.executable, '-B', 'scripts/plugin.py', *args], cwd=clean, timeout=300)
+            return subprocess.run([sys.executable, '-B', 'scripts/plugin.py', 'legacy-v1', *args], cwd=clean, timeout=300)
         require(run('pack', '--version', version, '--out', 'second').returncode == 0, 'clean build failed')
         def contents(directory):
             return {p.name: p.read_bytes() for p in directory.iterdir()}
@@ -111,34 +112,30 @@ def verify_clean(version):
         archive = clean / 'deps/pluginsdk-v0.2.0.zip'
         original = archive.read_bytes()
         archive.write_bytes(original + b'x')
-        require(run('check').returncode != 0, 'corrupt SDK accepted')
+        require(run('check', '--version', version).returncode != 0, 'corrupt SDK accepted')
         archive.write_bytes(original)
         with (clean / 'examples/calc/go.mod').open('a') as f:
             f.write('\nreplace github.com/abworks-dev/aboard-host/pluginsdk => ../outside\n')
-        require(run('check').returncode != 0, 'override accepted')
+        require(run('check', '--version', version).returncode != 0, 'override accepted')
         print('independent byte comparison, SDK and replacement refusals passed')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest='cmd', required=True)
-    new = commands.add_parser('new'); new.add_argument('directory', type=Path); new.add_argument('identity')
-    commands.add_parser('doctor'); commands.add_parser('logs')
-    commands.add_parser('report').add_argument('output', type=Path)
-    commands.add_parser('starter').add_argument('zip', type=Path)
+def legacy_main(argv):
+    parser = argparse.ArgumentParser(prog='plugin.py legacy-v1', description='Historical v1 arithmetic tools')
+    old = parser.add_subparsers(dest='cmd', required=True)
+    new = old.add_parser('new'); new.add_argument('directory', type=Path); new.add_argument('identity')
+    old.add_parser('doctor'); old.add_parser('logs')
+    report = old.add_parser('report')
+    report.add_argument('output', type=Path)
+    report.add_argument('--version', required=True)
+    old.add_parser('starter').add_argument('zip', type=Path)
     for name in ['check', 'test', 'pack', 'verify-clean', 'dev']:
-        p = commands.add_parser(name)
-        p.add_argument('--version', default='1.0.0')
+        p = old.add_parser(name)
+        p.add_argument('--version', required=True)
         if name == 'pack':
             p.add_argument('--out', type=Path, required=True)
             p.add_argument('--initialize-sums', action='store_true')
-    for name in ['inspect', 'try']:
-        p = commands.add_parser(name)
-        p.add_argument('archive', type=Path); p.add_argument('sha256')
-        p.add_argument('--receiver', type=Path, required=True)
-        if name == 'try':
-            p.add_argument('expression'); p.add_argument('--places', type=int, default=10)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.cmd == 'new':
         create(args.directory, args.identity)
     elif args.cmd == 'doctor':
@@ -155,12 +152,6 @@ def main():
         print(args.zip.name, hashlib.sha256(args.zip.read_bytes()).hexdigest())
     elif args.cmd == 'verify-clean':
         verify_clean(args.version)
-    elif args.cmd in ('inspect', 'try'):
-        require(re.fullmatch('[0-9a-f]{64}', args.sha256), 'trusted digest required')
-        trial = args.cmd == 'try'
-        body = json.dumps(dict(expression=args.expression, places=args.places)).encode() if trial else b''
-        subprocess.run([args.receiver.resolve(strict=True), 'try-compute' if trial else 'inspect',
-                        args.archive.resolve(strict=True), args.sha256], input=body, check=True, timeout=20)
     elif args.cmd == 'dev':
         last = None
         try:
@@ -180,7 +171,8 @@ def main():
         source = digest()
         checks = {}
         for cmd in ('doctor', 'check', 'test'):
-            run = subprocess.run([sys.executable, '-B', 'scripts/plugin.py', cmd], cwd=ROOT, timeout=300)
+            flags = [] if cmd == 'doctor' else ['--version', args.version]
+            run = subprocess.run([sys.executable, '-B', 'scripts/plugin.py', 'legacy-v1', cmd, *flags], cwd=ROOT, timeout=300)
             checks[cmd] = run.returncode == 0
         require(source == digest(), 'project changed during checks')
         events = []
@@ -206,18 +198,43 @@ def main():
 
 
 LOG = ROOT / '.data/logs/compute/events.jsonl'
-if __name__ == '__main__':
+V2_LOG = LOG.with_name('events-v2.jsonl')
+
+
+def author_main(argv):
+    sys.path.insert(0, str(ROOT))
+    try:
+        from examples.calc.v2 import author
+    finally:
+        sys.path.pop(0)
+    author.main(argv)
+
+
+def main(argv):
+    historical = argv[:1] == ['legacy-v1']
+    args = argv[1:] if historical else argv
+    log = LOG if historical else V2_LOG
+    commands = (('doctor', 'check', 'test', 'dev', 'pack', 'starter', 'new', 'verify-clean') if historical else
+                ('doctor', 'check', 'test', 'pack', 'verify-clean', 'inspect', 'try'))
     start = time.monotonic()
     status = 'failed'
     try:
-        main()
+        (legacy_main if historical else author_main)(args)
         status = 'passed'
-    except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+        return 0
+    except SystemExit as exc:
+        status = 'failed' if exc.code else 'passed'
+        raise
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         print(str(exc) if isinstance(exc, ValueError) else type(exc).__name__, file=sys.stderr)
-        sys.exit(1)
+        return 1
     finally:
-        if sys.argv[1:2] and sys.argv[1] in ('doctor','check','test','dev','pack','try','inspect','starter','new','verify-clean'):
-            LOG.parent.mkdir(parents=True, exist_ok=True)
-            with LOG.open('a', encoding='utf8') as f:
-                print(json.dumps(dict(command=sys.argv[1], status=status, time=int(time.time()),
+        if args and args[0] in commands:
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with log.open('a', encoding='utf8') as f:
+                print(json.dumps(dict(command=args[0], status=status, time=int(time.time()),
                                       durationMs=int((time.monotonic()-start)*1000))), file=f)
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
