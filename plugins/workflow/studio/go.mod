@@ -3,7 +3,7 @@ module github.com/abworks-dev/aboard-plugins/plugins/workflow/studio
 go 1.27.2
 
 require (
-	github.com/abworks-dev/aboard-host/pluginsdk v0.12.0
+	github.com/abworks-dev/aboard-host/pluginsdk/studio v1.0.0
 	github.com/cloudwego/eino v0.9.22
 )
 

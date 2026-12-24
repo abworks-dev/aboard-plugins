@@ -2,13 +2,14 @@ package eino
 
 import (
 	"context"
-	sdk "github.com/abworks-dev/aboard-host/pluginsdk"
 	"slices"
 	"testing"
+
+	"github.com/abworks-dev/aboard-host/pluginsdk/studio"
 )
 
 func TestGraph(t *testing.T) {
-	g := sdk.EngineGraph{Format: "flow/1", Nodes: []sdk.EngineNode{{Kind: "search", Next: 2, Otherwise: 5}, {Kind: "calculate", Next: 3, Otherwise: 5}, {Kind: "condition", Next: 4, Otherwise: 5}, {Kind: "agent", Next: 5}, {Kind: "review"}}}
+	g := studio.EngineGraph{Format: "flow/1", Nodes: []studio.EngineNode{{Kind: "search", Next: 2, Otherwise: 5}, {Kind: "calculate", Next: 3, Otherwise: 5}, {Kind: "condition", Next: 4, Otherwise: 5}, {Kind: "agent", Next: 5}, {Kind: "review"}}}
 	for _, tc := range []struct {
 		action        string
 		entry, failed int64
@@ -26,9 +27,9 @@ func TestGraph(t *testing.T) {
 	} {
 		g.Entry, g.Action = tc.entry, tc.action
 		var path []int64
-		got, e := run(t.Context(), g, func(i int64) (sdk.EngineSignal, error) {
+		got, e := Run(t.Context(), g, func(i int64) (studio.EngineSignal, error) {
 			path = append(path, i)
-			v := sdk.EngineSignal{OK: i != tc.failed}
+			v := studio.EngineSignal{OK: i != tc.failed}
 			if i == 3 {
 				v.Comparison = tc.expr
 			}
@@ -40,22 +41,22 @@ func TestGraph(t *testing.T) {
 	}
 }
 func TestBounded(t *testing.T) {
-	g := sdk.EngineGraph{Format: "flow/1", Entry: 1, Action: "start"}
+	g := studio.EngineGraph{Format: "flow/1", Entry: 1, Action: "start"}
 	for i := int64(1); i <= 16; i++ {
-		g.Nodes = append(g.Nodes, sdk.EngineNode{Kind: "condition", Next: (i + 1) % 17})
+		g.Nodes = append(g.Nodes, studio.EngineNode{Kind: "condition", Next: (i + 1) % 17})
 	}
 	n := 0
-	v := func(int64) (sdk.EngineSignal, error) { n++; return sdk.EngineSignal{Comparison: "1==1"}, nil }
-	if result, e := run(t.Context(), g, v); e != nil || result.State != "completed" || n != 16 {
+	v := func(int64) (studio.EngineSignal, error) { n++; return studio.EngineSignal{Comparison: "1==1"}, nil }
+	if result, e := Run(t.Context(), g, v); e != nil || result.State != "completed" || n != 16 {
 		t.Fatal(result, e, n)
 	}
 	c, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, e := run(c, g, v); e == nil {
+	if _, e := Run(c, g, v); e == nil {
 		t.Fatal("canceled")
 	}
 	g.Nodes[3].Next = 2
-	if _, e := run(t.Context(), g, v); e == nil || n != 16 {
+	if _, e := Run(t.Context(), g, v); e == nil || n != 16 {
 		t.Fatal("cycle")
 	}
 }

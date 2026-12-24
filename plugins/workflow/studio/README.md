@@ -7,7 +7,7 @@
 | 属性 | 值 |
 | --- | --- |
 | 插件标识 | `aboard.workflow.studio` |
-| 当前版本 | `2.0.0` |
+| 当前版本 | `2.1.0` |
 | 包格式 | `aboard.plugin.v2` |
 | 能力域 ID | `workflow.studio` |
 | 领域契约 | `aboard.workflow-studio/1` |

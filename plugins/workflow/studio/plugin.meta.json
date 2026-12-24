@@ -15,10 +15,9 @@
   "build": {
     "entry": ".",
     "sdks": [
-      "studio-wire"
+      "studio"
     ],
-    "thirdPartyProxy": true,
-    "ldflagsSourceDigest": "github.com/abworks-dev/aboard-plugins/plugins/workflow/studio/engine.SourceDigest"
+    "thirdPartyProxy": true
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",

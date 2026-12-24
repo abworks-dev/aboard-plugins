@@ -9,8 +9,7 @@ import (
 	"testing"
 	"time"
 
-	sdk "github.com/abworks-dev/aboard-host/pluginsdk"
-	"github.com/abworks-dev/aboard-host/pluginsdk/process"
+	"github.com/abworks-dev/aboard-host/pluginsdk/studio"
 )
 
 func TestStudioWorker(t *testing.T) {
@@ -18,12 +17,12 @@ func TestStudioWorker(t *testing.T) {
 	if worker == "" {
 		t.Skip("set ABOARD_STUDIO_TEST_WORKER to a packaged worker")
 	}
-	engine, err := studioEngine()
+	identity, err := readStudioIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if engine.Manifest.Package.ID != "aboard.workflow.studio" || engine.Manifest.Package.Version != "2.0.0" || engine.Manifest.Provider != "workflow.studio" {
-		t.Fatal("unexpected Studio handshake identity")
+	if identity.ID != "aboard.workflow.studio" || identity.Version != "2.1.0" {
+		t.Fatalf("unexpected Studio handshake identity: %+v", identity)
 	}
 	for _, test := range []struct {
 		name       string
@@ -43,7 +42,7 @@ func TestStudioWorker(t *testing.T) {
 		{"review-reject", "reject", 5, 0, "", "rejected", 0, []int64{5}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			graph := sdk.EngineGraph{Format: "flow/1", Action: test.action, Entry: test.entry, Nodes: []sdk.EngineNode{
+			graph := studio.EngineGraph{Format: "flow/1", Action: test.action, Entry: test.entry, Nodes: []studio.EngineNode{
 				{Kind: "search", Next: 2, Otherwise: 5},
 				{Kind: "calculate", Next: 3, Otherwise: 5},
 				{Kind: "condition", Next: 4, Otherwise: 5},
@@ -51,9 +50,9 @@ func TestStudioWorker(t *testing.T) {
 				{Kind: "review"},
 			}}
 			var visits []int64
-			result := exchange(t, worker, engine.Manifest, graph, func(node int64) (sdk.EngineSignal, error) {
+			result := exchange(t, worker, identity, graph, func(node int64) (studio.EngineSignal, error) {
 				visits = append(visits, node)
-				signal := sdk.EngineSignal{OK: node != test.failedNode}
+				signal := studio.EngineSignal{OK: node != test.failedNode}
 				if node == 3 {
 					signal.Comparison = test.comparison
 				}
@@ -66,12 +65,16 @@ func TestStudioWorker(t *testing.T) {
 	}
 }
 
-func exchange(t *testing.T, worker string, manifest sdk.Manifest, graph sdk.EngineGraph, visit sdk.EngineVisit) sdk.EngineResult {
+func exchange(t *testing.T, worker string, identity studioIdentity, graph studio.EngineGraph, visit studio.EngineVisit) studio.EngineResult {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, worker)
-	cmd.Env = []string{"SystemRoot=" + os.Getenv("SystemRoot")}
+	if sysRoot := os.Getenv("SystemRoot"); sysRoot != "" {
+		cmd.Env = []string{"SystemRoot=" + sysRoot}
+	} else {
+		cmd.Env = []string{}
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -89,7 +92,7 @@ func exchange(t *testing.T, worker string, manifest sdk.Manifest, graph sdk.Engi
 			_ = cmd.Wait()
 		}
 	})
-	result, err := process.ExchangeEngine(stdout, stdin, "0123456789abcdef0123456789abcdef", manifest, graph, visit)
+	result, err := studio.Exchange(stdout, stdin, "0123456789abcdef0123456789abcdef", identity.ID, identity.Version, graph, visit)
 	if err != nil {
 		t.Fatal(err)
 	}
