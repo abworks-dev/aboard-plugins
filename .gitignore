@@ -8,6 +8,7 @@ __pycache__/
 *.exe
 *.test
 *.tmp
+*.ed25519.key
 .env
 .env.*
 

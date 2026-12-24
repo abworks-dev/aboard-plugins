@@ -1,0 +1,219 @@
+Aboard Official Capability Plugins (aboard-plugins)
+Third-Party Software Notices and License Inventory
+
+This file lists all third-party software components statically linked into the
+official compiled plugin binaries built from this repository.
+
+Plugin scope summary:
+- Eino-based plugins (statically link the 23 third-party Go modules below plus
+  the Go Standard Library & Runtime):
+  * plugins/agent/eino-adk (aboard.agent.runtime.eino-adk)
+  * plugins/workflow/eino-engine (aboard.engine.eino)
+  * plugins/workflow/studio (aboard.workflow.studio)
+- Standard-library Knowledge plugins (link only the Go Standard Library &
+  Runtime and Aboard's public pluginsdk/knowledge module):
+  * plugins/knowledge/source-txt (aboard.knowledge.source.txt)
+  * plugins/knowledge/source-pdf (aboard.knowledge.source.pdf)
+  * plugins/knowledge/source-xlsx (aboard.knowledge.source.xlsx)
+  * plugins/knowledge/source-srt (aboard.knowledge.source.srt)
+  * plugins/knowledge/source-vtt (aboard.knowledge.source.vtt)
+  * plugins/knowledge/index-attachment (aboard.knowledge.index.attachment)
+  * plugins/knowledge/retrieval-terms (aboard.knowledge.retrieval.terms)
+
+Full Apache License 2.0 text is provided in the accompanying LICENSE file.
+Full MIT, BSD-2-Clause, and BSD-3-Clause license texts appear at the end of
+this document.
+
+========================================================================
+1. Apache-2.0 Components
+========================================================================
+
+- github.com/cloudwego/eino @ v0.9.22
+  Upstream: https://github.com/cloudwego/eino
+  License:  Apache-2.0 (see LICENSE-APACHE in upstream module and root LICENSE)
+
+- github.com/bytedance/gopkg @ v0.1.3
+  Upstream: https://github.com/bytedance/gopkg
+  License:  Apache-2.0
+
+- github.com/bytedance/sonic @ v1.15.0
+  Upstream: https://github.com/bytedance/sonic
+  License:  Apache-2.0
+
+- github.com/modern-go/concurrent @ v0.0.0-20180306012644-bacd9c7ef1dd
+  Upstream: https://github.com/modern-go/concurrent
+  License:  Apache-2.0
+
+- github.com/modern-go/reflect2 @ v1.0.2
+  Upstream: https://github.com/modern-go/reflect2
+  License:  Apache-2.0
+
+- github.com/wk8/go-ordered-map/v2 @ v2.1.8
+  Upstream: https://github.com/wk8/go-ordered-map
+  License:  Apache-2.0
+
+========================================================================
+2. Dual-Licensed MIT AND Apache-2.0 Components
+========================================================================
+
+- gopkg.in/yaml.v3 @ v3.0.1
+  Upstream: https://github.com/go-yaml/yaml
+  License:  MIT (files derived from libyaml) AND Apache-2.0 (Go port)
+  Copyright:
+    Copyright (c) 2006-2011 Kirill Simonov (MIT portion)
+    Copyright 2011-2016 Canonical Ltd. (Apache-2.0 portion; NOTICE preserved in root NOTICE)
+
+========================================================================
+3. MIT Components
+========================================================================
+
+- github.com/buger/jsonparser @ v1.1.1
+  Upstream:  https://github.com/buger/jsonparser
+  Copyright: Copyright (c) 2016 Leonid Bugaev
+
+- github.com/dustin/go-humanize @ v1.0.1
+  Upstream:  https://github.com/dustin/go-humanize
+  Copyright: Copyright (c) 2005-2008 Dustin Sallings <dustin@spy.net>
+
+- github.com/eino-contrib/jsonschema @ v1.0.3
+  Upstream:  https://github.com/eino-contrib/jsonschema
+  Copyright: Copyright (C) 2014 Alec Thomas
+
+- github.com/goph/emperror @ v0.17.2
+  Upstream:  https://github.com/goph/emperror
+  Copyright: Copyright (c) 2017 Márk Sági-Kazár <mark.sagikazar@gmail.com>
+
+- github.com/json-iterator/go @ v1.1.12
+  Upstream:  https://github.com/json-iterator/go
+  Copyright: Copyright (c) 2016 json-iterator
+
+- github.com/mailru/easyjson @ v0.7.7
+  Upstream:  https://github.com/mailru/easyjson
+  Copyright: Copyright (c) 2016 Mail.Ru Group
+
+- github.com/nikolalohinski/gonja @ v1.5.3
+  Upstream:  https://github.com/nikolalohinski/gonja
+  Copyright: Copyright (c) 2013-2014 Florian Schlachter
+
+- github.com/pelletier/go-toml/v2 @ v2.0.9
+  Upstream:  https://github.com/pelletier/go-toml
+  Copyright: Copyright (c) 2013 - 2022 Thomas Pelletier, Eric Anderton
+
+- github.com/sirupsen/logrus @ v1.9.3
+  Upstream:  https://github.com/sirupsen/logrus
+  Copyright: Copyright (c) 2014 Simon Eskildsen
+
+- github.com/yargevad/filepathx @ v1.0.0
+  Upstream:  https://github.com/yargevad/filepathx
+  Copyright: Copyright 2016 The filepathx Authors
+
+========================================================================
+4. BSD-2-Clause Components
+========================================================================
+
+- github.com/pkg/errors @ v0.9.1
+  Upstream:  https://github.com/pkg/errors
+  Copyright: Copyright (c) 2015, Dave Cheney <dave@cheney.net>. All rights reserved.
+
+========================================================================
+5. BSD-3-Clause Components
+========================================================================
+
+- Go Standard Library & Runtime
+  Upstream:  https://go.dev/LICENSE
+  Copyright: Copyright 2009 The Go Authors. All rights reserved.
+
+- github.com/bahlo/generic-list-go @ v0.2.0
+  Upstream:  https://github.com/bahlo/generic-list-go
+  Copyright: Copyright (c) 2009 The Go Authors. All rights reserved.
+
+- github.com/google/uuid @ v1.6.0
+  Upstream:  https://github.com/google/uuid
+  Copyright: Copyright (c) 2009, 2014 Google Inc. All rights reserved.
+
+- github.com/slongfield/pyfmt @ v0.0.0-20220222012616-ea85ff4c361f
+  Upstream:  https://github.com/slongfield/pyfmt
+  Copyright: Copyright (c) 2018, Stephen Longfield, Jr. All rights reserved.
+
+- golang.org/x/exp @ v0.0.0-20230713183714-613f0c0eb8a1
+  Upstream:  https://cs.opensource.google/go/x/exp
+  Copyright: Copyright (c) 2009 The Go Authors. All rights reserved.
+
+- golang.org/x/sys @ v0.49.0
+  Upstream:  https://cs.opensource.google/go/x/sys
+  Copyright: Copyright 2009 The Go Authors. All rights reserved.
+
+========================================================================
+Appendix A — MIT License Text
+========================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+Appendix B — BSD-2-Clause License Text
+========================================================================
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+========================================================================
+Appendix C — BSD-3-Clause License Text
+========================================================================
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+   * Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from this
+     software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
