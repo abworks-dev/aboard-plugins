@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "keyId": "aboard-plugins-root-2026-v1",
+      "algorithm": "ed25519",
+      "publicKey": "+SGSM0sc1JAHtYecHmqFkne4vcxhr274EQvqdbI87dE=",
+      "status": "active",
+      "createdAt": "2026-12-24T18:11:53Z"
+    }
+  ]
+}
