@@ -1,0 +1,89 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.workflow.converter.dsl",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/workflow/dsl-converter",
+  "license": "Apache-2.0",
+  "actions": [
+    {
+      "id": "workflow.dsl.convert-preview",
+      "label": "Convert Upstream Workflow DSL Preview Offline",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "sourceVendor": { "type": "string", "maxLength": 64 },
+          "dslJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": ["sourceVendor", "dslJson"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "sourceVendor": { "type": "string", "maxLength": 64 },
+          "mappingsJson": { "type": "string", "maxLength": 8192 },
+          "previewDigest": { "type": "string", "maxLength": 64 },
+          "credentialsStripped": { "type": "boolean" },
+          "strippedCredentialCount": { "type": "integer" },
+          "mappedCount": { "type": "integer" },
+          "rewrittenCount": { "type": "integer" },
+          "unsupportedCount": { "type": "integer" },
+          "publishBlocked": { "type": "boolean" }
+        },
+        "required": [
+          "sourceVendor",
+          "mappingsJson",
+          "previewDigest",
+          "credentialsStripped",
+          "strippedCredentialCount",
+          "mappedCount",
+          "rewrittenCount",
+          "unsupportedCount",
+          "publishBlocked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "template.merge.preview",
+      "label": "Preview Deterministic 3-Way Portable Template Merge",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "baseJson": { "type": "string", "maxLength": 8192 },
+          "localJson": { "type": "string", "maxLength": 8192 },
+          "upstreamJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": ["baseJson", "localJson", "upstreamJson"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "mergedJson": { "type": "string", "maxLength": 8192 },
+          "conflictsJson": { "type": "string", "maxLength": 8192 },
+          "strippedFieldsJson": { "type": "string", "maxLength": 4096 },
+          "mergeDigest": { "type": "string", "maxLength": 64 },
+          "conflictCount": { "type": "integer" },
+          "strippedFieldCount": { "type": "integer" },
+          "hasConflicts": { "type": "boolean" },
+          "applyBlocked": { "type": "boolean" }
+        },
+        "required": [
+          "mergedJson",
+          "conflictsJson",
+          "strippedFieldsJson",
+          "mergeDigest",
+          "conflictCount",
+          "strippedFieldCount",
+          "hasConflicts",
+          "applyBlocked"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
