@@ -24,14 +24,15 @@ def require(ok, message):
 
 
 def proxy(base, version=VERSION):
-    agent = version == 'v0.10.0'
+    engine = version in ('v0.11.0', 'v0.12.0')
+    agent = engine or version == 'v0.10.0'
     workflow = agent or version == 'v0.9.0'
     compute = version == 'v0.2.0'
     frontend = version == 'v0.4.0'
     knowledge = frontend or version == 'v0.3.0'
-    filename = {VERSION: 'sdk.lock.json', 'v0.2.0': 'compute.lock.json', 'v0.3.0': 'knowledge.lock.json', 'v0.4.0': 'frontend.lock.json', 'v0.5.0': 'extensions.lock.json', 'v0.6.0': 'models.lock.json', 'v0.7.0': 'business.lock.json', 'v0.8.0': 'automation.lock.json', 'v0.9.0': 'workflow.lock.json', 'v0.10.0': 'agent.lock.json'}[version]
+    filename = {VERSION: 'sdk.lock.json', 'v0.2.0': 'compute.lock.json', 'v0.3.0': 'knowledge.lock.json', 'v0.4.0': 'frontend.lock.json', 'v0.5.0': 'extensions.lock.json', 'v0.6.0': 'models.lock.json', 'v0.7.0': 'business.lock.json', 'v0.8.0': 'automation.lock.json', 'v0.9.0': 'workflow.lock.json', 'v0.10.0': 'agent.lock.json', 'v0.11.0': 'engine.lock.json', 'v0.12.0': 'engine-auto.lock.json'}[version]
     lock = json.loads((ROOT / filename).read_bytes())
-    protocol = 'aboard.agent-adapter/1' if agent else 'aboard.compute/1' if compute or workflow else 'aboard.retrieval/2' if frontend else 'aboard.retrieval/1'
+    protocol = 'aboard.workflow-engine/1' if engine else 'aboard.agent-adapter/1' if agent else 'aboard.compute/1' if compute or workflow else 'aboard.retrieval/2' if frontend else 'aboard.retrieval/1'
     require((lock['module'], lock['version'], lock['protocol']) == (MODULE, version, protocol), 'unexpected SDK')
     archive = ROOT / 'deps' / f'pluginsdk-{version}.zip'
     raw = archive.read_bytes()
@@ -42,6 +43,8 @@ def proxy(base, version=VERSION):
     with zipfile.ZipFile(dest / f'{version}.zip') as z:
         prefix = f'{MODULE}@{version}/'
         expected = ['go.mod', 'process/archive.go', 'process/protocol.go', 'retrieval.go', 'testkit/retrieval.go']
+        if engine:
+            expected.extend(['engine.go', 'process/engine.go'])
         if agent:
             expected.extend(['agent.go', 'process/agent.go'])
         if workflow:

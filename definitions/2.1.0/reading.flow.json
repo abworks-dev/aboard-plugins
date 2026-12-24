@@ -1,0 +1,12 @@
+{
+  "format": "flow/1",
+  "id": "reading.evidence",
+  "version": "1",
+  "title": "资料研读",
+  "requires": ["workflow.engine/1", "knowledge.search/1", "human.approval/1"],
+  "nodes": [
+    {"kind":"search", "template":"$input", "places":0, "next":2, "otherwise":3},
+    {"kind":"review", "template":"请核对摘录与出处。摘录为 $1.text", "places":0, "next":0, "otherwise":0},
+    {"kind":"review", "template":"未找到相关依据，请补充资料后重新研读。", "places":0, "next":0, "otherwise":0}
+  ]
+}

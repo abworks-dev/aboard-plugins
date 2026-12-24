@@ -1,4 +1,4 @@
-"""Verify the two declarative examples offline, including a clean copy."""
+"""Verify the released declarative examples offline, including clean copies."""
 import hashlib
 import json
 from pathlib import Path
@@ -17,6 +17,27 @@ def unique(pairs):
 
 
 PORTABLE = ('order.flow.json', 'support.role.json')
+ENGINE_EXAMPLES = ('reading.flow.json', 'quantity.flow.json')
+
+
+def check_branch_sample(flow, key, first, expression, requirement):
+    # Pin this example's public behavior, without selecting an engine or granting access.
+    if set(flow) != {'format', 'id', 'version', 'title', 'requires', 'nodes'} or not flow['title'].strip():
+        raise ValueError('unexpected branch example fields')
+    if (flow['format'], flow['id'], flow['version']) != ('flow/1', key, '1'):
+        raise ValueError('unexpected branch example identity')
+    if flow['requires'] != ['workflow.engine/1', requirement, 'human.approval/1']:
+        raise ValueError('unexpected branch example requirements')
+    nodes = flow['nodes']
+    if len(nodes) != 3 or nodes[0]['template'] != expression or nodes[1]['template'] == nodes[2]['template']:
+        raise ValueError('expected two distinct review outcomes')
+    for i, node in enumerate(nodes):
+        if set(node) != {'kind', 'template', 'next', 'otherwise', 'places'} or not node['template'].strip():
+            raise ValueError('unexpected branch node')
+        if any(type(node[k]) is not int for k in ('next', 'otherwise', 'places')):
+            raise ValueError('expected integer edge and precision')
+        if (node['kind'], node['next'], node['otherwise'], node['places']) != ((first, 2, 3, 0) if not i else ('review', 0, 0, 0)):
+            raise ValueError('unexpected branch destination')
 
 
 def check_samples(flow, role):
@@ -55,6 +76,10 @@ def verify(folder, files=FILES):
         definitions.append(json.loads(data.decode('utf-8'), object_pairs_hook=unique))
     if (folder / 'SHA256SUMS').read_text(encoding='utf-8').splitlines() != expected:
         raise ValueError('unexpected digest')
+    if files == ENGINE_EXAMPLES:
+        check_branch_sample(definitions[0], 'reading.evidence', 'search', '$input', 'knowledge.search/1')
+        check_branch_sample(definitions[1], 'stock.quantity', 'condition', '$input < 10', 'workflow.branch/1')
+        return expected
     if files == PORTABLE:
         check_samples(*definitions)
         return expected
@@ -71,6 +96,21 @@ def verify(folder, files=FILES):
 
 
 if __name__ == '__main__':
+    examples = ROOT / 'definitions/2.1.0'
+    pins = verify(examples, ENGINE_EXAMPLES)
+    with tempfile.TemporaryDirectory() as name:
+        copy = shutil.copytree(examples, Path(name) / 'flows')
+        if verify(copy, ENGINE_EXAMPLES) != pins:
+            raise ValueError('branch example copy mismatch')
+        stock = json.loads((copy / ENGINE_EXAMPLES[1]).read_bytes())
+        bad_edge = [dict(stock['nodes'][0], otherwise=2), *stock['nodes'][1:]]
+        for bad in [dict(stock, engine='pinned'), dict(stock, requires=[]), dict(stock, nodes=bad_edge)]:
+            try:
+                check_branch_sample(bad, 'stock.quantity', 'condition', '$input < 10', 'workflow.branch/1')
+            except ValueError:
+                continue
+            raise ValueError('invalid branch example accepted')
+    print(*pins, 'clean branch templates and negative cases verified', sep='\n')
     templates = ROOT / 'definitions/2.0.0'
     portable = verify(templates, PORTABLE)
     with tempfile.TemporaryDirectory() as name:
