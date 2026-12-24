@@ -21,6 +21,8 @@ class PluginCtlGuardTests(unittest.TestCase):
     def _make_synthetic_repo(self, root: Path) -> None:
         (root / "LICENSE").write_text("Apache License\nVersion 2.0\n", encoding="utf-8")
         (root / "NOTICE").write_text("Aboard Official Capability Plugins\n", encoding="utf-8")
+        (root / "THIRD_PARTY_NOTICES.txt").write_text("Third-Party Software Notices\n", encoding="utf-8")
+        (root / "TRADEMARKS.md").write_text("# Trademarks\n", encoding="utf-8")
         sdk_dir = root / "sdk"
         sdk_dir.mkdir()
         fake_sdk = b"synthetic-platform-sdk-bytes"
@@ -180,6 +182,189 @@ class PluginCtlGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(plugin_ctl.GuardError, "missing release ledger entry"):
                 plugin_ctl.validate_market_and_release_ledger(records, root, require_ledger=True)
 
+    def test_requires_third_party_notices_and_trademarks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            (root / "THIRD_PARTY_NOTICES.txt").unlink()
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "THIRD_PARTY_NOTICES.txt"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            (root / "THIRD_PARTY_NOTICES.txt").write_text("Third-Party Software Notices\n", encoding="utf-8")
+            (root / "TRADEMARKS.md").unlink()
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "TRADEMARKS.md"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+    def test_validates_yanked_entries_and_blocks_yanked_active_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            ledger_dir = root / "release"
+            ledger_dir.mkdir()
+            (ledger_dir / "plugins.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "version": 1,
+                        "packages": [
+                            {
+                                "id": "aboard.knowledge.source.txt",
+                                "version": "1.0.0",
+                                "platform": "windows-amd64",
+                                "releaseTag": "v2.0.0",
+                                "archive": "aboard.knowledge.source.txt-1.0.0-windows-amd64.zip",
+                                "sha256": "a" * 64,
+                                "size": 100,
+                                "workerSha256": "b" * 64,
+                            },
+                            {
+                                "id": "aboard.knowledge.source.txt",
+                                "version": "1.0.0",
+                                "platform": "linux-amd64",
+                                "releaseTag": "v2.0.0",
+                                "archive": "aboard.knowledge.source.txt-1.0.0-linux-amd64.zip",
+                                "sha256": "c" * 64,
+                                "size": 100,
+                                "workerSha256": "d" * 64,
+                            },
+                        ],
+                        "yanked": [
+                            {
+                                "id": "aboard.knowledge.source.txt",
+                                "version": "1.0.0",
+                                "reason": "CVE-2026-0001 emergency yank",
+                                "replacementVersion": "1.0.1",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "is yanked in release/plugins.json"):
+                plugin_ctl.validate_market_and_release_ledger(records, root, require_ledger=True, verify_signature=False)
+
+    def test_verifies_real_repo_ed25519_ledger_signature(self):
+        info = plugin_ctl.verify_release_ledger_signature(REPO_ROOT)
+        self.assertEqual(info["keyId"], "aboard-plugins-root-2026-v1")
+        self.assertGreaterEqual(info["sequence"], 1)
+
+    def test_readme_hygiene_rejects_xss_tracking_http_and_broken_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            readme = root / "plugins/knowledge/source-txt/README.md"
+            self.assertEqual(plugin_ctl.validate_readme_hygiene(root), 2)
+
+            # Code block examples with http://localhost or <script> stay allowed.
+            readme.write_text("# Safe\n\n```html\n<script>alert(1)</script>\nhttp://localhost:8080\n```\n", encoding="utf-8")
+            self.assertEqual(plugin_ctl.validate_readme_hygiene(root), 2)
+
+            # Raw HTML tag rejected.
+            readme.write_text("# Bad\n\n<script>alert(1)</script>\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "forbidden raw HTML tag"):
+                plugin_ctl.validate_readme_hygiene(root)
+
+            # Remote tracking pixel image rejected.
+            readme.write_text("# Bad\n\n![pixel](https://tracker.example/p.png)\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "remote markdown image"):
+                plugin_ctl.validate_readme_hygiene(root)
+
+            # Insecure http:// link rejected.
+            readme.write_text("# Bad\n\nSee [site](http://example.com/docs).\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "insecure http:// link"):
+                plugin_ctl.validate_readme_hygiene(root)
+
+            # Broken relative link rejected.
+            readme.write_text("# Bad\n\nSee [missing](./DOES_NOT_EXIST.md).\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "broken relative link"):
+                plugin_ctl.validate_readme_hygiene(root)
+
+    def test_license_classifier_blocks_copyleft_and_accepts_permissive(self):
+        self.assertEqual(
+            plugin_ctl.classify_license_text("Apache License\nVersion 2.0, January 2004\nhttp://www.apache.org/licenses/"),
+            ("Apache-2.0", "permissive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text(
+                'MIT License\nPermission is hereby granted, free of charge, to any person obtaining a copy, '
+                'to deal in the Software without restriction. THE SOFTWARE IS PROVIDED "AS IS".'
+            ),
+            ("MIT", "permissive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text(
+                "Redistribution and use in source and binary forms, with or without modification, are permitted. "
+                "Neither the name of the copyright holder nor the names of its contributors may be used."
+            ),
+            ("BSD-3-Clause", "permissive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text(
+                "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\nEveryone is permitted to copy and distribute verbatim copies"
+            ),
+            ("GPL-3.0-only", "restrictive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text("GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3, 19 November 2007"),
+            ("AGPL-3.0-only", "restrictive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text("Server Side Public License (SSPL) v1"),
+            ("SSPL-1.0", "restrictive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text("Business Source License 1.1"),
+            ("BSL-1.1", "restrictive"),
+        )
+        self.assertEqual(
+            plugin_ctl.classify_license_text("Proprietary All Rights Reserved."),
+            ("UNKNOWN", "unknown"),
+        )
+
+    def test_changed_plugins_incremental_ci_classification(self):
+        records = plugin_ctl.load_and_validate_plugins(REPO_ROOT)
+
+        # Docs-only PR skips matrix rebuild.
+        docs_scope = plugin_ctl.classify_changed_paths(["README.md", "docs/development.md"], records)
+        self.assertEqual(docs_scope["mode"], "none")
+        self.assertEqual(docs_scope["buildPlugins"], [])
+
+        # Single Eino plugin PR only rebuilds that plugin.
+        eino_scope = plugin_ctl.classify_changed_paths(["plugins/agent/eino-adk/main.go"], records)
+        self.assertEqual(eino_scope["mode"], "subset")
+        self.assertEqual(eino_scope["plugins"], ["agent/eino-adk"])
+        self.assertEqual(eino_scope["buildPlugins"], ["agent/eino-adk"])
+
+        # Single Knowledge plugin PR expands to all 7 Knowledge plugins so the cross-plugin matrix probe runs,
+        # while still skipping the 3 heavy Eino plugins.
+        kn_scope = plugin_ctl.classify_changed_paths(["plugins/knowledge/source-pdf/main.go"], records)
+        self.assertEqual(kn_scope["mode"], "subset")
+        self.assertEqual(kn_scope["plugins"], ["knowledge/source-pdf"])
+        self.assertEqual(len(kn_scope["buildPlugins"]), 7)
+        self.assertNotIn("agent/eino-adk", kn_scope["buildPlugins"])
+
+        # Shared SDK/tools/workflow change forces full rebuild.
+        sdk_scope = plugin_ctl.classify_changed_paths(["sdk/sdk-locks.json"], records)
+        self.assertEqual(sdk_scope["mode"], "all")
+        self.assertEqual(len(sdk_scope["buildPlugins"]), 10)
+
+    def test_resolve_release_tag_scope(self):
+        records = plugin_ctl.load_and_validate_plugins(REPO_ROOT)
+
+        bundle = plugin_ctl.resolve_release_tag_scope("v2.0.0", records)
+        self.assertEqual(bundle["mode"], "all")
+        self.assertEqual(len(bundle["buildPlugins"]), 10)
+
+        single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.0", records)
+        self.assertEqual(single["mode"], "subset")
+        self.assertEqual(single["buildPlugins"], ["knowledge/source-pdf"])
+
+        with self.assertRaisesRegex(plugin_ctl.GuardError, "does not match"):
+            plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v9.9.9", records)
+
+        with self.assertRaisesRegex(plugin_ctl.GuardError, "unsupported release tag"):
+            plugin_ctl.resolve_release_tag_scope("bad-tag", records)
+
     def _add_synthetic_plugin(
         self,
         root: Path,
@@ -333,6 +518,7 @@ class PluginCtlGuardTests(unittest.TestCase):
             self.assertEqual(pack["slots"][0]["optionalPlugins"], ["aboard.knowledge.source.srt"])
             self.assertNotIn("optionalPlugins", pack["slots"][1])
 
+            # Mutating pack descriptor without syncing market.json must fail zero-drift check.
             pack_path = root / "packs/knowledge-test.pack.json"
             mutated = json.loads(pack_path.read_text(encoding="utf-8"))
             mutated["summary"] = "修改后的套装摘要。"
@@ -554,6 +740,7 @@ class PluginCtlGuardTests(unittest.TestCase):
             self.assertEqual((out_default / "SHA256SUMS").read_text(encoding="ascii"), expected_sums)
             self.assertTrue((out_default / "LICENSE").is_file())
             self.assertTrue((out_default / "NOTICE").is_file())
+            self.assertTrue((out_default / "THIRD_PARTY_NOTICES.txt").is_file())
 
             # Full export (with --include-optional): includes optionalPlugins (srt) AND optional slot (studio).
             out_opt = Path(tmp) / "out-optional"

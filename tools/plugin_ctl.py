@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from datetime import date, datetime, timezone
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -16,6 +16,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from urllib.parse import unquote
 from zipfile import ZipFile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +47,18 @@ TAG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 RELEASE_TAG_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 BUILD_FLAGS = ("-mod=readonly", "-trimpath", "-buildvcs=false")
+DANGEROUS_HTML_TAG_RE = re.compile(
+    r"<\s*(?:script|iframe|object|embed|svg|img|style|form|meta|link|base)\b",
+    re.IGNORECASE,
+)
+INLINE_EVENT_HANDLER_RE = re.compile(r"\bon[a-z]{2,24}\s*=", re.IGNORECASE)
+DANGEROUS_URI_RE = re.compile(r"(?:javascript|vbscript)\s*:|data\s*:\s*text/html", re.IGNORECASE)
+REMOTE_MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*(?:https?:|//)", re.IGNORECASE)
+INSECURE_HTTP_LINK_RE = re.compile(r"\]\(\s*http://", re.IGNORECASE)
+MD_LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(\s*([^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
+LICENSE_FILENAME_RE = re.compile(r"^(?:LICENSE|LICENCE|COPYING|UNLICENSE|COPYRIGHT)(?:[._-].*)?$", re.IGNORECASE)
+NOTICE_FILENAME_RE = re.compile(r"^NOTICE(?:[._-].*)?$", re.IGNORECASE)
+PERMISSIVE_LICENSE_CATEGORIES = {"permissive"}
 
 
 class GuardError(RuntimeError):
@@ -192,10 +205,16 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
     """Guards 2 & 3: Validate plugin identities, capability contracts, metadata schemas, and SPDX licenses."""
     license_path = repo_root / "LICENSE"
     notice_path = repo_root / "NOTICE"
+    third_party_path = repo_root / "THIRD_PARTY_NOTICES.txt"
+    trademarks_path = repo_root / "TRADEMARKS.md"
     check_regular_file(license_path, repo_root)
     check_regular_file(notice_path, repo_root)
+    check_regular_file(third_party_path, repo_root)
+    check_regular_file(trademarks_path, repo_root)
     require("Apache License" in license_path.read_text(encoding="utf-8"), "root LICENSE must contain Apache-2.0 text")
     notice_text = notice_path.read_text(encoding="utf-8")
+    third_party_text = third_party_path.read_text(encoding="utf-8")
+    require(len(trademarks_path.read_text(encoding="utf-8").strip()) > 0, "root TRADEMARKS.md must not be empty")
 
     seen_ids: set[str] = set()
     records: list[dict] = []
@@ -270,6 +289,10 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
         require(isinstance(build_cfg, dict) and isinstance(build_cfg.get("entry"), str) and isinstance(build_cfg.get("sdks"), list), f"{rel}: missing build config")
         if build_cfg.get("thirdPartyProxy"):
             require(pid in notice_text, f"{rel}: plugin with third-party dependencies must be attributed in root NOTICE ({pid})")
+            require(
+                pid in third_party_text,
+                f"{rel}: plugin with third-party dependencies must be attributed in root THIRD_PARTY_NOTICES.txt ({pid})",
+            )
 
         changelog_text = (pdir / "CHANGELOG.md").read_text(encoding="utf-8")
         versions = parse_changelog(changelog_text, version, rel)
@@ -592,6 +615,53 @@ def generate_market_doc(records: list[dict], packs: list[dict] | None = None) ->
     return doc
 
 
+def verify_release_ledger_signature(
+    repo_root: Path = REPO_ROOT,
+    *,
+    go_bin: str = "go",
+    min_sequence: int = 1,
+    ledgersign_dir: Path | None = None,
+) -> dict:
+    """Verify release/plugins.json against release/plugins.json.sig and release/root-keys.json using tools/ledgersign."""
+    ledger_path = repo_root / "release/plugins.json"
+    sig_path = repo_root / "release/plugins.json.sig"
+    keys_path = repo_root / "release/root-keys.json"
+    check_regular_file(ledger_path, repo_root)
+    check_regular_file(sig_path, repo_root)
+    check_regular_file(keys_path, repo_root)
+
+    tool_dir = (ledgersign_dir or (REPO_ROOT / "tools/ledgersign")).resolve()
+    require((tool_dir / "go.mod").is_file(), f"missing tools/ledgersign module at {tool_dir}")
+    resolved_go = shutil.which(go_bin)
+    require(resolved_go is not None, f"Go executable not found for ledger signature verification: {go_bin}")
+
+    with tempfile.TemporaryDirectory(prefix=".ledgersign-verify-") as tmp:
+        env = isolated_go_env(Path(tmp), goproxy="off")
+        out = run_cmd(
+            [
+                resolved_go,
+                "run",
+                "-mod=readonly",
+                ".",
+                "verify",
+                "-ledger",
+                ledger_path.resolve(),
+                "-sig",
+                sig_path.resolve(),
+                "-keys",
+                keys_path.resolve(),
+                "-min-sequence",
+                str(min_sequence),
+            ],
+            tool_dir,
+            env,
+        )
+    require(out.startswith("verified "), f"unexpected tools/ledgersign verify output: {out!r}")
+    sig_doc = read_json(sig_path)
+    require(isinstance(sig_doc, dict), "invalid release/plugins.json.sig")
+    return sig_doc
+
+
 def load_and_validate_release_ledger(
     repo_root: Path = REPO_ROOT,
 ) -> tuple[dict[tuple[str, str, str], dict], set[tuple[str, str]], str]:
@@ -661,8 +731,10 @@ def validate_market_and_release_ledger(
     *,
     packs: list[dict] | None = None,
     require_ledger: bool = False,
+    verify_signature: bool = True,
+    go_bin: str = "go",
 ) -> None:
-    """Guard 4: Verify market.json zero-drift (items + packs) and release/plugins.json integrity."""
+    """Guard 4: Verify market.json zero-drift (items + packs) and release/plugins.json integrity + Ed25519 signature."""
     if packs is None:
         packs = load_and_validate_packs(records, repo_root)
     market_path = repo_root / "market.json"
@@ -679,11 +751,16 @@ def validate_market_and_release_ledger(
         require(not require_ledger, "missing release/plugins.json")
         return
     by_key, yanked_set, _ledger_sha = load_and_validate_release_ledger(repo_root)
+
     if require_ledger:
         for r in records:
             require((r["id"], r["version"]) not in yanked_set, f"active plugin version in market.json is yanked in release/plugins.json: {r['id']}@{r['version']}")
             for plat in r["platforms"]:
                 require((r["id"], r["version"], plat) in by_key, f"missing release ledger entry for {r['id']}@{r['version']} ({plat})")
+        if verify_signature:
+            verify_release_ledger_signature(repo_root, go_bin=go_bin)
+    elif verify_signature and (repo_root / "release/plugins.json.sig").exists():
+        verify_release_ledger_signature(repo_root, go_bin=go_bin)
 
 
 def resolve_pack_plugins(pack: dict, *, include_optional: bool = False) -> tuple[list[dict], list[dict]]:
@@ -1125,26 +1202,575 @@ def probe_native_worker(
     elif slug == "workflow/studio":
         minimal_env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
         minimal_env.update({"HOME": str(clean_home), "USERPROFILE": str(clean_home), "TEMP": str(clean_home), "TMP": str(clean_home)})
-        manifest_out = json.loads(run_cmd([isolated_worker, "--manifest"], probe_dir, minimal_env))
-        require(
-            manifest_out.get("package", {}).get("packageId") == "aboard.workflow.studio"
-            and manifest_out.get("package", {}).get("version") == record["version"],
-            "Studio --manifest handshake mismatch",
+        bad_arg = subprocess.run(
+            [str(isolated_worker), "--unexpected-arg"],
+            cwd=str(probe_dir),
+            env=minimal_env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=30,
         )
+        require(bad_arg.returncode != 0, "Studio worker must fail closed on unexpected CLI arguments")
         test_env = dict(offline_env, ABOARD_STUDIO_TEST_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
         run_cmd([go_bin, "test", "-mod=readonly", "-count=1", f"-ldflags={ldflags}", "./..."], src_dir, test_env)
+        require(list(clean_home.iterdir()) == [], "workflow/studio worker wrote unexpected files to HOME")
     elif slug == "agent/eino-adk":
         test_env = dict(offline_env, ABOARD_EINO_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
         run_cmd([go_bin, "test", "-mod=readonly", "-count=1", "./..."], src_dir, test_env)
         require(list(clean_home.iterdir()) == [], "agent/eino-adk worker wrote unexpected files to HOME")
 
 
+def _strip_markdown_code(text: str) -> str:
+    """Remove fenced code blocks and inline code spans before scanning prose HTML/links."""
+    out_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for line in text.replace("\r\n", "\n").splitlines():
+        stripped = line.lstrip()
+        fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                out_lines.append("")
+                continue
+            if marker[0] == fence_char and len(marker) >= fence_len and stripped[len(marker):].strip() == "":
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+                out_lines.append("")
+                continue
+        if in_fence:
+            out_lines.append("")
+        else:
+            out_lines.append(re.sub(r"`[^`\n]+`", "", line))
+    return "\n".join(out_lines)
+
+
+def validate_readme_hygiene(repo_root: Path = REPO_ROOT) -> int:
+    """Guard 6: Reject dangerous HTML, remote tracking pixels, insecure http:// links, and broken relative links."""
+    targets: list[Path] = []
+    for pdir in discover_plugins(repo_root):
+        for name in ("README.md", "CHANGELOG.md"):
+            candidate = pdir / name
+            if candidate.exists():
+                targets.append(candidate)
+    templates_dir = repo_root / "templates"
+    if templates_dir.is_dir():
+        for tpl in sorted(templates_dir.iterdir()):
+            readme = tpl / "README.md"
+            if tpl.is_dir() and readme.exists():
+                targets.append(readme)
+
+    root_resolved = repo_root.resolve()
+    for md_path in targets:
+        rel = md_path.relative_to(repo_root).as_posix()
+        raw = md_path.read_text(encoding="utf-8")
+        cleaned = _strip_markdown_code(raw)
+        require(DANGEROUS_HTML_TAG_RE.search(cleaned) is None, f"{rel}: forbidden raw HTML tag detected")
+        require(INLINE_EVENT_HANDLER_RE.search(cleaned) is None, f"{rel}: forbidden inline HTML event handler detected")
+        require(DANGEROUS_URI_RE.search(cleaned) is None, f"{rel}: forbidden javascript:/data:text/html URI detected")
+        require(REMOTE_MD_IMAGE_RE.search(cleaned) is None, f"{rel}: remote markdown image/tracking pixel forbidden")
+        require(INSECURE_HTTP_LINK_RE.search(cleaned) is None, f"{rel}: insecure http:// link forbidden (use https://)")
+        for match in MD_LINK_RE.finditer(cleaned):
+            href = match.group(1).strip()
+            if href.startswith(("https://", "mailto:", "#")):
+                continue
+            target_part = unquote(href.split("#", 1)[0].split("?", 1)[0])
+            if not target_part:
+                continue
+            resolved = (md_path.parent / target_part).resolve()
+            try:
+                resolved.relative_to(root_resolved)
+            except ValueError as exc:
+                raise GuardError(f"{rel}: relative link escapes repository root: {href!r}") from exc
+            require(resolved.exists(), f"{rel}: broken relative link target {href!r}")
+    return len(targets)
+
+
+def classify_license_text(text: str) -> tuple[str, str]:
+    """Classify a Go module's license text into (spdx_id, category). Fails closed on restrictive/unknown licenses."""
+    norm = re.sub(r"\s+", " ", text).strip()
+    low = norm.lower()
+    if not low:
+        return ("UNKNOWN", "unknown")
+
+    # 1. Restrictive / copyleft / source-available licenses (blocked in Apache-2.0 official plugins).
+    if "gnu affero general public license" in low:
+        return ("AGPL-3.0-only", "restrictive")
+    if "gnu general public license" in low and (
+        "everyone is permitted to copy and distribute verbatim copies" in low
+        or "terms and conditions for copying, distribution and modification" in low
+        or "version 3, 29 june 2007" in low
+        or "version 2, june 1991" in low
+    ):
+        return ("GPL-3.0-only" if "version 3" in low else "GPL-2.0-only", "restrictive")
+    if ("gnu lesser general public license" in low or "gnu library general public license" in low) and (
+        "everyone is permitted to copy and distribute verbatim copies" in low
+        or "version 3, 29 june 2007" in low
+        or "version 2.1, february 1999" in low
+    ):
+        return ("LGPL-3.0-only" if "version 3" in low else "LGPL-2.1-only", "restrictive")
+    if "server side public license" in low:
+        return ("SSPL-1.0", "restrictive")
+    if "business source license" in low:
+        return ("BSL-1.1", "restrictive")
+    if "commons clause" in low:
+        return ("Commons-Clause", "restrictive")
+    if "european union public licence" in low or "european union public license" in low:
+        return ("EUPL-1.2", "restrictive")
+    if "creative commons attribution-noncommercial" in low:
+        return ("CC-BY-NC", "restrictive")
+    if "creative commons attribution-sharealike" in low:
+        return ("CC-BY-SA", "restrictive")
+    if "mozilla public license" in low and "version 2.0" in low:
+        return ("MPL-2.0", "weak-copyleft")
+    if "eclipse public license" in low:
+        return ("EPL-2.0", "weak-copyleft")
+    if "common development and distribution license" in low:
+        return ("CDDL-1.0", "weak-copyleft")
+
+    # 2. Permissive licenses (including dual Apache-2.0 + MIT such as gopkg.in/yaml.v3).
+    has_apache2 = "apache license" in low and (
+        "version 2.0" in low
+        or "apache.org/licenses/license-2.0" in low
+    )
+    has_mit = (
+        "permission is hereby granted, free of charge" in low
+        and "without restriction" in low
+        and "the software is provided \"as is\"" in low
+    ) or (
+        "the mit license" in low
+        and "permission is hereby granted, free of charge" in low
+    )
+    if has_apache2 and has_mit:
+        return ("Apache-2.0 AND MIT", "permissive")
+    if has_apache2:
+        return ("Apache-2.0", "permissive")
+    if has_mit:
+        return ("MIT", "permissive")
+    if "redistribution and use in source and binary forms" in low:
+        if "neither the name of" in low or "names of its contributors" in low:
+            return ("BSD-3-Clause", "permissive")
+        if "redistributions in binary form must reproduce" in low:
+            return ("BSD-2-Clause", "permissive")
+    if "permission to use, copy, modify, and/or distribute this software for any purpose with or without fee" in low:
+        return ("ISC", "permissive")
+    if "this is free and unencumbered software released into the public domain" in low:
+        return ("Unlicense", "permissive")
+    if "permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted" in low:
+        return ("0BSD", "permissive")
+    return ("UNKNOWN", "unknown")
+
+
+def inspect_module_license_dir(mod_dir: Path) -> tuple[str, str, list[str], bool]:
+    """Inspect a downloaded Go module root directory for LICENSE/COPYING and NOTICE files."""
+    license_files: list[Path] = []
+    has_notice = False
+    for child in sorted(mod_dir.iterdir()):
+        if not child.is_file():
+            continue
+        if LICENSE_FILENAME_RE.fullmatch(child.name):
+            license_files.append(child)
+        elif NOTICE_FILENAME_RE.fullmatch(child.name):
+            has_notice = True
+    require(len(license_files) > 0, f"no LICENSE/COPYING file found in module directory {mod_dir}")
+    combined = "\n\n".join(lf.read_text(encoding="utf-8", errors="replace") for lf in license_files)
+    spdx_id, category = classify_license_text(combined)
+    return spdx_id, category, [lf.name for lf in license_files], has_notice
+
+
+def _decode_json_stream(text: str) -> list[dict]:
+    dec = json.JSONDecoder()
+    idx = 0
+    items: list[dict] = []
+    length = len(text)
+    while idx < length:
+        while idx < length and text[idx].isspace():
+            idx += 1
+        if idx >= length:
+            break
+        obj, end = dec.raw_decode(text, idx)
+        if isinstance(obj, dict):
+            items.append(obj)
+        idx = end
+    return items
+
+
+def _spdx_safe_id(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9.-]", "-", value)
+
+
+def generate_spdx_sbom(records: list[dict], modules_by_plugin: dict[str, list[dict]], module_inventory: dict[tuple[str, str], dict]) -> dict:
+    """Emit an SPDX 2.3 JSON SBOM for all official plugins and statically linked third-party Go modules."""
+    packages: list[dict] = []
+    relationships: list[dict] = []
+
+    for rec in records:
+        spdx_id = f"SPDXRef-Plugin-{_spdx_safe_id(rec['id'])}"
+        packages.append(
+            {
+                "SPDXID": spdx_id,
+                "name": rec["id"],
+                "versionInfo": rec["version"],
+                "downloadLocation": f"https://github.com/abworks-dev/aboard-plugins/tree/main/{rec['rel']}",
+                "filesAnalyzed": False,
+                "licenseConcluded": rec["license"],
+                "licenseDeclared": rec["license"],
+                "supplier": "Organization: ABWorks Contributors",
+                "externalRefs": [
+                    {
+                        "referenceCategory": "PACKAGE-MANAGER",
+                        "referenceType": "purl",
+                        "referenceLocator": f"pkg:golang/github.com/abworks-dev/aboard-plugins/{rec['rel']}@v{rec['version']}",
+                    }
+                ],
+            }
+        )
+        relationships.append(
+            {
+                "spdxElementId": "SPDXRef-DOCUMENT",
+                "relationshipType": "DESCRIBES",
+                "relatedSpdxElement": spdx_id,
+            }
+        )
+
+    for (mod_path, mod_ver), info in sorted(module_inventory.items()):
+        mod_spdx_id = f"SPDXRef-GoMod-{_spdx_safe_id(mod_path)}-{_spdx_safe_id(mod_ver)}"
+        packages.append(
+            {
+                "SPDXID": mod_spdx_id,
+                "name": mod_path,
+                "versionInfo": mod_ver,
+                "downloadLocation": f"https://proxy.golang.org/{mod_path}/@v/{mod_ver}.zip",
+                "filesAnalyzed": False,
+                "licenseConcluded": info["spdx"],
+                "licenseDeclared": info["spdx"],
+                "externalRefs": [
+                    {
+                        "referenceCategory": "PACKAGE-MANAGER",
+                        "referenceType": "purl",
+                        "referenceLocator": f"pkg:golang/{mod_path}@{mod_ver}",
+                    }
+                ],
+            }
+        )
+
+    for rec in records:
+        plugin_spdx = f"SPDXRef-Plugin-{_spdx_safe_id(rec['id'])}"
+        for mod in sorted(modules_by_plugin.get(rec["id"], []), key=lambda m: (m["path"], m["version"])):
+            mod_spdx = f"SPDXRef-GoMod-{_spdx_safe_id(mod['path'])}-{_spdx_safe_id(mod['version'])}"
+            relationships.append(
+                {
+                    "spdxElementId": plugin_spdx,
+                    "relationshipType": "DEPENDS_ON",
+                    "relatedSpdxElement": mod_spdx,
+                }
+            )
+
+    return {
+        "spdxVersion": "SPDX-2.3",
+        "dataLicense": "CC0-1.0",
+        "SPDXID": "SPDXRef-DOCUMENT",
+        "name": "aboard-plugins-official-sbom",
+        "documentNamespace": "https://github.com/abworks-dev/aboard-plugins/spdx/official-plugins",
+        "creationInfo": {
+            "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "creators": ["Tool: aboard-plugins-plugin_ctl"],
+        },
+        "packages": packages,
+        "relationships": relationships,
+    }
+
+
+def audit_plugin_licenses(
+    records: list[dict],
+    sdks: dict[str, dict],
+    repo_root: Path = REPO_ROOT,
+    *,
+    go_bin: str = "go",
+    module_proxy: Path | None = None,
+    fetch_public: bool = False,
+    sbom_out: Path | None = None,
+) -> dict[tuple[str, str], dict]:
+    """Guard 7: Block copyleft/restrictive Go deps (restrictivedep), verify NOTICE/THIRD_PARTY_NOTICES, and optionally emit SPDX 2.3 SBOM."""
+    resolved_go = shutil.which(go_bin)
+    require(resolved_go is not None, f"Go executable not found: {go_bin}")
+    third_party_uri = resolve_module_proxy(resolved_go, module_proxy, fetch_public)
+    notice_text = (repo_root / "NOTICE").read_text(encoding="utf-8")
+    third_party_text = (repo_root / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
+
+    module_inventory: dict[tuple[str, str], dict] = {}
+    modules_by_plugin: dict[str, list[dict]] = {}
+
+    with tempfile.TemporaryDirectory(prefix=".plugin-ctl-license-audit-") as tmp:
+        root = Path(tmp)
+        shared_cache = root / "shared-go-cache"
+        for rec in records:
+            src_dir = root / f"src-{rec['id']}"
+            copy_plugin_sources(rec["dir"], src_dir)
+            sdk_proxy = root / f"sdk-{rec['id']}"
+            stage_sdk_proxy(sdk_proxy, sdks, rec["build"]["sdks"])
+
+            proxies = [sdk_proxy.as_uri()]
+            if rec["build"].get("thirdPartyProxy"):
+                require(
+                    third_party_uri is not None,
+                    f"{rec['slug']} requires offline Go module cache or --fetch-public / --module-proxy for license audit",
+                )
+                proxies.append(third_party_uri)
+
+            dl_env = isolated_go_env(shared_cache, goproxy=",".join(proxies))
+            run_cmd([resolved_go, "mod", "download"], src_dir, dl_env)
+            offline_env = isolated_go_env(shared_cache, goproxy="off")
+
+            # Collect every module actually compiled into the plugin binary AND every direct/indirect module listed in go.mod.
+            deps_out = run_cmd(
+                [resolved_go, "list", "-mod=readonly", "-deps", "-f", "{{if .Module}}{{.Module.Path}}\t{{.Module.Version}}\t{{.Module.Dir}}{{end}}", rec["build"]["entry"]],
+                src_dir,
+                offline_env,
+            )
+            compiled_mods: dict[tuple[str, str], str] = {}
+            for line in deps_out.splitlines():
+                parts = line.strip().split("\t")
+                if len(parts) == 3 and parts[0] and parts[1] and parts[2]:
+                    compiled_mods[(parts[0], parts[1])] = parts[2]
+
+            gomod_json = json.loads(run_cmd([resolved_go, "mod", "edit", "-json"], src_dir, offline_env))
+            req_paths = [
+                str(req["Path"])
+                for req in (gomod_json.get("Require") or [])
+                if isinstance(req, dict) and req.get("Path") and not str(req["Path"]).startswith("github.com/abworks-dev/")
+            ]
+            if req_paths:
+                all_mod_out = run_cmd([resolved_go, "list", "-mod=readonly", "-m", "-json", *req_paths], src_dir, offline_env)
+                for mod_obj in _decode_json_stream(all_mod_out):
+                    if mod_obj.get("Main"):
+                        continue
+                    mpath = str(mod_obj.get("Path", ""))
+                    mver = str(mod_obj.get("Version", ""))
+                    mdir = str(mod_obj.get("Dir", ""))
+                    require(bool(mpath and mver and mdir), f"missing extracted module directory for {mpath}@{mver} in {rec['slug']}")
+                    compiled_mods.setdefault((mpath, mver), mdir)
+
+            plugin_third_party: list[dict] = []
+            for (mpath, mver), mdir_str in sorted(compiled_mods.items()):
+                if mpath.startswith("github.com/abworks-dev/"):
+                    continue
+                key = (mpath, mver)
+                if key not in module_inventory:
+                    spdx_id, category, files, has_notice = inspect_module_license_dir(Path(mdir_str))
+                    require(
+                        category in PERMISSIVE_LICENSE_CATEGORIES,
+                        f"restrictive/non-permissive dependency license blocked in Apache-2.0 plugin {rec['id']}: "
+                        f"{mpath}@{mver} detected as {spdx_id} ({category}) from {files}",
+                    )
+                    require(
+                        f"{mpath} @ {mver}" in third_party_text or mpath in third_party_text,
+                        f"third-party module missing from THIRD_PARTY_NOTICES.txt: {mpath} @ {mver} (license {spdx_id})",
+                    )
+                    if has_notice and "Apache-2.0" in spdx_id:
+                        require(
+                            mpath in notice_text,
+                            f"Apache-2.0 module carrying upstream NOTICE must be preserved in root NOTICE: {mpath}@{mver}",
+                        )
+                    module_inventory[key] = {
+                        "path": mpath,
+                        "version": mver,
+                        "spdx": spdx_id,
+                        "category": category,
+                        "licenseFiles": files,
+                        "hasNotice": has_notice,
+                    }
+                plugin_third_party.append(module_inventory[key])
+            modules_by_plugin[rec["id"]] = plugin_third_party
+
+    if sbom_out is not None:
+        sbom_doc = generate_spdx_sbom(records, modules_by_plugin, module_inventory)
+        sbom_out.parent.mkdir(parents=True, exist_ok=True)
+        sbom_out.write_text(format_json(sbom_doc), encoding="utf-8", newline="\n")
+
+    return module_inventory
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     validate_repo_independence(REPO_ROOT)
     records = load_and_validate_plugins(REPO_ROOT)
     packs = load_and_validate_packs(records, REPO_ROOT)
-    validate_market_and_release_ledger(records, REPO_ROOT, packs=packs, require_ledger=args.require_ledger)
-    print(f"All static, license, independence, pack ({len(packs)} packs), and zero-drift guards passed ({len(records)} official plugins).")
+    readme_count = validate_readme_hygiene(REPO_ROOT)
+    validate_market_and_release_ledger(
+        records,
+        REPO_ROOT,
+        packs=packs,
+        require_ledger=args.require_ledger,
+        verify_signature=not args.skip_signature,
+        go_bin=args.go,
+    )
+    print(
+        f"All static, license, independence, README hygiene ({readme_count} docs), pack ({len(packs)} packs), "
+        f"signature, and zero-drift guards passed ({len(records)} official plugins)."
+    )
+    return 0
+
+
+def cmd_audit_licenses(args: argparse.Namespace) -> int:
+    sdks = validate_repo_independence(REPO_ROOT)
+    records = load_and_validate_plugins(REPO_ROOT)
+    inventory = audit_plugin_licenses(
+        records,
+        sdks,
+        REPO_ROOT,
+        go_bin=args.go,
+        module_proxy=args.module_proxy,
+        fetch_public=args.fetch_public,
+        sbom_out=args.sbom_out,
+    )
+    print(f"License & NOTICE audit passed: {len(inventory)} third-party Go modules verified permissive (0 restrictive/copyleft).")
+    for (mpath, mver), info in sorted(inventory.items()):
+        notice_tag = " [NOTICE verified]" if info["hasNotice"] else ""
+        print(f"  [OK] {mpath} @ {mver} -> {info['spdx']}{notice_tag}")
+    if args.sbom_out:
+        print(f"Wrote SPDX 2.3 SBOM -> {args.sbom_out}")
+    return 0
+
+
+def cmd_audit_vuln(args: argparse.Namespace) -> int:
+    sdks = validate_repo_independence(REPO_ROOT)
+    records = load_and_validate_plugins(REPO_ROOT)
+    selected = _select_plugins(records, all_plugins=args.all or not args.plugin, tokens=args.plugin or [])
+    resolved_go = shutil.which(args.go)
+    require(resolved_go is not None, f"Go executable not found: {args.go}")
+    govuln_bin = shutil.which(args.govulncheck)
+    require(
+        govuln_bin is not None,
+        f"govulncheck executable not found ({args.govulncheck!r}); install via `go install golang.org/x/vuln/cmd/govulncheck@latest`",
+    )
+    third_party_uri = resolve_module_proxy(resolved_go, args.module_proxy, args.fetch_public)
+
+    reports: list[dict] = []
+    with tempfile.TemporaryDirectory(prefix=".plugin-ctl-vuln-audit-") as tmp:
+        root = Path(tmp)
+        shared_cache = root / "shared-go-cache"
+        for rec in selected:
+            src_dir = root / f"src-{rec['id']}"
+            copy_plugin_sources(rec["dir"], src_dir)
+            sdk_proxy = root / f"sdk-{rec['id']}"
+            stage_sdk_proxy(sdk_proxy, sdks, rec["build"]["sdks"])
+
+            proxies = [sdk_proxy.as_uri()]
+            if rec["build"].get("thirdPartyProxy"):
+                require(
+                    third_party_uri is not None,
+                    f"{rec['slug']} requires offline Go module cache or --fetch-public / --module-proxy for govulncheck",
+                )
+                proxies.append(third_party_uri)
+
+            dl_env = isolated_go_env(shared_cache, goproxy=",".join(proxies))
+            run_cmd([resolved_go, "mod", "download"], src_dir, dl_env)
+            offline_env = isolated_go_env(shared_cache, goproxy="off")
+
+            cmd: list[str | Path] = [govuln_bin, "-mode=source"]
+            if args.vuln_db:
+                cmd.extend(["-db", args.vuln_db])
+            cmd.append("./...")
+            print(f"==> Running govulncheck on {rec['id']}@{rec['version']}", flush=True)
+            out = run_cmd(cmd, src_dir, offline_env, timeout=300)
+            reports.append({"id": rec["id"], "version": rec["version"], "output": out.strip()})
+            print(f"    [OK] {rec['id']}@{rec['version']}: 0 reachable vulnerabilities.", flush=True)
+
+    if args.json_out:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(format_json({"audited": reports}), encoding="utf-8", newline="\n")
+    print(f"govulncheck passed across {len(selected)} official plugin(s).")
+    return 0
+
+
+def _select_plugins(records: list[dict], *, all_plugins: bool, tokens: list[str]) -> list[dict]:
+    if all_plugins:
+        return records
+    by_slug = {r["slug"]: r for r in records}
+    by_id = {r["id"]: r for r in records}
+    selected: list[dict] = []
+    for token in tokens:
+        rec = by_slug.get(token) or by_id.get(token)
+        require(rec is not None, f"unknown plugin {token!r}; valid slugs: {sorted(by_slug)}")
+        if rec not in selected:
+            selected.append(rec)
+    require(len(selected) > 0, "no plugins selected")
+    return selected
+
+
+def cmd_verify_ledger(args: argparse.Namespace) -> int:
+    info = verify_release_ledger_signature(REPO_ROOT, go_bin=args.go, min_sequence=args.min_sequence)
+    print(
+        f"Verified release/plugins.json signature: keyId={info['keyId']} sequence={info['sequence']} "
+        f"signedAt={info['signedAt']} payloadSha256={info['payloadSha256']}"
+    )
+    return 0
+
+
+def cmd_sign_ledger(args: argparse.Namespace) -> int:
+    ledger_path = REPO_ROOT / "release/plugins.json"
+    sig_path = REPO_ROOT / "release/plugins.json.sig"
+    keys_path = REPO_ROOT / "release/root-keys.json"
+    check_regular_file(ledger_path, REPO_ROOT)
+    check_regular_file(keys_path, REPO_ROOT)
+
+    seq = args.sequence
+    if seq is None:
+        if sig_path.exists():
+            prev = read_json(sig_path)
+            require(isinstance(prev, dict) and isinstance(prev.get("sequence"), int) and prev["sequence"] >= 1, "invalid existing release/plugins.json.sig")
+            cur_sha = sha256_bytes(ledger_path.read_bytes())
+            if prev.get("payloadSha256") == cur_sha and not args.force:
+                print(
+                    f"release/plugins.json.sig already signs current payload (sequence={prev['sequence']}, payloadSha256={cur_sha}); "
+                    f"pass --force to re-sign with sequence {prev['sequence'] + 1}."
+                )
+                return 0
+            seq = prev["sequence"] + 1
+        else:
+            seq = 1
+    require(seq >= 1, "--sequence must be >= 1")
+
+    resolved_go = shutil.which(args.go)
+    require(resolved_go is not None, f"Go executable not found: {args.go}")
+    tool_dir = (REPO_ROOT / "tools/ledgersign").resolve()
+    sign_cmd: list[str | Path] = [
+        resolved_go,
+        "run",
+        "-mod=readonly",
+        ".",
+        "sign",
+        "-key-id",
+        args.key_id,
+        "-sequence",
+        str(seq),
+        "-ledger",
+        ledger_path.resolve(),
+        "-out",
+        sig_path.resolve(),
+    ]
+    if args.key_file:
+        sign_cmd.extend(["-private-key-file", str(args.key_file.resolve())])
+    else:
+        sign_cmd.extend(["-private-key-env", args.key_env])
+
+    with tempfile.TemporaryDirectory(prefix=".ledgersign-sign-") as tmp:
+        env = isolated_go_env(Path(tmp), goproxy="off")
+        if not args.key_file:
+            require(bool(os.environ.get(args.key_env, "").strip()), f"signing key environment variable {args.key_env} is empty")
+            env[args.key_env] = os.environ[args.key_env]
+        run_cmd(sign_cmd, tool_dir, env)
+
+    info = verify_release_ledger_signature(REPO_ROOT, go_bin=args.go, min_sequence=seq)
+    print(
+        f"Signed & verified release/plugins.json -> release/plugins.json.sig "
+        f"(keyId={info['keyId']}, sequence={info['sequence']}, payloadSha256={info['payloadSha256']})."
+    )
     return 0
 
 
@@ -1182,11 +1808,14 @@ def update_release_ledger(built: list[dict], release_tag: str, *, replace_unrele
     require(RELEASE_TAG_PATTERN.fullmatch(release_tag), f"invalid release tag: {release_tag!r}")
     ledger_path = REPO_ROOT / "release/plugins.json"
     existing_map: dict[tuple[str, str, str], dict] = {}
+    existing_yanked: list | None = None
     if ledger_path.exists():
         doc = read_json(ledger_path)
         if isinstance(doc, dict) and isinstance(doc.get("packages"), list):
             for entry in doc["packages"]:
                 existing_map[(entry["id"], entry["version"], entry["platform"])] = entry
+        if isinstance(doc, dict) and isinstance(doc.get("yanked"), list):
+            existing_yanked = doc["yanked"]
 
     for pkg in built:
         key = (pkg["id"], pkg["version"], pkg["platform"])
@@ -1208,8 +1837,188 @@ def update_release_ledger(built: list[dict], release_tag: str, *, replace_unrele
         existing_map[key] = new_entry
 
     ordered = [existing_map[k] for k in sorted(existing_map.keys())]
+    ledger_doc: dict = {"version": 1, "packages": ordered}
+    if existing_yanked:
+        ledger_doc["yanked"] = existing_yanked
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    ledger_path.write_text(format_json({"version": 1, "packages": ordered}), encoding="utf-8", newline="\n")
+    ledger_path.write_text(format_json(ledger_doc), encoding="utf-8", newline="\n")
+
+
+GLOBAL_CI_PREFIXES = ("sdk/", "tools/", ".github/workflows/", "templates/")
+GLOBAL_CI_FILES = {"LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "TRADEMARKS.md", "release/root-keys.json"}
+BUNDLE_TAG_RE = re.compile(r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+PLUGIN_RELEASE_TAG_RE = re.compile(
+    r"^(aboard\.[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9]*)*)-v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$"
+)
+
+
+def classify_changed_paths(changed_paths: list[str], records: list[dict], *, expand_knowledge_matrix: bool = True) -> dict:
+    """Determine minimal incremental CI build scope from git-changed paths."""
+    known_slugs = {r["slug"] for r in records}
+    knowledge_slugs = sorted(r["slug"] for r in records if r["slug"].startswith("knowledge/"))
+    normalized = [p.strip().replace("\\", "/") for p in changed_paths if p.strip()]
+
+    global_hit = False
+    changed_slugs: set[str] = set()
+    for path in normalized:
+        if path in GLOBAL_CI_FILES or any(path.startswith(prefix) for prefix in GLOBAL_CI_PREFIXES):
+            global_hit = True
+            break
+        parts = path.split("/")
+        if len(parts) >= 3 and parts[0] == "plugins":
+            slug = f"{parts[1]}/{parts[2]}"
+            if slug in known_slugs:
+                changed_slugs.add(slug)
+
+    if global_hit:
+        all_slugs = sorted(known_slugs)
+        return {
+            "mode": "all",
+            "changedFiles": normalized,
+            "plugins": all_slugs,
+            "buildPlugins": all_slugs,
+        }
+    if changed_slugs:
+        build_set = set(changed_slugs)
+        if expand_knowledge_matrix and any(s.startswith("knowledge/") for s in changed_slugs):
+            build_set.update(knowledge_slugs)
+        return {
+            "mode": "subset",
+            "changedFiles": normalized,
+            "plugins": sorted(changed_slugs),
+            "buildPlugins": sorted(build_set),
+        }
+    return {
+        "mode": "none",
+        "changedFiles": normalized,
+        "plugins": [],
+        "buildPlugins": [],
+    }
+
+
+def resolve_release_tag_scope(tag: str, records: list[dict]) -> dict:
+    """Resolve a Git release tag (bundle vX.Y.Z or single-plugin <id>-vX.Y.Z) into build targets."""
+    if BUNDLE_TAG_RE.fullmatch(tag):
+        return {
+            "releaseTag": tag,
+            "mode": "all",
+            "buildPlugins": [r["slug"] for r in records],
+        }
+    m = PLUGIN_RELEASE_TAG_RE.fullmatch(tag)
+    require(
+        m is not None,
+        f"unsupported release tag {tag!r}; expected bundle tag 'vX.Y.Z' or single-plugin tag 'aboard.<id>-vX.Y.Z'",
+    )
+    pid, semver = m.group(1), m.group(2)
+    by_id = {r["id"]: r for r in records}
+    rec = by_id.get(pid)
+    require(rec is not None, f"release tag {tag!r} references unknown official plugin id {pid!r}")
+    require(
+        rec["version"] == semver,
+        f"release tag {tag!r} version {semver!r} does not match {rec['rel']}/manifest.json version {rec['version']!r}",
+    )
+    return {
+        "releaseTag": tag,
+        "mode": "subset",
+        "buildPlugins": [rec["slug"]],
+    }
+
+
+def _write_github_output(output_path: Path, kv: dict[str, str]) -> None:
+    lines = [f"{k}={v}\n" for k, v in kv.items()]
+    with output_path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.writelines(lines)
+
+
+def cmd_changed_plugins(args: argparse.Namespace) -> int:
+    records = load_and_validate_plugins(REPO_ROOT)
+    changed_paths: list[str]
+    fallback_all = False
+    if args.paths is not None:
+        changed_paths = list(args.paths)
+    else:
+        git_bin = shutil.which("git")
+        require(git_bin is not None, "git executable not found for changed-plugins detection")
+        res = subprocess.run(
+            [git_bin, "diff", "--name-only", f"{args.base}...{args.head}"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            res = subprocess.run(
+                [git_bin, "diff", "--name-only", args.base, args.head],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+            )
+        if res.returncode != 0:
+            fallback_all = True
+            changed_paths = []
+        else:
+            changed_paths = [line.strip() for line in res.stdout.splitlines() if line.strip()]
+
+    if fallback_all:
+        all_slugs = sorted(r["slug"] for r in records)
+        result = {
+            "mode": "all",
+            "changedFiles": [],
+            "plugins": all_slugs,
+            "buildPlugins": all_slugs,
+            "fallback": True,
+        }
+    else:
+        result = classify_changed_paths(changed_paths, records, expand_knowledge_matrix=not args.no_expand_knowledge)
+
+    if args.github_output:
+        _write_github_output(
+            args.github_output,
+            {
+                "mode": result["mode"],
+                "plugins_json": json.dumps(result["buildPlugins"], separators=(",", ":")),
+                "changed_count": str(len(result["changedFiles"])),
+            },
+        )
+    print(format_json(result), end="")
+    return 0
+
+
+def cmd_resolve_release_tag(args: argparse.Namespace) -> int:
+    records = load_and_validate_plugins(REPO_ROOT)
+    scope = resolve_release_tag_scope(args.tag, records)
+    if args.github_output:
+        _write_github_output(
+            args.github_output,
+            {
+                "release_tag": scope["releaseTag"],
+                "mode": scope["mode"],
+                "plugins_json": json.dumps(scope["buildPlugins"], separators=(",", ":")),
+            },
+        )
+    print(format_json(scope), end="")
+    return 0
+
+
+def verify_built_against_ledger(built: list[dict], release_tag: str, repo_root: Path = REPO_ROOT) -> None:
+    """Verify every built archive matches the signed release/plugins.json entry for release_tag."""
+    ledger_path = repo_root / "release/plugins.json"
+    check_regular_file(ledger_path, repo_root)
+    doc = read_json(ledger_path)
+    require(isinstance(doc, dict) and isinstance(doc.get("packages"), list), "invalid release/plugins.json")
+    by_key = {(e["id"], e["version"], e["platform"]): e for e in doc["packages"]}
+    require(len(built) > 0, "no archives built to verify against release/plugins.json")
+    for pkg in built:
+        key = (pkg["id"], pkg["version"], pkg["platform"])
+        entry = by_key.get(key)
+        require(entry is not None, f"built archive {key} is missing from release/plugins.json")
+        require(
+            entry["releaseTag"] == release_tag
+            and entry["archive"] == pkg["archive"]
+            and entry["sha256"] == pkg["sha256"]
+            and entry["size"] == pkg["size"]
+            and entry["workerSha256"] == pkg["workerSha256"],
+            f"built archive {key} differs from signed release/plugins.json entry for tag {release_tag!r}",
+        )
 
 
 def cmd_build(args: argparse.Namespace) -> int:
@@ -1220,15 +2029,15 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     if args.all:
         selected = records
+    elif args.plugins_json is not None:
+        try:
+            tokens = json.loads(args.plugins_json)
+        except Exception as exc:
+            raise GuardError(f"invalid --plugins-json value: {exc}") from exc
+        require(isinstance(tokens, list) and all(isinstance(t, str) for t in tokens), "--plugins-json must be a JSON string array")
+        selected = _select_plugins(records, all_plugins=False, tokens=tokens)
     else:
-        by_slug = {r["slug"]: r for r in records}
-        by_id = {r["id"]: r for r in records}
-        selected = []
-        for token in args.plugin:
-            rec = by_slug.get(token) or by_id.get(token)
-            require(rec is not None, f"unknown plugin {token!r}; valid slugs: {sorted(by_slug)}")
-            if rec not in selected:
-                selected.append(rec)
+        selected = _select_plugins(records, all_plugins=False, tokens=args.plugin or [])
 
     req_platforms = list(PLATFORMS) if args.platform == "all" else [args.platform]
     go_bin = shutil.which(args.go)
@@ -1297,6 +2106,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         all_built.sort(key=lambda x: x["archive"])
         sha_lines = "".join(f"{item['sha256']}  {item['archive']}\n" for item in all_built)
         (staged_out / "SHA256SUMS").write_text(sha_lines, encoding="ascii", newline="\n")
+        for legal_name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"):
+            (staged_out / legal_name).write_bytes((REPO_ROOT / legal_name).read_bytes())
         (staged_out / "build-manifest.json").write_text(
             format_json({"goVersion": go_ver, "hostPlatform": host_platform, "packages": all_built}),
             encoding="utf-8",
@@ -1307,6 +2118,10 @@ def cmd_build(args: argparse.Namespace) -> int:
     if args.record_release_tag:
         update_release_ledger(all_built, args.record_release_tag, replace_unreleased=args.replace_unreleased)
         print(f"Recorded {len(all_built)} packages in release/plugins.json under tag {args.record_release_tag!r}.")
+
+    if args.verify_ledger_tag:
+        verify_built_against_ledger(all_built, args.verify_ledger_tag, REPO_ROOT)
+        print(f"Verified all {len(all_built)} built archive(s) match release/plugins.json for tag {args.verify_ledger_tag!r}.")
 
     print(f"Completed reproducible build of {len(all_built)} archive(s) -> {out_dir}")
     return 0
@@ -1352,9 +2167,44 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_check = sub.add_parser("check", help="Run static independence, capability, license, and zero-drift guards")
-    p_check.add_argument("--require-ledger", action="store_true", help="Require release/plugins.json to cover all plugin platforms")
+    p_check = sub.add_parser("check", help="Run static independence, capability, license, signature, and zero-drift guards")
+    p_check.add_argument("--require-ledger", action="store_true", help="Require release/plugins.json and valid Ed25519 signature to cover all plugin platforms")
+    p_check.add_argument("--skip-signature", action="store_true", help="Skip Ed25519 signature verification (for offline unit tests only)")
+    p_check.add_argument("--go", default="go", help="Go 1.27.x executable for signature verification")
     p_check.set_defaults(func=cmd_check)
+
+    p_verify_ledger = sub.add_parser("verify-ledger", help="Verify release/plugins.json detached Ed25519 signature against release/root-keys.json")
+    p_verify_ledger.add_argument("--min-sequence", type=int, default=1, help="Minimum acceptable monotonic signature sequence number")
+    p_verify_ledger.add_argument("--go", default="go", help="Go 1.27.x executable")
+    p_verify_ledger.set_defaults(func=cmd_verify_ledger)
+
+    p_sign_ledger = sub.add_parser("sign-ledger", help="Sign release/plugins.json -> release/plugins.json.sig with Ed25519 root key")
+    p_sign_ledger.add_argument("--key-id", default="aboard-plugins-root-2026-v1", help="Signing key ID registered in release/root-keys.json")
+    key_src = p_sign_ledger.add_mutually_exclusive_group()
+    key_src.add_argument("--key-file", type=Path, help="Path to base64-encoded Ed25519 private key file (outside Git)")
+    key_src.add_argument("--key-env", default="ABOARD_RELEASE_SIGNING_KEY", help="Env var containing base64-encoded Ed25519 private key")
+    p_sign_ledger.add_argument("--sequence", type=int, help="Explicit monotonic sequence number (default: auto-increment previous + 1)")
+    p_sign_ledger.add_argument("--force", action="store_true", help="Re-sign even if payloadSha256 matches existing signature")
+    p_sign_ledger.add_argument("--go", default="go", help="Go 1.27.x executable")
+    p_sign_ledger.set_defaults(func=cmd_sign_ledger)
+
+    p_audit_lic = sub.add_parser("audit-licenses", help="Audit all third-party Go module licenses (block copyleft/restrictive), verify NOTICE/THIRD_PARTY_NOTICES, and optionally emit SPDX 2.3 SBOM")
+    p_audit_lic.add_argument("--go", default="go", help="Go 1.27.x executable")
+    p_audit_lic.add_argument("--module-proxy", type=Path, help="Offline Go module download cache directory")
+    p_audit_lic.add_argument("--fetch-public", action="store_true", help="Allow go mod download from proxy.golang.org (CI)")
+    p_audit_lic.add_argument("--sbom-out", type=Path, help="Optional output path for SPDX 2.3 JSON SBOM")
+    p_audit_lic.set_defaults(func=cmd_audit_licenses)
+
+    p_audit_vuln = sub.add_parser("audit-vuln", help="Run govulncheck source vulnerability scan across official plugins")
+    p_audit_vuln.add_argument("--all", action="store_true", help="Audit all official plugins (default if --plugin is omitted)")
+    p_audit_vuln.add_argument("--plugin", action="append", help="Specific plugin slug or ID to audit")
+    p_audit_vuln.add_argument("--go", default="go", help="Go 1.27.x executable")
+    p_audit_vuln.add_argument("--govulncheck", default="govulncheck", help="Path or command name for govulncheck")
+    p_audit_vuln.add_argument("--module-proxy", type=Path, help="Offline Go module download cache directory")
+    p_audit_vuln.add_argument("--fetch-public", action="store_true", help="Allow go mod download from proxy.golang.org (CI)")
+    p_audit_vuln.add_argument("--vuln-db", help="Optional custom Go vulnerability database URL or file:// directory")
+    p_audit_vuln.add_argument("--json-out", type=Path, help="Optional JSON report path")
+    p_audit_vuln.set_defaults(func=cmd_audit_vuln)
 
     p_sync = sub.add_parser("sync-market", help="Regenerate market.json v2 from plugins/<domain>/<slug> and packs/*.pack.json")
     p_sync.set_defaults(func=cmd_sync_market)
@@ -1374,6 +2224,7 @@ def build_parser() -> argparse.ArgumentParser:
     target = p_build.add_mutually_exclusive_group(required=True)
     target.add_argument("--all", action="store_true", help="Build all official plugins")
     target.add_argument("--plugin", action="append", help="Plugin slug (e.g. workflow/eino-engine) or ID")
+    target.add_argument("--plugins-json", help="JSON array of plugin slugs/IDs (for CI incremental matrix)")
     p_build.add_argument("--platform", choices=("all", *PLATFORMS), default="all")
     p_build.add_argument("--go", default="go", help="Go 1.27.x executable")
     p_build.add_argument("--module-proxy", type=Path, help="Offline Go module download cache directory")
@@ -1382,7 +2233,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--out", type=Path, required=True, help="Fresh output directory for verified ZIPs and SHA256SUMS")
     p_build.add_argument("--record-release-tag", help="Record built archive digests in release/plugins.json under this release tag")
     p_build.add_argument("--replace-unreleased", action="store_true", help="Allow updating existing pre-tag entries in release/plugins.json")
+    p_build.add_argument("--verify-ledger-tag", help="Verify all built archive digests and sizes match release/plugins.json for this release tag")
     p_build.set_defaults(func=cmd_build)
+
+    p_changed = sub.add_parser("changed-plugins", help="Compute incremental PR build scope from git diff paths")
+    p_changed.add_argument("--base", default="HEAD~1", help="Base git ref/SHA")
+    p_changed.add_argument("--head", default="HEAD", help="Head git ref/SHA")
+    p_changed.add_argument("--paths", nargs="*", help="Explicit list of changed paths instead of running git diff")
+    p_changed.add_argument("--no-expand-knowledge", action="store_true", help="Do not expand single knowledge plugin changes to the 7-plugin matrix")
+    p_changed.add_argument("--github-output", type=Path, help="Append mode/plugins_json/changed_count to GITHUB_OUTPUT")
+    p_changed.set_defaults(func=cmd_changed_plugins)
+
+    p_rel_tag = sub.add_parser("resolve-release-tag", help="Parse a bundle (vX.Y.Z) or single-plugin (<id>-vX.Y.Z) release tag into build targets")
+    p_rel_tag.add_argument("--tag", required=True, help="Git release tag")
+    p_rel_tag.add_argument("--github-output", type=Path, help="Append release_tag/mode/plugins_json to GITHUB_OUTPUT")
+    p_rel_tag.set_defaults(func=cmd_resolve_release_tag)
 
     p_tpl = sub.add_parser("test-template", help="Build and vector-test templates/plugin-starter in a detached directory")
     p_tpl.add_argument("--go", default="go", help="Go 1.27.x executable")
