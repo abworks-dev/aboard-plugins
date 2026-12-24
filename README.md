@@ -8,13 +8,13 @@
 
 ## 官方核心能力插件目录
 
-根目录 [`market.json`](market.json)（`version: 2`）100% 由 [`tools/plugin_ctl.py`](tools/plugin_ctl.py) 从各插件的 `manifest.json`、`plugin.meta.json`、`CHANGELOG.md` 与 `packs/*.pack.json` 自动汇聚生成，并在 CI 中执行零漂移校验：
+根目录 [`market.json`](market.json)（`version: 2`）100% 由 [`tools/plugin_ctl.py`](tools/plugin_ctl.py) 从各插件的 `manifest.json`、`plugin.meta.json` 与 `CHANGELOG.md` 自动汇聚生成，并在 CI 中执行零漂移校验：
 
 | 分类 | 插件标识 (`id`) | 版本 | 源码目录 | 能力域 / 契约 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | 智能体运行时 | `aboard.agent.runtime.eino-adk` | `1.1.0` | [`plugins/agent/eino-adk`](plugins/agent/eino-adk) | `agent.runtime` · `aboard.agent-runtime/1` | Eino ADK 多轮会话、Host 模型网关调用、受控取消与工作区业务工具运行时 |
 | 工作流引擎 | `aboard.engine.eino` | `2.1.0` | [`plugins/workflow/eino-engine`](plugins/workflow/eino-engine) | `workflow.engine` · `aboard.workflow-runtime/1` | 编译并调度受控工作流控制图，处理条件分支、节点数据绑定、取消与人工等待 |
-| 工作流引擎 | `aboard.workflow.studio` | `2.0.0` | [`plugins/workflow/studio`](plugins/workflow/studio) | `workflow.studio` · `aboard.workflow-studio/1` | 工作流画布有界图编排、精确有理数条件判断、智能体节点挂起与人工复核恢复 |
+| 工作流引擎 | `aboard.workflow.studio` | `2.1.0` | [`plugins/workflow/studio`](plugins/workflow/studio) | `workflow.studio` · `aboard.workflow-studio/1` | 工作流画布有界图编排、精确有理数条件判断、智能体节点挂起与人工复核恢复 |
 | 知识解析与检索 | `aboard.knowledge.source.txt` | `1.0.0` | [`plugins/knowledge/source-txt`](plugins/knowledge/source-txt) | `knowledge.source` · `aboard.knowledge-runtime/1` | UTF-8 纯文本按空行分段解析与起止行号定位 |
 | 知识解析与检索 | `aboard.knowledge.source.pdf` | `1.0.0` | [`plugins/knowledge/source-pdf`](plugins/knowledge/source-pdf) | `knowledge.source` · `aboard.knowledge-runtime/1` | 受控 PDF 分页纯文本、ToUnicode CJK 映射与页码标签提取 |
 | 知识解析与检索 | `aboard.knowledge.source.xlsx` | `1.0.0` | [`plugins/knowledge/source-xlsx`](plugins/knowledge/source-xlsx) | `knowledge.source` · `aboard.knowledge-runtime/1` | 受控 OOXML `.xlsx` 工作表、共享字符串、公式缓存值与单元格区间定位 |
@@ -40,7 +40,9 @@
 
 ```text
 aboard-plugins/
-├── LICENSE / NOTICE          # Apache-2.0 开源许可与上游第三方依赖归属声明
+├── LICENSE / NOTICE          # Apache-2.0 开源许可与上游 Apache-2.0 NOTICE 声明
+├── THIRD_PARTY_NOTICES.txt   # 全部编译入包的第三方 Go 模块与 Go 标准库完整许可清单
+├── TRADEMARKS.md             # Aboard 商标与官方 `aboard.*` 命名空间使用政策
 ├── market.json               # 自动生成的市场目录索引 (version: 2，含 items 与 packs)
 ├── packs/                    # 声明式纯清单官方插件套装描述符 (*.pack.json)
 ├── sdk/                      # 按 SHA-256 锁定的公开 Host SDK 导出包与 sdk-locks.json
@@ -48,10 +50,16 @@ aboard-plugins/
 │   ├── agent/eino-adk/
 │   ├── workflow/{eino-engine,studio}/
 │   └── knowledge/{source-*,index-attachment,retrieval-terms}/
-├── release/plugins.json      # 不可变 (id, version, platform) -> releaseTag + SHA-256 发布账本
+├── release/                  # 不可变发布账本、Ed25519 分离签名与根公钥说明
+│   ├── plugins.json          # (id, version, platform) -> releaseTag + SHA-256 (+ 可选 yanked 熔断)
+│   ├── plugins.json.sig      # Ed25519 域分离签名（含单调 sequence 防回滚）
+│   ├── root-keys.json        # 官方信任根公钥清单
+│   └── KEYS.md               # 根公钥指纹、离线验签与轮换策略
 ├── templates/plugin-starter/ # 第三方独立插件作者起步模板
 ├── skills/                   # AI Agent 辅助开发插件的标准化技能说明
-└── tools/plugin_ctl.py       # 统一静态守卫、双缓存离线复建、进程探针与索引同步 CLI
+└── tools/
+    ├── plugin_ctl.py         # 统一静态守卫、许可/漏洞审计、增量 CI 检测、离线复建与索引同步 CLI
+    └── ledgersign/           # 零外部依赖 Go 标准库 Ed25519 账本签名与验签工具
 ```
 
 ---
@@ -61,23 +69,30 @@ aboard-plugins/
 环境要求：**Go 1.27+**（`CGO_ENABLED=0`）与 **Python 3.11+**。
 
 ```bash
-# 1. 运行 5 道静态合规守卫（独立性、SDK 摘要锁、能力域唯一性、SPDX 许可证、market.json 零漂移）
+# 1. 运行全部静态、README 卫生、许可、Ed25519 签名与零漂移守卫
 python -B tools/plugin_ctl.py check --require-ledger
+python -B tools/plugin_ctl.py verify-ledger
 
-# 2. 运行工具链自身单元测试与第三方起步模板脱离仓库自检
+# 2. 运行第三方依赖许可防传染审计（阻断 GPL/AGPL/LGPL/SSPL/BSL）并生成 SPDX 2.3 SBOM
+python -B tools/plugin_ctl.py audit-licenses --sbom-out .data/logs/sbom.spdx.json
+
+# 3. 运行 govulncheck 可达符号漏洞扫描（需已安装 govulncheck）
+python -B tools/plugin_ctl.py audit-vuln --all
+
+# 4. 运行工具链自身单元测试、ledgersign 测试与第三方起步模板脱离仓库自检
 python -B -m unittest tools/test_plugin_ctl.py -v
 python -B tools/plugin_ctl.py test-template
 
-# 3. 双隔离缓存离线可复现构建单个插件（同时产出 windows-amd64 与 linux-amd64 并执行真进程握手探针）
+# 5. 双隔离缓存离线可复现构建单个插件（同时产出 windows-amd64 与 linux-amd64 并执行真进程握手探针）
 python -B tools/plugin_ctl.py build --plugin workflow/eino-engine --out .data/logs/build-eino
 
-# 4. 全量构建 10 个插件 × 双平台（20 个安装包）并运行 7 包知识链路端到端矩阵探针
+# 6. 全量构建 10 个插件 × 双平台（20 个安装包）并运行 7 包知识链路端到端矩阵探针
 python -B tools/plugin_ctl.py build --all --out .data/logs/release-v2
 
-# 5. 从 plugins/*/* 与 packs/*.pack.json 重新汇聚生成 market.json
+# 7. 从 plugins/*/* 与 packs/*.pack.json 重新汇聚生成 market.json
 python -B tools/plugin_ctl.py sync-market
 
-# 6. 零网络校验本地归档并导出可独立分发的离线插件套装目录（可选追加 --include-optional）
+# 8. 零网络校验本地归档并导出可独立分发的离线插件套装目录（可选追加 --include-optional）
 python -B tools/plugin_ctl.py export-offline-pack \
   --pack aboard.pack.knowledge-local \
   --platform windows-amd64 \
@@ -95,6 +110,8 @@ python -B tools/plugin_ctl.py export-offline-pack \
 
 ---
 
-## 开源许可
+## 开源许可与商标
 
-本仓库源码与官方插件安装包基于 [Apache License 2.0](LICENSE) 许可发布；第三方上游依赖声明详见 [NOTICE](NOTICE)。
+- 本仓库源码与官方插件安装包基于 [Apache License 2.0](LICENSE) 许可发布；
+- 必需的上游归属声明与全部编译期第三方 Go 模块许可清单见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)，正式 Release 发行时随 `.zip` 与 `SHA256SUMS` 一并附带分发；
+- 品牌名称与官方 `aboard.*` 命名空间边界见 [TRADEMARKS.md](TRADEMARKS.md)；第三方独立插件通过公开 `pluginsdk/v2` 与跨进程协议接入，可自由选择任意开源或闭源商业许可。

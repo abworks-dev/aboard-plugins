@@ -27,3 +27,8 @@
    ```
 
 3. 分发与安装：将生成的 `.zip` 与其 `SHA-256` 摘要发布到你的 GitHub Release，用户可在 Aboard 控制台「资源库 → 插件」上传本地包并核对摘要安装，或通过自定义 `market.json` 目录源浏览。
+
+## 开源与商业许可自由度
+
+- **协议完全自由**：第三方独立插件仅依赖按 **Apache-2.0** 提供的公共 `pluginsdk/v2` 并通过受控 `stdin` / `stdout` 进程边界与 Aboard Host 通信，**不受 `aboard-plugins`（Apache-2.0）或 `aboard-workbench`（AGPL-3.0）的许可传染限制**。你可以为自己的插件自由选择任意开源协议（如 `MIT`、`Apache-2.0`、`BSD-3-Clause`、`GPL` 等）或**闭源商业付费许可**。
+- **命名空间规范**：请将 `manifest.json` 中的 `publisher` 与 `id` 前缀替换为你自己的组织或个人标识（例如 `acme.text-metrics`），不要使用官方保留的 `aboard.*` 命名空间；详见仓库根 [TRADEMARKS.md](../../TRADEMARKS.md)。

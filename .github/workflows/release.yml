@@ -1,5 +1,9 @@
 name: release-plugins
 on:
+  push:
+    tags:
+      - 'v*'
+      - 'aboard.*-v*'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -9,13 +13,18 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
-  verify-and-publish:
+  verify-attest-and-publish:
+    name: Verify, Attest (SLSA L3) & Publish Release
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version: '^1.27.2'
@@ -23,19 +32,71 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run static & ledger guards
-        run: python3 -B tools/plugin_ctl.py check --require-ledger
-      - name: Build dual-platform packages reproducibly
-        run: python3 -B tools/plugin_ctl.py build --all --fetch-public --out delivery/release
+      - name: Resolve target release tag & plugin scope
+        id: scope
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          python3 -B tools/plugin_ctl.py resolve-release-tag --tag "$TAG" --github-output "$GITHUB_OUTPUT"
+      - name: Run static guards, README hygiene, and Ed25519 signed ledger verification
+        run: |
+          cd tools/ledgersign && GOPROXY=off go test -count=1 ./... && cd ../..
+          python3 -B -m unittest tools/test_plugin_ctl.py -v
+          python3 -B tools/plugin_ctl.py check --require-ledger
+      - name: Install govulncheck & run license + vulnerability supply-chain audit
+        shell: bash
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out delivery/sbom.spdx.json
+          python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public
+      - name: Build dual-platform packages reproducibly & verify against signed release/plugins.json
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.scope.outputs.release_tag }}
+          BUILD_MODE: ${{ steps.scope.outputs.mode }}
+          BUILD_PLUGINS_JSON: ${{ steps.scope.outputs.plugins_json }}
+        run: |
+          if [ "$BUILD_MODE" = "all" ]; then
+            python3 -B tools/plugin_ctl.py build --all --fetch-public --verify-ledger-tag "$RELEASE_TAG" --out delivery/release
+          else
+            python3 -B tools/plugin_ctl.py build --plugins-json "$BUILD_PLUGINS_JSON" --fetch-public --verify-ledger-tag "$RELEASE_TAG" --out delivery/release
+          fi
+          cp delivery/sbom.spdx.json delivery/release/sbom.spdx.json
+          cp release/plugins.json delivery/release/plugins.json
+          cp release/plugins.json.sig delivery/release/plugins.json.sig
+          cp release/root-keys.json delivery/release/root-keys.json
+      - name: Generate SLSA Build Level 3 provenance attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            delivery/release/*.zip
+            delivery/release/SHA256SUMS
       - name: Create GitHub Release if not already published
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ inputs.release_tag }}
+          TAG: ${{ steps.scope.outputs.release_tag }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; immutable release policy forbids overwriting assets."
             exit 0
           fi
-          gh release create "$TAG" delivery/release/*.zip delivery/release/SHA256SUMS \
+          gh release create "$TAG" \
+            delivery/release/*.zip \
+            delivery/release/SHA256SUMS \
+            delivery/release/sbom.spdx.json \
+            delivery/release/plugins.json \
+            delivery/release/plugins.json.sig \
+            delivery/release/root-keys.json \
+            delivery/release/LICENSE \
+            delivery/release/NOTICE \
+            delivery/release/THIRD_PARTY_NOTICES.txt \
             --title "Aboard Official Plugins $TAG" \
             --generate-notes

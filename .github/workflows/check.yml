@@ -3,19 +3,29 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '0 3 * * 1'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
 jobs:
-  guards-and-template:
-    name: Static Guards & Starter Template
+  guards-and-detect:
+    name: Static Guards, Ed25519 Signature & Change Detection
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.detect.outputs.mode }}
+      plugins_json: ${{ steps.detect.outputs.plugins_json }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
@@ -24,16 +34,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Run tools/ledgersign unit tests (offline)
+        run: |
+          cd tools/ledgersign
+          GOPROXY=off go test -count=1 -v ./...
       - name: Run plugin_ctl unit tests
         run: python3 -B -m unittest tools/test_plugin_ctl.py -v
-      - name: Run 5 static & zero-drift guards
+      - name: Run static, README hygiene, license, Ed25519 signature, and zero-drift guards
         run: python3 -B tools/plugin_ctl.py check --require-ledger
       - name: Verify detached starter template
         run: python3 -B tools/plugin_ctl.py test-template
+      - name: Detect incremental build scope
+        id: detect
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 -B tools/plugin_ctl.py changed-plugins \
+              --base "${{ github.event.pull_request.base.sha }}" \
+              --head "${{ github.sha }}" \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            echo "mode=all" >> "$GITHUB_OUTPUT"
+            echo "plugins_json=[]" >> "$GITHUB_OUTPUT"
+          fi
 
   reproducible-matrix:
-    name: Reproducible Build (${{ matrix.os }})
-    needs: guards-and-template
+    name: Reproducible Build (${{ matrix.os }} · ${{ needs.guards-and-detect.outputs.mode }})
+    needs: guards-and-detect
+    if: needs.guards-and-detect.outputs.mode != 'none'
     strategy:
       fail-fast: true
       matrix:
@@ -56,4 +84,48 @@ jobs:
         with:
           python-version: '3.11'
       - name: Dual-cache offline reproducible build & live worker probes
-        run: ${{ matrix.python }} -B tools/plugin_ctl.py build --all --fetch-public --out .data/logs/ci-packages
+        shell: bash
+        env:
+          BUILD_MODE: ${{ needs.guards-and-detect.outputs.mode }}
+          BUILD_PLUGINS_JSON: ${{ needs.guards-and-detect.outputs.plugins_json }}
+        run: |
+          if [ "$BUILD_MODE" = "all" ]; then
+            ${{ matrix.python }} -B tools/plugin_ctl.py build --all --fetch-public --out .data/logs/ci-packages
+          else
+            ${{ matrix.python }} -B tools/plugin_ctl.py build --plugins-json "$BUILD_PLUGINS_JSON" --fetch-public --out .data/logs/ci-packages
+          fi
+
+  security-audit:
+    name: License Contagion Guard, SPDX SBOM & govulncheck
+    needs: guards-and-detect
+    if: github.event_name != 'pull_request' || needs.guards-and-detect.outputs.mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '^1.27.2'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install govulncheck
+        shell: bash
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Audit Go dependency licenses (block copyleft/restrictive) & generate SPDX 2.3 SBOM
+        run: python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out .data/logs/sbom.spdx.json
+      - name: Run govulncheck vulnerability scan across official plugins
+        run: python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public --json-out .data/logs/govulncheck.json
+      - name: Upload SPDX SBOM and govulncheck report
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-audit
+          path: |
+            .data/logs/sbom.spdx.json
+            .data/logs/govulncheck.json
+          retention-days: 14

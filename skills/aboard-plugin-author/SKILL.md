@@ -20,7 +20,7 @@ description: Author, package, and verify standalone Aboard v2 plugins (aboard.pl
 | 能力域 (`domains[].id`) | 契约 (`domains[].contract`) | 对应公开 SDK |
 | --- | --- | --- |
 | `workflow.engine` | `aboard.workflow-runtime/1` | `pluginsdk/workflow@v1.0.0` |
-| `workflow.studio` | `aboard.workflow-studio/1` | `pluginsdk@v0.12.0` |
+| `workflow.studio` | `aboard.workflow-studio/1` | `pluginsdk/studio@v1.0.0` |
 | `knowledge.{source,index,retrieval}` | `aboard.knowledge-runtime/1` | `pluginsdk/knowledge@v1.0.0` |
 | `agent.runtime` | `aboard.agent-runtime/1` | `pluginsdk/agent@v1.0.0` |
 | 自定义动作 (`actions[]`) | `aboard.tool/2` | `pluginsdk/v2@v2.4.0` |
