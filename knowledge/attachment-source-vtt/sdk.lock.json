@@ -1,0 +1,12 @@
+{
+  "knowledge": {
+    "module": "github.com/abworks-dev/aboard-host/pluginsdk/knowledge",
+    "version": "v1.0.0",
+    "sha256": "b0fa38cae236efc9d68c21f957e2b6057d670ad0ca0393e6e680bca4914fd183"
+  },
+  "platform": {
+    "module": "github.com/abworks-dev/aboard-host/pluginsdk/v2",
+    "version": "v2.3.0",
+    "sha256": "ca8bfcf1e35fcf83fe8c90bcb69c6e4a787ec53fc809cfefd83cd4e5692b84d9"
+  }
+}

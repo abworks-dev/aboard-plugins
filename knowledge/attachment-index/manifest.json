@@ -1,0 +1,17 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.index.attachment",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "aboard-plugins/knowledge/attachment-index",
+  "license": "LicenseRef-Aboard-Internal",
+  "platform": "windows-amd64",
+  "actions": [],
+  "domains": [
+    {
+      "id": "knowledge.index",
+      "label": "Existing Text and Subtitle Index",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

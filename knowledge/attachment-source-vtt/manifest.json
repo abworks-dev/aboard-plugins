@@ -1,0 +1,17 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.source.vtt",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "aboard-plugins/knowledge/attachment-source-vtt",
+  "license": "LicenseRef-Aboard-Internal",
+  "platform": "windows-amd64",
+  "actions": [],
+  "domains": [
+    {
+      "id": "knowledge.source",
+      "label": "UTF-8 WebVTT Subtitle Source",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}
