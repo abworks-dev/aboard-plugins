@@ -8,7 +8,7 @@
 
 ## 官方核心能力插件目录
 
-根目录 [`market.json`](market.json)（`version: 2`）100% 由 [`tools/plugin_ctl.py`](tools/plugin_ctl.py) 从各插件的 `manifest.json` 与 `plugin.meta.json` 自动汇聚生成，并在 CI 中执行零漂移校验：
+根目录 [`market.json`](market.json)（`version: 2`）100% 由 [`tools/plugin_ctl.py`](tools/plugin_ctl.py) 从各插件的 `manifest.json`、`plugin.meta.json`、`CHANGELOG.md` 与 `packs/*.pack.json` 自动汇聚生成，并在 CI 中执行零漂移校验：
 
 | 分类 | 插件标识 (`id`) | 版本 | 源码目录 | 能力域 / 契约 | 说明 |
 | --- | --- | --- | --- | --- | --- |
@@ -25,12 +25,24 @@
 
 ---
 
+## 官方插件套装 (`packs/`)
+
+`packs/*.pack.json` 采用纯清单声明模型（类似 VS Code `extensionPack` + Modrinth 可选项 + Debian 虚拟能力槽位），**绝不在 `market.json` 内嵌任何二进制字节**；套装汇总至根目录 [`market.json`](market.json) 的 `packs` 字段，安装后每个子插件仍保持 100% 独立的原子包生命周期与独立卸载边界：
+
+| 套装标识 (`id`) | 名称 | 分类 | 能力槽位（推荐 / 可选） | 描述符 |
+| --- | --- | --- | --- | --- |
+| `aboard.pack.knowledge-local` | 本地文档知识库标准套装 | `knowledge-capability` | `source`（推荐多选：TXT/PDF/XLSX，可选：SRT/VTT）→ `index`（推荐）→ `retrieval`（推荐） | [`packs/knowledge-local.pack.json`](packs/knowledge-local.pack.json) |
+| `aboard.pack.agent-workflow-suite` | 智能体与工作流全套引擎 | `workflow-engine` | `agent-runtime`（推荐）· `workflow-engine`（推荐）· `workflow-studio`（可选） | [`packs/agent-workflow-suite.pack.json`](packs/agent-workflow-suite.pack.json) |
+
+---
+
 ## 仓库目录结构
 
 ```text
 aboard-plugins/
 ├── LICENSE / NOTICE          # Apache-2.0 开源许可与上游第三方依赖归属声明
-├── market.json               # 自动生成的市场目录索引 (version: 2)
+├── market.json               # 自动生成的市场目录索引 (version: 2，含 items 与 packs)
+├── packs/                    # 声明式纯清单官方插件套装描述符 (*.pack.json)
 ├── sdk/                      # 按 SHA-256 锁定的公开 Host SDK 导出包与 sdk-locks.json
 ├── plugins/                  # 唯一官方核心插件源码树 (plugins/<domain>/<slug>)
 │   ├── agent/eino-adk/
@@ -62,8 +74,15 @@ python -B tools/plugin_ctl.py build --plugin workflow/eino-engine --out .data/lo
 # 4. 全量构建 10 个插件 × 双平台（20 个安装包）并运行 7 包知识链路端到端矩阵探针
 python -B tools/plugin_ctl.py build --all --out .data/logs/release-v2
 
-# 5. 从 plugins/*/* 重新汇聚生成 market.json
+# 5. 从 plugins/*/* 与 packs/*.pack.json 重新汇聚生成 market.json
 python -B tools/plugin_ctl.py sync-market
+
+# 6. 零网络校验本地归档并导出可独立分发的离线插件套装目录（可选追加 --include-optional）
+python -B tools/plugin_ctl.py export-offline-pack \
+  --pack aboard.pack.knowledge-local \
+  --platform windows-amd64 \
+  --archives-dir .data/logs/release-v2 \
+  --out .data/logs/offline-knowledge-local
 ```
 
 ---

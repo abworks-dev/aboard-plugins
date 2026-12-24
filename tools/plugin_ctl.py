@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -31,9 +32,16 @@ ALLOWED_CATEGORIES = {
     "agent-runtime": {"aboard.agent-runtime/1"},
     "business": {"aboard.tool/2"},
 }
+ALL_ALLOWED_CONTRACTS = frozenset().union(*ALLOWED_CATEGORIES.values())
+ALLOWED_PACK_ROLES = {"recommended", "optional"}
+MAX_PACKS = 16
+MAX_PACKS_PER_PLUGIN = 8
+MAX_SLOTS_PER_PACK = 16
+MAX_PLUGINS_PER_SLOT_LIST = 16
 ALLOWED_SPDX = {"Apache-2.0", "MIT", "BSD-3-Clause"}
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9]*)*$")
 SEMVER_PATTERN = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+CHANGELOG_HEADING_PATTERN = re.compile(r"^##\s+\[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
 TAG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 RELEASE_TAG_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -47,6 +55,44 @@ class GuardError(RuntimeError):
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise GuardError(message)
+
+
+def parse_changelog(changelog_text: str, current_version: str, rel: str) -> list[dict]:
+    entries: list[dict] = []
+    seen_versions: set[str] = set()
+    current: dict | None = None
+    for raw_line in changelog_text.replace("\r\n", "\n").splitlines():
+        line = raw_line.strip()
+        heading = CHANGELOG_HEADING_PATTERN.fullmatch(line)
+        if heading:
+            ver, release_date = heading.group(1).strip(), heading.group(2)
+            require(SEMVER_PATTERN.fullmatch(ver) is not None, f"{rel}: invalid CHANGELOG version heading {ver!r}")
+            try:
+                date.fromisoformat(release_date)
+            except ValueError as exc:
+                raise GuardError(f"{rel}: invalid CHANGELOG release date {release_date!r}") from exc
+            require(ver not in seen_versions, f"{rel}: duplicate CHANGELOG version {ver!r}")
+            seen_versions.add(ver)
+            require(len(entries) < 16, f"{rel}: CHANGELOG exceeds maximum 16 version entries")
+            current = {"version": ver, "date": release_date, "notes": []}
+            entries.append(current)
+            continue
+        if current is None:
+            continue
+        if line.startswith(("- ", "* ")):
+            note = line[2:].strip()
+            require(
+                1 <= len(note) <= 512 and len(note.encode("utf-8")) <= 2048,
+                f"{rel}: CHANGELOG note for {current['version']} must be 1..512 chars / <=2048 UTF-8 bytes",
+            )
+            require(len(current["notes"]) < 8, f"{rel}: CHANGELOG version {current['version']} exceeds 8 notes")
+            current["notes"].append(note)
+    require(len(entries) >= 1, f"{rel}: CHANGELOG.md must contain at least one '## [x.y.z] - YYYY-MM-DD' release entry")
+    require(
+        entries[0]["version"] == current_version,
+        f"{rel}: top CHANGELOG.md release [{entries[0]['version']}] must match manifest version [{current_version}]",
+    )
+    return entries
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -111,7 +157,7 @@ def load_sdk_locks(repo_root: Path = REPO_ROOT) -> dict[str, dict]:
 def validate_repo_independence(repo_root: Path = REPO_ROOT) -> dict[str, dict]:
     """Guard 1: Ensure zero sibling-repo links, local replaces, or private Host imports, and verify SDK locks."""
     sdks = load_sdk_locks(repo_root)
-    scan_roots = [repo_root / "plugins", repo_root / "templates"]
+    scan_roots = [repo_root / "plugins", repo_root / "templates", repo_root / "packs"]
     forbidden_tokens = (
         "../aboard-host",
         "..\\aboard-host",
@@ -226,7 +272,7 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
             require(pid in notice_text, f"{rel}: plugin with third-party dependencies must be attributed in root NOTICE ({pid})")
 
         changelog_text = (pdir / "CHANGELOG.md").read_text(encoding="utf-8")
-        require(f"[{version}]" in changelog_text, f"{rel}: CHANGELOG.md must document current version [{version}]")
+        versions = parse_changelog(changelog_text, version, rel)
 
         records.append(
             {
@@ -244,6 +290,13 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
                 "contracts": contracts,
                 "platforms": platforms,
                 "readme": f"{rel}/README.md",
+                "changelog": f"{rel}/CHANGELOG.md",
+                "updatedAt": versions[0]["date"],
+                "compatibility": {
+                    "pluginFormat": compat["pluginFormat"],
+                    "platformSdk": compat["platformSdk"],
+                },
+                "versions": versions,
                 "manifest": manifest,
                 "meta": meta,
                 "build": build_cfg,
@@ -253,8 +306,228 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
     return records
 
 
-def generate_market_doc(records: list[dict]) -> dict:
-    return {
+def discover_pack_files(repo_root: Path = REPO_ROOT) -> list[Path]:
+    packs_dir = repo_root / "packs"
+    if not packs_dir.exists():
+        return []
+    require(packs_dir.is_dir(), "packs must be a directory")
+    found: list[Path] = []
+    for entry in sorted(packs_dir.iterdir()):
+        info = entry.lstat()
+        is_reparse = bool(getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+        require(not stat.S_ISLNK(info.st_mode) and not is_reparse, f"symlink/reparse point forbidden in packs/: {entry}")
+        require(not entry.is_dir(), f"nested directory forbidden in packs/: {entry.relative_to(repo_root).as_posix()}")
+        if entry.name.endswith(".pack.json"):
+            check_regular_file(entry, repo_root)
+            found.append(entry)
+        elif entry.suffix == ".json":
+            raise GuardError(f"pack descriptor under packs/ must end with '.pack.json': {entry.relative_to(repo_root).as_posix()}")
+    return found
+
+
+def load_and_validate_packs(records: list[dict], repo_root: Path = REPO_ROOT) -> list[dict]:
+    """Validate pure-manifest declarative plugin packs under packs/*.pack.json."""
+    pack_files = discover_pack_files(repo_root)
+    if not pack_files:
+        return []
+
+    plugins_by_id = {r["id"]: r for r in records}
+    plugin_domain_pairs = {
+        r["id"]: {(d["id"], d["contract"]) for d in r["manifest"].get("domains", [])}
+        for r in records
+    }
+    allowed_pack_keys = {"id", "title", "summary", "category", "tags", "slots"}
+    required_slot_keys = {"id", "label", "domain", "contract", "role", "multi", "defaultPlugins"}
+    allowed_slot_keys = required_slot_keys | {"optionalPlugins"}
+
+    seen_pack_ids: set[str] = set()
+    pack_membership_counts: dict[str, int] = {}
+    packs: list[dict] = []
+
+    for pack_path in pack_files:
+        rel = pack_path.relative_to(repo_root).as_posix()
+        doc = read_json(pack_path)
+        require(isinstance(doc, dict), f"{rel}: pack descriptor must be a JSON object")
+        require(
+            set(doc.keys()) == allowed_pack_keys,
+            f"{rel}: pack descriptor keys must equal {sorted(allowed_pack_keys)}, got {sorted(doc.keys())}",
+        )
+
+        pack_id = doc["id"]
+        require(
+            isinstance(pack_id, str) and ID_PATTERN.fullmatch(pack_id) is not None and len(pack_id) <= 96,
+            f"{rel}: invalid pack id {pack_id!r}",
+        )
+        require(
+            pack_id.startswith("aboard.pack."),
+            f"{rel}: official pack id must start with 'aboard.pack.': {pack_id!r}",
+        )
+        require(pack_id not in plugins_by_id, f"{rel}: pack id collides with plugin id: {pack_id!r}")
+        require(pack_id not in seen_pack_ids, f"{rel}: duplicate pack id: {pack_id!r}")
+        seen_pack_ids.add(pack_id)
+
+        title = doc["title"]
+        summary = doc["summary"]
+        require(
+            isinstance(title, str) and 1 <= len(title.strip()) <= 512 and title == title.strip(),
+            f"{rel}: missing, padded, or oversized pack title",
+        )
+        require(
+            isinstance(summary, str) and 1 <= len(summary.strip()) <= 2048 and summary == summary.strip(),
+            f"{rel}: missing, padded, or oversized pack summary",
+        )
+
+        category = doc["category"]
+        require(
+            isinstance(category, str) and category in ALLOWED_CATEGORIES and len(category) <= 64,
+            f"{rel}: invalid pack category {category!r}",
+        )
+
+        tags = doc["tags"]
+        require(
+            isinstance(tags, list) and 1 <= len(tags) <= 16 and len(set(tags)) == len(tags),
+            f"{rel}: invalid pack tags list",
+        )
+        for tag in tags:
+            require(isinstance(tag, str) and TAG_PATTERN.fullmatch(tag) is not None, f"{rel}: invalid pack tag {tag!r}")
+
+        raw_slots = doc["slots"]
+        require(
+            isinstance(raw_slots, list) and 1 <= len(raw_slots) <= MAX_SLOTS_PER_PACK,
+            f"{rel}: pack slots must contain 1..{MAX_SLOTS_PER_PACK} entries",
+        )
+
+        seen_slot_ids: set[str] = set()
+        seen_pack_plugins: set[str] = set()
+        validated_slots: list[dict] = []
+
+        for slot in raw_slots:
+            require(isinstance(slot, dict), f"{rel}: pack slot entry must be a JSON object")
+            require(
+                set(slot.keys()) >= required_slot_keys and set(slot.keys()) <= allowed_slot_keys,
+                f"{rel}: invalid pack slot keys {sorted(slot.keys())}",
+            )
+
+            slot_id = slot["id"]
+            require(
+                isinstance(slot_id, str) and ID_PATTERN.fullmatch(slot_id) is not None and len(slot_id) <= 64,
+                f"{rel}: invalid slot id {slot_id!r}",
+            )
+            require(slot_id not in seen_slot_ids, f"{rel}: duplicate slot id {slot_id!r} in pack {pack_id!r}")
+            seen_slot_ids.add(slot_id)
+
+            label = slot["label"]
+            require(
+                isinstance(label, str) and 1 <= len(label.strip()) <= 128 and label == label.strip(),
+                f"{rel}: invalid label for slot {slot_id!r}",
+            )
+
+            domain = slot["domain"]
+            require(
+                isinstance(domain, str) and ID_PATTERN.fullmatch(domain) is not None and len(domain) <= 96,
+                f"{rel}: invalid domain {domain!r} in slot {slot_id!r}",
+            )
+
+            contract = slot["contract"]
+            require(
+                isinstance(contract, str) and contract in ALL_ALLOWED_CONTRACTS,
+                f"{rel}: invalid contract {contract!r} in slot {slot_id!r}",
+            )
+
+            role = slot["role"]
+            require(
+                isinstance(role, str) and role in ALLOWED_PACK_ROLES,
+                f"{rel}: invalid role {role!r} in slot {slot_id!r}; expected one of {sorted(ALLOWED_PACK_ROLES)}",
+            )
+
+            multi = slot["multi"]
+            require(isinstance(multi, bool), f"{rel}: slot {slot_id!r} field 'multi' must be a boolean")
+
+            default_plugins = slot["defaultPlugins"]
+            require(
+                isinstance(default_plugins, list) and 1 <= len(default_plugins) <= MAX_PLUGINS_PER_SLOT_LIST,
+                f"{rel}: slot {slot_id!r} defaultPlugins must contain 1..{MAX_PLUGINS_PER_SLOT_LIST} plugin IDs",
+            )
+            if not multi:
+                require(
+                    len(default_plugins) == 1,
+                    f"{rel}: non-multi slot {slot_id!r} must declare exactly 1 defaultPlugin",
+                )
+
+            optional_plugins: list[str] = []
+            if "optionalPlugins" in slot:
+                opt = slot["optionalPlugins"]
+                require(
+                    isinstance(opt, list) and 1 <= len(opt) <= MAX_PLUGINS_PER_SLOT_LIST,
+                    f"{rel}: slot {slot_id!r} must omit empty optionalPlugins or provide 1..{MAX_PLUGINS_PER_SLOT_LIST} plugin IDs",
+                )
+                optional_plugins = opt
+
+            seen_slot_plugins: set[str] = set()
+            for field_name, pid_list in (("defaultPlugins", default_plugins), ("optionalPlugins", optional_plugins)):
+                for pid in pid_list:
+                    require(
+                        isinstance(pid, str) and ID_PATTERN.fullmatch(pid) is not None,
+                        f"{rel}: slot {slot_id!r} {field_name} contains invalid plugin id {pid!r}",
+                    )
+                    require(
+                        pid not in seen_slot_plugins,
+                        f"{rel}: duplicate plugin id {pid!r} in slot {slot_id!r} defaultPlugins/optionalPlugins",
+                    )
+                    seen_slot_plugins.add(pid)
+                    require(
+                        pid not in seen_pack_plugins,
+                        f"{rel}: duplicate plugin id {pid!r} across slots in pack {pack_id!r}",
+                    )
+                    seen_pack_plugins.add(pid)
+                    require(
+                        pid in plugins_by_id,
+                        f"{rel}: slot {slot_id!r} references unknown plugin id {pid!r}",
+                    )
+                    pairs = plugin_domain_pairs[pid]
+                    require(
+                        (domain, contract) in pairs,
+                        f"{rel}: slot {slot_id!r} requires ({domain!r}, {contract!r}) but plugin {pid!r} declares {sorted(pairs)}",
+                    )
+
+            slot_entry: dict = {
+                "id": slot_id,
+                "label": label,
+                "domain": domain,
+                "contract": contract,
+                "role": role,
+                "multi": multi,
+                "defaultPlugins": list(default_plugins),
+            }
+            if optional_plugins:
+                slot_entry["optionalPlugins"] = list(optional_plugins)
+            validated_slots.append(slot_entry)
+
+        for pid in seen_pack_plugins:
+            pack_membership_counts[pid] = pack_membership_counts.get(pid, 0) + 1
+            require(
+                pack_membership_counts[pid] <= MAX_PACKS_PER_PLUGIN,
+                f"plugin {pid!r} belongs to too many packs ({pack_membership_counts[pid]} > {MAX_PACKS_PER_PLUGIN})",
+            )
+
+        packs.append(
+            {
+                "id": pack_id,
+                "title": title,
+                "summary": summary,
+                "category": category,
+                "tags": list(tags),
+                "slots": validated_slots,
+            }
+        )
+
+    require(len(packs) <= MAX_PACKS, f"too many plugin packs ({len(packs)} > {MAX_PACKS})")
+    packs.sort(key=lambda p: p["id"])
+    return packs
+
+
+def generate_market_doc(records: list[dict], packs: list[dict] | None = None) -> dict:
+    doc: dict = {
         "version": 2,
         "kind": "plugins",
         "items": [
@@ -271,31 +544,73 @@ def generate_market_doc(records: list[dict]) -> dict:
                 "license": r["license"],
                 "path": r["rel"],
                 "readme": r["readme"],
+                "changelog": r["changelog"],
+                "updatedAt": r["updatedAt"],
+                "compatibility": r["compatibility"],
                 "platforms": r["platforms"],
+                "versions": r["versions"],
             }
             for r in records
         ],
     }
+    if packs:
+        doc["packs"] = [
+            {
+                "id": p["id"],
+                "title": p["title"],
+                "summary": p["summary"],
+                "category": p["category"],
+                "tags": p["tags"],
+                "slots": [
+                    (
+                        {
+                            "id": s["id"],
+                            "label": s["label"],
+                            "domain": s["domain"],
+                            "contract": s["contract"],
+                            "role": s["role"],
+                            "multi": s["multi"],
+                            "defaultPlugins": s["defaultPlugins"],
+                            "optionalPlugins": s["optionalPlugins"],
+                        }
+                        if s.get("optionalPlugins")
+                        else {
+                            "id": s["id"],
+                            "label": s["label"],
+                            "domain": s["domain"],
+                            "contract": s["contract"],
+                            "role": s["role"],
+                            "multi": s["multi"],
+                            "defaultPlugins": s["defaultPlugins"],
+                        }
+                    )
+                    for s in p["slots"]
+                ],
+            }
+            for p in packs
+        ]
+    return doc
 
 
-def validate_market_and_release_ledger(records: list[dict], repo_root: Path = REPO_ROOT, *, require_ledger: bool = False) -> None:
-    """Guard 4: Verify market.json zero-drift and release/plugins.json integrity."""
-    market_path = repo_root / "market.json"
-    check_regular_file(market_path, repo_root)
-    expected = format_json(generate_market_doc(records))
-    actual = market_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    require(
-        actual == expected,
-        "market.json differs from plugin descriptors; run `python -B tools/plugin_ctl.py sync-market`",
-    )
-
+def load_and_validate_release_ledger(
+    repo_root: Path = REPO_ROOT,
+) -> tuple[dict[tuple[str, str, str], dict], set[tuple[str, str]], str]:
+    """Read and strictly validate release/plugins.json, returning (packages_by_key, yanked_set, ledger_sha256)."""
     ledger_path = repo_root / "release/plugins.json"
-    if not ledger_path.exists():
-        require(not require_ledger, "missing release/plugins.json")
-        return
     check_regular_file(ledger_path, repo_root)
-    ledger = read_json(ledger_path)
-    require(isinstance(ledger, dict) and ledger.get("version") == 1 and isinstance(ledger.get("packages"), list), "invalid release/plugins.json")
+    raw = ledger_path.read_bytes()
+    ledger_sha = sha256_bytes(raw)
+    try:
+        ledger = json.loads(raw.decode("utf-8"))
+    except Exception as exc:
+        raise GuardError(f"invalid JSON in {ledger_path}: {exc}") from exc
+    require(
+        isinstance(ledger, dict)
+        and ledger.get("version") == 1
+        and isinstance(ledger.get("packages"), list)
+        and set(ledger.keys()) <= {"version", "packages", "yanked"},
+        "invalid release/plugins.json",
+    )
     seen_keys: set[tuple[str, str, str]] = set()
     by_key: dict[tuple[str, str, str], dict] = {}
     for entry in ledger["packages"]:
@@ -313,10 +628,235 @@ def validate_market_and_release_ledger(records: list[dict], repo_root: Path = RE
         require(DIGEST_PATTERN.fullmatch(entry["sha256"]) and DIGEST_PATTERN.fullmatch(entry["workerSha256"]), f"invalid digest in ledger: {key}")
         require(isinstance(entry["size"], int) and 0 < entry["size"] <= (64 << 20), f"invalid size in ledger: {key}")
         by_key[key] = entry
+
+    yanked_set: set[tuple[str, str]] = set()
+    if "yanked" in ledger:
+        require(isinstance(ledger["yanked"], list), "release/plugins.json 'yanked' must be a list")
+        for yank in ledger["yanked"]:
+            require(
+                isinstance(yank, dict)
+                and set(yank.keys()) >= {"id", "version", "reason"}
+                and set(yank.keys()) <= {"id", "version", "reason", "replacementVersion"},
+                f"invalid yanked entry in release/plugins.json: {yank}",
+            )
+            yid = str(yank["id"])
+            yver = str(yank["version"])
+            yreason = str(yank["reason"]).strip()
+            require(ID_PATTERN.fullmatch(yid) is not None, f"invalid yanked plugin id: {yid!r}")
+            require(SEMVER_PATTERN.fullmatch(yver) is not None, f"invalid yanked version: {yver!r}")
+            require(1 <= len(yreason) <= 512, f"invalid yanked reason for {yid}@{yver}")
+            if "replacementVersion" in yank:
+                rep = str(yank["replacementVersion"])
+                require(SEMVER_PATTERN.fullmatch(rep) is not None and rep != yver, f"invalid yanked replacementVersion: {rep!r}")
+            ykey = (yid, yver)
+            require(ykey not in yanked_set, f"duplicate yanked entry: {yid}@{yver}")
+            yanked_set.add(ykey)
+
+    return by_key, yanked_set, ledger_sha
+
+
+def validate_market_and_release_ledger(
+    records: list[dict],
+    repo_root: Path = REPO_ROOT,
+    *,
+    packs: list[dict] | None = None,
+    require_ledger: bool = False,
+) -> None:
+    """Guard 4: Verify market.json zero-drift (items + packs) and release/plugins.json integrity."""
+    if packs is None:
+        packs = load_and_validate_packs(records, repo_root)
+    market_path = repo_root / "market.json"
+    check_regular_file(market_path, repo_root)
+    expected = format_json(generate_market_doc(records, packs))
+    actual = market_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    require(
+        actual == expected,
+        "market.json differs from plugin/pack descriptors; run `python -B tools/plugin_ctl.py sync-market`",
+    )
+
+    ledger_path = repo_root / "release/plugins.json"
+    if not ledger_path.exists():
+        require(not require_ledger, "missing release/plugins.json")
+        return
+    by_key, yanked_set, _ledger_sha = load_and_validate_release_ledger(repo_root)
     if require_ledger:
         for r in records:
+            require((r["id"], r["version"]) not in yanked_set, f"active plugin version in market.json is yanked in release/plugins.json: {r['id']}@{r['version']}")
             for plat in r["platforms"]:
                 require((r["id"], r["version"], plat) in by_key, f"missing release ledger entry for {r['id']}@{r['version']} ({plat})")
+
+
+def resolve_pack_plugins(pack: dict, *, include_optional: bool = False) -> tuple[list[dict], list[dict]]:
+    """Resolve ordered plugin selections and selected slot descriptors for a pack."""
+    selected_slots: list[dict] = []
+    selections: list[dict] = []
+    seen: set[str] = set()
+    for slot in pack["slots"]:
+        if slot["role"] == "optional" and not include_optional:
+            continue
+        slot_plugins: list[str] = []
+        for pid in slot["defaultPlugins"]:
+            slot_plugins.append(pid)
+            if pid not in seen:
+                seen.add(pid)
+                selections.append(
+                    {
+                        "id": pid,
+                        "slotId": slot["id"],
+                        "slotRole": slot["role"],
+                        "selection": "default",
+                        "domain": slot["domain"],
+                        "contract": slot["contract"],
+                    }
+                )
+        if include_optional:
+            for pid in slot.get("optionalPlugins", []):
+                slot_plugins.append(pid)
+                if pid not in seen:
+                    seen.add(pid)
+                    selections.append(
+                        {
+                            "id": pid,
+                            "slotId": slot["id"],
+                            "slotRole": slot["role"],
+                            "selection": "optional",
+                            "domain": slot["domain"],
+                            "contract": slot["contract"],
+                        }
+                    )
+        selected_slots.append(
+            {
+                "id": slot["id"],
+                "label": slot["label"],
+                "domain": slot["domain"],
+                "contract": slot["contract"],
+                "role": slot["role"],
+                "multi": slot["multi"],
+                "plugins": slot_plugins,
+            }
+        )
+    require(len(selections) > 0, f"pack {pack['id']!r} resolved to zero plugins (include_optional={include_optional})")
+    return selected_slots, selections
+
+
+def export_offline_pack(
+    pack_id: str,
+    platform: str,
+    archives_dir: Path,
+    out_dir: Path,
+    *,
+    include_optional: bool = False,
+    repo_root: Path = REPO_ROOT,
+) -> dict:
+    """Verify local plugin ZIPs against release/plugins.json and export a self-contained offline pack directory (zero network)."""
+    require(platform in PLATFORMS, f"unsupported platform {platform!r}; expected one of {list(PLATFORMS)}")
+    archives_root = archives_dir.resolve()
+    require(archives_root.is_dir(), f"--archives-dir is not a directory: {archives_root}")
+    target_out = out_dir.resolve()
+    require(not target_out.exists(), f"output directory already exists (use a fresh path): {target_out}")
+
+    records = load_and_validate_plugins(repo_root)
+    packs = load_and_validate_packs(records, repo_root)
+    packs_by_id = {p["id"]: p for p in packs}
+    pack = packs_by_id.get(pack_id)
+    require(pack is not None, f"unknown pack id {pack_id!r}; available packs: {sorted(packs_by_id)}")
+
+    by_key, yanked_set, ledger_sha = load_and_validate_release_ledger(repo_root)
+    plugins_by_id = {r["id"]: r for r in records}
+    selected_slots, selections = resolve_pack_plugins(pack, include_optional=include_optional)
+    actual_filenames = {entry.name for entry in archives_root.iterdir()}
+
+    verified_packages: list[dict] = []
+    verified_blobs: dict[str, bytes] = {}
+    for sel in selections:
+        rec = plugins_by_id[sel["id"]]
+        require(
+            platform in rec["platforms"],
+            f"plugin {rec['id']}@{rec['version']} does not support platform {platform!r}",
+        )
+        require(
+            (rec["id"], rec["version"]) not in yanked_set,
+            f"refusing to export yanked plugin version: {rec['id']}@{rec['version']}",
+        )
+        key = (rec["id"], rec["version"], platform)
+        entry = by_key.get(key)
+        require(
+            entry is not None,
+            f"missing release/plugins.json entry for {rec['id']}@{rec['version']} ({platform})",
+        )
+        archive_name = entry["archive"]
+        require(
+            archive_name in actual_filenames,
+            f"missing required archive in {archives_root}: {archive_name}",
+        )
+        archive_path = archives_root / archive_name
+        info = archive_path.lstat()
+        is_reparse = bool(getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+        require(
+            stat.S_ISREG(info.st_mode) and not is_reparse,
+            f"non-regular or linked archive forbidden: {archive_path}",
+        )
+        raw = archive_path.read_bytes()
+        require(
+            len(raw) == entry["size"],
+            f"archive size mismatch for {archive_name}: got {len(raw)}, expected {entry['size']}",
+        )
+        actual_sha = sha256_bytes(raw)
+        require(
+            actual_sha == entry["sha256"],
+            f"archive SHA-256 mismatch for {archive_name}: got {actual_sha}, expected {entry['sha256']}",
+        )
+        verified_blobs[archive_name] = raw
+        verified_packages.append(
+            {
+                "id": rec["id"],
+                "version": rec["version"],
+                "platform": platform,
+                "slotId": sel["slotId"],
+                "slotRole": sel["slotRole"],
+                "selection": sel["selection"],
+                "domain": sel["domain"],
+                "contract": sel["contract"],
+                "releaseTag": entry["releaseTag"],
+                "archive": archive_name,
+                "sha256": entry["sha256"],
+                "size": entry["size"],
+                "workerSha256": entry["workerSha256"],
+            }
+        )
+
+    manifest_doc = {
+        "format": "aboard.offline-pack.v1",
+        "packId": pack["id"],
+        "title": pack["title"],
+        "summary": pack["summary"],
+        "category": pack["category"],
+        "platform": platform,
+        "includeOptional": include_optional,
+        "ledgerSha256": ledger_sha,
+        "packageCount": len(verified_packages),
+        "totalSize": sum(p["size"] for p in verified_packages),
+        "slots": selected_slots,
+        "packages": verified_packages,
+    }
+    sha_items = sorted(verified_packages, key=lambda x: x["archive"])
+    sha_lines = "".join(f"{item['sha256']}  {item['archive']}\n" for item in sha_items)
+
+    target_out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".plugin-ctl-export-", dir=target_out.parent) as tmp:
+        staged = Path(tmp) / "staged"
+        staged.mkdir()
+        for archive_name, raw in verified_blobs.items():
+            (staged / archive_name).write_bytes(raw)
+        (staged / "SHA256SUMS").write_text(sha_lines, encoding="ascii", newline="\n")
+        (staged / "pack-manifest.json").write_text(format_json(manifest_doc), encoding="utf-8", newline="\n")
+        for legal_name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"):
+            legal_src = repo_root / legal_name
+            if legal_src.is_file():
+                (staged / legal_name).write_bytes(legal_src.read_bytes())
+        shutil.move(str(staged), str(target_out))
+
+    return manifest_doc
 
 
 def run_cmd(argv: list[str | Path], cwd: Path, env: dict[str, str], *, timeout: int = 300) -> str:
@@ -602,17 +1142,39 @@ def probe_native_worker(
 def cmd_check(args: argparse.Namespace) -> int:
     validate_repo_independence(REPO_ROOT)
     records = load_and_validate_plugins(REPO_ROOT)
-    validate_market_and_release_ledger(records, REPO_ROOT, require_ledger=args.require_ledger)
-    print(f"All static, license, independence, and zero-drift guards passed ({len(records)} official plugins).")
+    packs = load_and_validate_packs(records, REPO_ROOT)
+    validate_market_and_release_ledger(records, REPO_ROOT, packs=packs, require_ledger=args.require_ledger)
+    print(f"All static, license, independence, pack ({len(packs)} packs), and zero-drift guards passed ({len(records)} official plugins).")
     return 0
 
 
 def cmd_sync_market(_args: argparse.Namespace) -> int:
     validate_repo_independence(REPO_ROOT)
     records = load_and_validate_plugins(REPO_ROOT)
+    packs = load_and_validate_packs(records, REPO_ROOT)
     market_path = REPO_ROOT / "market.json"
-    market_path.write_text(format_json(generate_market_doc(records)), encoding="utf-8", newline="\n")
-    print(f"Generated market.json v2 ({len(records)} plugins, SHA-256 {sha256_bytes(market_path.read_bytes())}).")
+    market_path.write_text(format_json(generate_market_doc(records, packs)), encoding="utf-8", newline="\n")
+    print(
+        f"Generated market.json v2 ({len(records)} plugins, {len(packs)} packs, "
+        f"SHA-256 {sha256_bytes(market_path.read_bytes())})."
+    )
+    return 0
+
+
+def cmd_export_offline_pack(args: argparse.Namespace) -> int:
+    manifest = export_offline_pack(
+        args.pack,
+        args.platform,
+        args.archives_dir,
+        args.out,
+        include_optional=args.include_optional,
+        repo_root=REPO_ROOT,
+    )
+    print(
+        f"Exported offline pack {manifest['packId']} ({manifest['platform']}, "
+        f"includeOptional={manifest['includeOptional']}): {manifest['packageCount']} verified archive(s), "
+        f"{manifest['totalSize']} bytes -> {args.out.resolve()}"
+    )
     return 0
 
 
@@ -653,7 +1215,8 @@ def update_release_ledger(built: list[dict], release_tag: str, *, replace_unrele
 def cmd_build(args: argparse.Namespace) -> int:
     sdks = validate_repo_independence(REPO_ROOT)
     records = load_and_validate_plugins(REPO_ROOT)
-    validate_market_and_release_ledger(records, REPO_ROOT, require_ledger=False)
+    packs = load_and_validate_packs(records, REPO_ROOT)
+    validate_market_and_release_ledger(records, REPO_ROOT, packs=packs, require_ledger=False)
 
     if args.all:
         selected = records
@@ -793,8 +1356,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--require-ledger", action="store_true", help="Require release/plugins.json to cover all plugin platforms")
     p_check.set_defaults(func=cmd_check)
 
-    p_sync = sub.add_parser("sync-market", help="Regenerate market.json v2 from plugins/<domain>/<slug>")
+    p_sync = sub.add_parser("sync-market", help="Regenerate market.json v2 from plugins/<domain>/<slug> and packs/*.pack.json")
     p_sync.set_defaults(func=cmd_sync_market)
+
+    p_export = sub.add_parser(
+        "export-offline-pack",
+        help="Verify local plugin ZIPs against release/plugins.json and export a self-contained offline pack directory (zero network)",
+    )
+    p_export.add_argument("--pack", required=True, help="Official pack ID (e.g. aboard.pack.knowledge-local)")
+    p_export.add_argument("--platform", choices=PLATFORMS, required=True, help="Target platform")
+    p_export.add_argument("--archives-dir", type=Path, required=True, help="Directory containing locally cached/built plugin ZIP archives")
+    p_export.add_argument("--out", type=Path, required=True, help="Fresh output directory for verified ZIPs, pack-manifest.json, and SHA256SUMS")
+    p_export.add_argument("--include-optional", action="store_true", help="Include optional slots and optionalPlugins in the exported bundle")
+    p_export.set_defaults(func=cmd_export_offline_pack)
 
     p_build = sub.add_parser("build", help="Dual-cache offline reproducible build and live worker probes")
     target = p_build.add_mutually_exclusive_group(required=True)

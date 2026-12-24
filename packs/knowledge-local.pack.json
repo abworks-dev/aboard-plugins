@@ -1,0 +1,53 @@
+{
+  "id": "aboard.pack.knowledge-local",
+  "title": "本地文档知识库标准套装",
+  "summary": "一键配齐文档解析、可复现词项索引与 CJK 精确引用检索闭环。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "pack",
+    "retrieval",
+    "local"
+  ],
+  "slots": [
+    {
+      "id": "source",
+      "label": "文档解析层",
+      "domain": "knowledge.source",
+      "contract": "aboard.knowledge-runtime/1",
+      "role": "recommended",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.knowledge.source.txt",
+        "aboard.knowledge.source.pdf",
+        "aboard.knowledge.source.xlsx"
+      ],
+      "optionalPlugins": [
+        "aboard.knowledge.source.srt",
+        "aboard.knowledge.source.vtt"
+      ]
+    },
+    {
+      "id": "index",
+      "label": "索引构建层",
+      "domain": "knowledge.index",
+      "contract": "aboard.knowledge-runtime/1",
+      "role": "recommended",
+      "multi": false,
+      "defaultPlugins": [
+        "aboard.knowledge.index.attachment"
+      ]
+    },
+    {
+      "id": "retrieval",
+      "label": "检索执行层",
+      "domain": "knowledge.retrieval",
+      "contract": "aboard.knowledge-runtime/1",
+      "role": "recommended",
+      "multi": false,
+      "defaultPlugins": [
+        "aboard.knowledge.retrieval.terms"
+      ]
+    }
+  ]
+}

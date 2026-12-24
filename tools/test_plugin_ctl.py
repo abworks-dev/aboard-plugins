@@ -1,5 +1,7 @@
 """Unit tests for tools/plugin_ctl.py static guards, market generation, and immutable release ledger."""
 
+from contextlib import redirect_stderr
+import io
 import json
 from pathlib import Path
 import shutil
@@ -44,7 +46,10 @@ class PluginCtlGuardTests(unittest.TestCase):
         pdir.mkdir(parents=True)
         (pdir / "go.mod").write_text("module github.com/abworks-dev/aboard-plugins/plugins/knowledge/source-txt\n\ngo 1.27.2\n", encoding="utf-8")
         (pdir / "README.md").write_text("# TXT Source\n", encoding="utf-8")
-        (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-25\n", encoding="utf-8")
+        (pdir / "CHANGELOG.md").write_text(
+            "# Changelog\n\n## [1.0.0] - 2026-12-25\n\n- 首发版本支持 UTF-8 纯文本分段解析。\n",
+            encoding="utf-8",
+        )
         (pdir / "manifest.json").write_text(
             plugin_ctl.format_json(
                 {
@@ -83,6 +88,35 @@ class PluginCtlGuardTests(unittest.TestCase):
             plugin_ctl.validate_repo_independence(root)
             records = plugin_ctl.load_and_validate_plugins(root)
             plugin_ctl.validate_market_and_release_ledger(records, root)
+            market = plugin_ctl.generate_market_doc(records)
+            item = market["items"][0]
+            self.assertEqual(item["changelog"], "plugins/knowledge/source-txt/CHANGELOG.md")
+            self.assertEqual(item["updatedAt"], "2026-12-25")
+            self.assertEqual(item["compatibility"], {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.4.0"})
+            self.assertEqual(
+                item["versions"],
+                [{"version": "1.0.0", "date": "2026-12-25", "notes": ["首发版本支持 UTF-8 纯文本分段解析。"]}],
+            )
+
+    def test_rejects_mismatched_or_invalid_changelog_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            cpath = root / "plugins/knowledge/source-txt/CHANGELOG.md"
+            cpath.write_text("# Changelog\n\n## [0.9.0] - 2026-12-25\n\n- old\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "top CHANGELOG.md release"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            cpath.write_text("# Changelog\n\n## [1.0.0] - 2026-02-31\n\n- bad date\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid CHANGELOG release date"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            cpath.write_text(
+                "# Changelog\n\n## [1.0.0] - 2026-12-25\n\n- current\n\n## [1.0.0] - 2026-12-20\n\n- dup\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "duplicate CHANGELOG version"):
+                plugin_ctl.load_and_validate_plugins(root)
 
     def test_rejects_sibling_replace_and_private_host_import(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -145,6 +179,514 @@ class PluginCtlGuardTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(plugin_ctl.GuardError, "missing release ledger entry"):
                 plugin_ctl.validate_market_and_release_ledger(records, root, require_ledger=True)
+
+    def _add_synthetic_plugin(
+        self,
+        root: Path,
+        *,
+        rel: str,
+        pid: str,
+        version: str,
+        title: str,
+        category: str,
+        domain_id: str,
+        contract: str,
+        tags: list[str],
+    ) -> None:
+        pdir = root / rel
+        pdir.mkdir(parents=True, exist_ok=True)
+        (pdir / "go.mod").write_text(
+            f"module github.com/abworks-dev/aboard-plugins/{rel}\n\ngo 1.27.2\n",
+            encoding="utf-8",
+        )
+        (pdir / "README.md").write_text(f"# {title}\n", encoding="utf-8")
+        (pdir / "CHANGELOG.md").write_text(
+            f"# Changelog\n\n## [{version}] - 2026-12-25\n\n- 首发版本。\n",
+            encoding="utf-8",
+        )
+        (pdir / "manifest.json").write_text(
+            plugin_ctl.format_json(
+                {
+                    "format": "aboard.plugin.v2",
+                    "id": pid,
+                    "version": version,
+                    "publisher": "aboard",
+                    "source": f"github.com/abworks-dev/aboard-plugins/{rel}",
+                    "license": "Apache-2.0",
+                    "domains": [{"id": domain_id, "label": title, "contract": contract}],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (pdir / "plugin.meta.json").write_text(
+            plugin_ctl.format_json(
+                {
+                    "title": title,
+                    "summary": f"{title} 摘要。",
+                    "category": category,
+                    "tags": tags,
+                    "platforms": ["windows-amd64", "linux-amd64"],
+                    "build": {"entry": ".", "sdks": [], "thirdPartyProxy": False},
+                    "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.4.0"},
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    def _make_synthetic_pack_repo(self, root: Path) -> dict:
+        self._make_synthetic_repo(root)
+        self._add_synthetic_plugin(
+            root,
+            rel="plugins/knowledge/source-srt",
+            pid="aboard.knowledge.source.srt",
+            version="1.0.0",
+            title="SRT 字幕解析",
+            category="knowledge-capability",
+            domain_id="knowledge.source",
+            contract="aboard.knowledge-runtime/1",
+            tags=["knowledge", "srt"],
+        )
+        self._add_synthetic_plugin(
+            root,
+            rel="plugins/knowledge/index-attachment",
+            pid="aboard.knowledge.index.attachment",
+            version="1.0.0",
+            title="知识索引构建器",
+            category="knowledge-capability",
+            domain_id="knowledge.index",
+            contract="aboard.knowledge-runtime/1",
+            tags=["knowledge", "index"],
+        )
+        self._add_synthetic_plugin(
+            root,
+            rel="plugins/workflow/studio",
+            pid="aboard.workflow.studio",
+            version="2.0.0",
+            title="工作流画布编排",
+            category="workflow-engine",
+            domain_id="workflow.studio",
+            contract="aboard.workflow-studio/1",
+            tags=["workflow", "studio"],
+        )
+
+        packs_dir = root / "packs"
+        packs_dir.mkdir()
+        pack_doc = {
+            "id": "aboard.pack.knowledge-test",
+            "title": "知识库测试套装",
+            "summary": "用于验证声明式插件套装与离线导出的合成套装。",
+            "category": "knowledge-capability",
+            "tags": ["knowledge", "pack"],
+            "slots": [
+                {
+                    "id": "source",
+                    "label": "文档解析层",
+                    "domain": "knowledge.source",
+                    "contract": "aboard.knowledge-runtime/1",
+                    "role": "recommended",
+                    "multi": True,
+                    "defaultPlugins": ["aboard.knowledge.source.txt"],
+                    "optionalPlugins": ["aboard.knowledge.source.srt"],
+                },
+                {
+                    "id": "index",
+                    "label": "索引构建层",
+                    "domain": "knowledge.index",
+                    "contract": "aboard.knowledge-runtime/1",
+                    "role": "recommended",
+                    "multi": False,
+                    "defaultPlugins": ["aboard.knowledge.index.attachment"],
+                },
+                {
+                    "id": "studio-ext",
+                    "label": "可选编排扩展",
+                    "domain": "workflow.studio",
+                    "contract": "aboard.workflow-studio/1",
+                    "role": "optional",
+                    "multi": False,
+                    "defaultPlugins": ["aboard.workflow.studio"],
+                },
+            ],
+        }
+        (packs_dir / "knowledge-test.pack.json").write_text(plugin_ctl.format_json(pack_doc), encoding="utf-8")
+        records = plugin_ctl.load_and_validate_plugins(root)
+        packs = plugin_ctl.load_and_validate_packs(records, root)
+        (root / "market.json").write_text(plugin_ctl.format_json(plugin_ctl.generate_market_doc(records, packs)), encoding="utf-8")
+        return pack_doc
+
+    def test_valid_packs_aggregate_into_market_and_enforce_zero_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_pack_repo(root)
+            plugin_ctl.validate_repo_independence(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            packs = plugin_ctl.load_and_validate_packs(records, root)
+            plugin_ctl.validate_market_and_release_ledger(records, root, packs=packs)
+
+            market = json.loads((root / "market.json").read_text(encoding="utf-8"))
+            self.assertEqual(market["version"], 2)
+            self.assertEqual(market["kind"], "plugins")
+            self.assertEqual(len(market["packs"]), 1)
+            pack = market["packs"][0]
+            self.assertEqual(pack["id"], "aboard.pack.knowledge-test")
+            self.assertEqual([s["id"] for s in pack["slots"]], ["source", "index", "studio-ext"])
+            self.assertEqual(pack["slots"][0]["optionalPlugins"], ["aboard.knowledge.source.srt"])
+            self.assertNotIn("optionalPlugins", pack["slots"][1])
+
+            pack_path = root / "packs/knowledge-test.pack.json"
+            mutated = json.loads(pack_path.read_text(encoding="utf-8"))
+            mutated["summary"] = "修改后的套装摘要。"
+            pack_path.write_text(plugin_ctl.format_json(mutated), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "market.json differs"):
+                plugin_ctl.validate_market_and_release_ledger(records, root)
+
+    def test_real_repo_packs_are_pure_manifest_and_match_market(self):
+        records = plugin_ctl.load_and_validate_plugins(REPO_ROOT)
+        packs = plugin_ctl.load_and_validate_packs(records, REPO_ROOT)
+        self.assertEqual(
+            [p["id"] for p in packs],
+            ["aboard.pack.agent-workflow-suite", "aboard.pack.knowledge-local"],
+        )
+        market = json.loads((REPO_ROOT / "market.json").read_text(encoding="utf-8"))
+        self.assertEqual(market["packs"], packs)
+        by_id = {p["id"]: p for p in packs}
+        self.assertEqual(
+            [s["id"] for s in by_id["aboard.pack.knowledge-local"]["slots"]],
+            ["source", "index", "retrieval"],
+        )
+        self.assertEqual(
+            [s["id"] for s in by_id["aboard.pack.agent-workflow-suite"]["slots"]],
+            ["agent-runtime", "workflow-engine", "workflow-studio"],
+        )
+
+    def test_pack_validation_rejects_invalid_descriptors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base_pack = self._make_synthetic_pack_repo(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            pack_path = root / "packs/knowledge-test.pack.json"
+
+            def write_pack(doc: dict) -> None:
+                pack_path.write_text(plugin_ctl.format_json(doc), encoding="utf-8")
+
+            # 1. Unknown plugin ID in defaultPlugins
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][1]["defaultPlugins"] = ["aboard.knowledge.index.nonexistent"]
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "unknown plugin id"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 2. Unknown plugin ID in optionalPlugins
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][0]["optionalPlugins"] = ["aboard.knowledge.source.missing"]
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "unknown plugin id"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 3. Domain mismatch (valid plugin not used in other slots, wrong domain for slot)
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][0].pop("optionalPlugins", None)
+            bad["slots"][1]["defaultPlugins"] = ["aboard.knowledge.source.srt"]
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "requires \\('knowledge.index', 'aboard.knowledge-runtime/1'\\)"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 4. Contract mismatch
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][1]["contract"] = "aboard.workflow-runtime/1"
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "requires \\('knowledge.index', 'aboard.workflow-runtime/1'\\)"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 5. Duplicate slot ID
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][1]["id"] = "source"
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "duplicate slot id"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 6. Duplicate plugin ID across a slot's defaultPlugins and optionalPlugins
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][0]["optionalPlugins"] = ["aboard.knowledge.source.txt"]
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "duplicate plugin id"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 7. Duplicate plugin ID within defaultPlugins
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][0]["defaultPlugins"] = ["aboard.knowledge.source.txt", "aboard.knowledge.source.txt"]
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "duplicate plugin id"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 7b. Duplicate plugin ID across two slots in the same pack
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"].append(
+                {
+                    "id": "source-alt",
+                    "label": "重复解析槽位",
+                    "domain": "knowledge.source",
+                    "contract": "aboard.knowledge-runtime/1",
+                    "role": "optional",
+                    "multi": False,
+                    "defaultPlugins": ["aboard.knowledge.source.txt"],
+                }
+            )
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "duplicate plugin id .* across slots"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 8. Invalid role
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][0]["role"] = "required"
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid role"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 9. Invalid category / tags
+            bad = json.loads(json.dumps(base_pack))
+            bad["category"] = "unknown-category"
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid pack category"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            bad = json.loads(json.dumps(base_pack))
+            bad["tags"] = ["BAD_TAG"]
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid pack tag"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 10. Non-multi slot with >1 defaultPlugins
+            bad = json.loads(json.dumps(base_pack))
+            bad["slots"][0]["multi"] = False
+            bad["slots"][0]["defaultPlugins"] = ["aboard.knowledge.source.txt", "aboard.knowledge.source.srt"]
+            bad["slots"][0].pop("optionalPlugins", None)
+            write_pack(bad)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "non-multi slot"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+            # 11. Duplicate pack ID across two pack files
+            write_pack(base_pack)
+            dup_path = root / "packs/duplicate.pack.json"
+            dup_path.write_text(plugin_ctl.format_json(base_pack), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "duplicate pack id"):
+                plugin_ctl.load_and_validate_packs(records, root)
+            dup_path.unlink()
+
+            # 12. Stray non-.pack.json file inside packs/
+            stray_path = root / "packs/typo.json"
+            stray_path.write_text("{}\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must end with '.pack.json'"):
+                plugin_ctl.load_and_validate_packs(records, root)
+
+    def _populate_synthetic_release_and_archives(self, root: Path, archives_dir: Path) -> dict[str, bytes]:
+        archives_dir.mkdir(parents=True, exist_ok=True)
+        blobs = {
+            ("aboard.knowledge.source.txt", "1.0.0", "windows-amd64"): b"PK-synthetic-txt-win-bytes",
+            ("aboard.knowledge.source.srt", "1.0.0", "windows-amd64"): b"PK-synthetic-srt-win-bytes-extra",
+            ("aboard.knowledge.index.attachment", "1.0.0", "windows-amd64"): b"PK-synthetic-index-win",
+            ("aboard.workflow.studio", "2.0.0", "windows-amd64"): b"PK-synthetic-studio-win-200",
+        }
+        packages = []
+        by_name: dict[str, bytes] = {}
+        for (pid, ver, plat), raw in sorted(blobs.items()):
+            name = f"{pid}-{ver}-{plat}.zip"
+            (archives_dir / name).write_bytes(raw)
+            by_name[name] = raw
+            packages.append(
+                {
+                    "id": pid,
+                    "version": ver,
+                    "platform": plat,
+                    "releaseTag": "v2.0.0",
+                    "archive": name,
+                    "sha256": plugin_ctl.sha256_bytes(raw),
+                    "size": len(raw),
+                    "workerSha256": plugin_ctl.sha256_bytes(b"worker:" + raw),
+                }
+            )
+        ledger_dir = root / "release"
+        ledger_dir.mkdir(exist_ok=True)
+        (ledger_dir / "plugins.json").write_text(
+            plugin_ctl.format_json({"version": 1, "packages": packages}),
+            encoding="utf-8",
+        )
+        return by_name
+
+    def test_export_offline_pack_with_and_without_optional(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            self._make_synthetic_pack_repo(root)
+            archives_dir = Path(tmp) / "archives"
+            by_name = self._populate_synthetic_release_and_archives(root, archives_dir)
+
+            # Default export (without --include-optional): only recommended slots' defaultPlugins (txt + index).
+            out_default = Path(tmp) / "out-default"
+            manifest_default = plugin_ctl.export_offline_pack(
+                "aboard.pack.knowledge-test",
+                "windows-amd64",
+                archives_dir,
+                out_default,
+                include_optional=False,
+                repo_root=root,
+            )
+            self.assertEqual(manifest_default["format"], "aboard.offline-pack.v1")
+            self.assertFalse(manifest_default["includeOptional"])
+            self.assertEqual(manifest_default["packageCount"], 2)
+            self.assertEqual(
+                [p["id"] for p in manifest_default["packages"]],
+                ["aboard.knowledge.source.txt", "aboard.knowledge.index.attachment"],
+            )
+            self.assertEqual(
+                json.loads((out_default / "pack-manifest.json").read_text(encoding="utf-8")),
+                manifest_default,
+            )
+            expected_default_zips = [
+                "aboard.knowledge.index.attachment-1.0.0-windows-amd64.zip",
+                "aboard.knowledge.source.txt-1.0.0-windows-amd64.zip",
+            ]
+            for name in expected_default_zips:
+                self.assertEqual((out_default / name).read_bytes(), by_name[name])
+            self.assertFalse((out_default / "aboard.knowledge.source.srt-1.0.0-windows-amd64.zip").exists())
+            self.assertFalse((out_default / "aboard.workflow.studio-2.0.0-windows-amd64.zip").exists())
+            expected_sums = "".join(f"{plugin_ctl.sha256_bytes(by_name[n])}  {n}\n" for n in expected_default_zips)
+            self.assertEqual((out_default / "SHA256SUMS").read_text(encoding="ascii"), expected_sums)
+            self.assertTrue((out_default / "LICENSE").is_file())
+            self.assertTrue((out_default / "NOTICE").is_file())
+
+            # Full export (with --include-optional): includes optionalPlugins (srt) AND optional slot (studio).
+            out_opt = Path(tmp) / "out-optional"
+            manifest_opt = plugin_ctl.export_offline_pack(
+                "aboard.pack.knowledge-test",
+                "windows-amd64",
+                archives_dir,
+                out_opt,
+                include_optional=True,
+                repo_root=root,
+            )
+            self.assertTrue(manifest_opt["includeOptional"])
+            self.assertEqual(manifest_opt["packageCount"], 4)
+            self.assertEqual(
+                [p["id"] for p in manifest_opt["packages"]],
+                [
+                    "aboard.knowledge.source.txt",
+                    "aboard.knowledge.source.srt",
+                    "aboard.knowledge.index.attachment",
+                    "aboard.workflow.studio",
+                ],
+            )
+            for name, raw in by_name.items():
+                self.assertEqual((out_opt / name).read_bytes(), raw)
+            expected_opt_sums = "".join(f"{plugin_ctl.sha256_bytes(by_name[n])}  {n}\n" for n in sorted(by_name))
+            self.assertEqual((out_opt / "SHA256SUMS").read_text(encoding="ascii"), expected_opt_sums)
+
+    def test_export_offline_pack_refuses_missing_mismatched_and_yanked_archives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            self._make_synthetic_pack_repo(root)
+            archives_dir = Path(tmp) / "archives"
+            by_name = self._populate_synthetic_release_and_archives(root, archives_dir)
+            target_name = "aboard.knowledge.source.txt-1.0.0-windows-amd64.zip"
+            orig_bytes = by_name[target_name]
+
+            # 1. Digest mismatch (same byte length, mutated content) -> refused cleanly, no partial output dir.
+            (archives_dir / target_name).write_bytes(b"X" + orig_bytes[1:])
+            out_bad_sha = Path(tmp) / "out-bad-sha"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "SHA-256 mismatch"):
+                plugin_ctl.export_offline_pack(
+                    "aboard.pack.knowledge-test",
+                    "windows-amd64",
+                    archives_dir,
+                    out_bad_sha,
+                    repo_root=root,
+                )
+            self.assertFalse(out_bad_sha.exists())
+
+            # 2. Size mismatch -> refused cleanly, no partial output dir.
+            (archives_dir / target_name).write_bytes(orig_bytes + b"!")
+            out_bad_size = Path(tmp) / "out-bad-size"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "size mismatch"):
+                plugin_ctl.export_offline_pack(
+                    "aboard.pack.knowledge-test",
+                    "windows-amd64",
+                    archives_dir,
+                    out_bad_size,
+                    repo_root=root,
+                )
+            self.assertFalse(out_bad_size.exists())
+
+            # 3. Missing archive -> refused cleanly, no partial output dir.
+            (archives_dir / target_name).unlink()
+            out_missing = Path(tmp) / "out-missing"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "missing required archive"):
+                plugin_ctl.export_offline_pack(
+                    "aboard.pack.knowledge-test",
+                    "windows-amd64",
+                    archives_dir,
+                    out_missing,
+                    repo_root=root,
+                )
+            self.assertFalse(out_missing.exists())
+
+            # 4. Restore archive and verify existing output directory is refused.
+            (archives_dir / target_name).write_bytes(orig_bytes)
+            existing_out = Path(tmp) / "already-exists"
+            existing_out.mkdir()
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "output directory already exists"):
+                plugin_ctl.export_offline_pack(
+                    "aboard.pack.knowledge-test",
+                    "windows-amd64",
+                    archives_dir,
+                    existing_out,
+                    repo_root=root,
+                )
+
+            # 5. Yanked plugin version in release/plugins.json -> refused cleanly.
+            ledger_path = root / "release/plugins.json"
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+            ledger["yanked"] = [
+                {
+                    "id": "aboard.knowledge.source.txt",
+                    "version": "1.0.0",
+                    "reason": "security advisory",
+                }
+            ]
+            ledger_path.write_text(plugin_ctl.format_json(ledger), encoding="utf-8")
+            out_yanked = Path(tmp) / "out-yanked"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "yanked plugin version"):
+                plugin_ctl.export_offline_pack(
+                    "aboard.pack.knowledge-test",
+                    "windows-amd64",
+                    archives_dir,
+                    out_yanked,
+                    repo_root=root,
+                )
+            self.assertFalse(out_yanked.exists())
+
+            # 6. CLI `export-offline-pack` returns non-zero cleanly against real repo when archives are missing.
+            empty_archives = Path(tmp) / "empty-archives"
+            empty_archives.mkdir()
+            cli_out = Path(tmp) / "cli-out"
+            stderr_buf = io.StringIO()
+            with redirect_stderr(stderr_buf):
+                rc = plugin_ctl.main(
+                    [
+                        "export-offline-pack",
+                        "--pack",
+                        "aboard.pack.knowledge-local",
+                        "--platform",
+                        "windows-amd64",
+                        "--archives-dir",
+                        str(empty_archives),
+                        "--out",
+                        str(cli_out),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertIn("missing required archive", stderr_buf.getvalue())
+            self.assertFalse(cli_out.exists())
 
 
 if __name__ == "__main__":

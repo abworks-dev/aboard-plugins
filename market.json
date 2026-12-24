@@ -24,9 +24,25 @@
       "license": "Apache-2.0",
       "path": "plugins/agent/eino-adk",
       "readme": "plugins/agent/eino-adk/README.md",
+      "changelog": "plugins/agent/eino-adk/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/agent/eino-adk`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.agent-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -51,9 +67,25 @@
       "license": "Apache-2.0",
       "path": "plugins/workflow/eino-engine",
       "readme": "plugins/workflow/eino-engine/README.md",
+      "changelog": "plugins/workflow/eino-engine/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "2.1.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/workflow/eino-engine`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.workflow-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -78,9 +110,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/index-attachment",
       "readme": "plugins/knowledge/index-attachment/README.md",
+      "changelog": "plugins/knowledge/index-attachment/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/index-attachment`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -105,9 +153,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/retrieval-terms",
       "readme": "plugins/knowledge/retrieval-terms/README.md",
+      "changelog": "plugins/knowledge/retrieval-terms/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/retrieval-terms`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -132,9 +196,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-pdf",
       "readme": "plugins/knowledge/source-pdf/README.md",
+      "changelog": "plugins/knowledge/source-pdf/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/source-pdf`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -159,9 +239,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-srt",
       "readme": "plugins/knowledge/source-srt/README.md",
+      "changelog": "plugins/knowledge/source-srt/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/source-srt`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -186,9 +282,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-txt",
       "readme": "plugins/knowledge/source-txt/README.md",
+      "changelog": "plugins/knowledge/source-txt/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/source-txt`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -213,9 +325,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-vtt",
       "readme": "plugins/knowledge/source-vtt/README.md",
+      "changelog": "plugins/knowledge/source-vtt/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/source-vtt`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -240,9 +368,25 @@
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-xlsx",
       "readme": "plugins/knowledge/source-xlsx/README.md",
+      "changelog": "plugins/knowledge/source-xlsx/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/knowledge/source-xlsx`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
       ]
     },
     {
@@ -267,9 +411,127 @@
       "license": "Apache-2.0",
       "path": "plugins/workflow/studio",
       "readme": "plugins/workflow/studio/README.md",
+      "changelog": "plugins/workflow/studio/CHANGELOG.md",
+      "updatedAt": "2026-12-25",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.4.0"
+      },
       "platforms": [
         "windows-amd64",
         "linux-amd64"
+      ],
+      "versions": [
+        {
+          "version": "2.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "迁移至标准对称插件路径 `plugins/workflow/studio`，开源许可证统一为 `Apache-2.0`。",
+            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.workflow-studio/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+          ]
+        }
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "id": "aboard.pack.agent-workflow-suite",
+      "title": "智能体与工作流全套引擎",
+      "summary": "一键配齐多轮智能体运行时、受控工作流引擎与画布编排执行器。",
+      "category": "workflow-engine",
+      "tags": [
+        "agent",
+        "workflow",
+        "eino",
+        "pack"
+      ],
+      "slots": [
+        {
+          "id": "agent-runtime",
+          "label": "智能体运行时",
+          "domain": "agent.runtime",
+          "contract": "aboard.agent-runtime/1",
+          "role": "recommended",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.agent.runtime.eino-adk"
+          ]
+        },
+        {
+          "id": "workflow-engine",
+          "label": "受控工作流引擎",
+          "domain": "workflow.engine",
+          "contract": "aboard.workflow-runtime/1",
+          "role": "recommended",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.engine.eino"
+          ]
+        },
+        {
+          "id": "workflow-studio",
+          "label": "工作流画布编排",
+          "domain": "workflow.studio",
+          "contract": "aboard.workflow-studio/1",
+          "role": "optional",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.workflow.studio"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.pack.knowledge-local",
+      "title": "本地文档知识库标准套装",
+      "summary": "一键配齐文档解析、可复现词项索引与 CJK 精确引用检索闭环。",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "pack",
+        "retrieval",
+        "local"
+      ],
+      "slots": [
+        {
+          "id": "source",
+          "label": "文档解析层",
+          "domain": "knowledge.source",
+          "contract": "aboard.knowledge-runtime/1",
+          "role": "recommended",
+          "multi": true,
+          "defaultPlugins": [
+            "aboard.knowledge.source.txt",
+            "aboard.knowledge.source.pdf",
+            "aboard.knowledge.source.xlsx"
+          ],
+          "optionalPlugins": [
+            "aboard.knowledge.source.srt",
+            "aboard.knowledge.source.vtt"
+          ]
+        },
+        {
+          "id": "index",
+          "label": "索引构建层",
+          "domain": "knowledge.index",
+          "contract": "aboard.knowledge-runtime/1",
+          "role": "recommended",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.knowledge.index.attachment"
+          ]
+        },
+        {
+          "id": "retrieval",
+          "label": "检索执行层",
+          "domain": "knowledge.retrieval",
+          "contract": "aboard.knowledge-runtime/1",
+          "role": "recommended",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.knowledge.retrieval.terms"
+          ]
+        }
       ]
     }
   ]
