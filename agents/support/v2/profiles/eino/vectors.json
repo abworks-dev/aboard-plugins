@@ -1,0 +1,11 @@
+[
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":false,"searchKnowledge":false,"calculate":false},"output":{"style":"checklist"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":true,"searchKnowledge":false,"calculate":false},"output":{"style":"sources"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":false,"searchKnowledge":true,"calculate":false},"output":{"style":"sources"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":true,"searchKnowledge":true,"calculate":false},"output":{"style":"sources"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":false,"searchKnowledge":false,"calculate":true},"output":{"style":"amounts"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":true,"searchKnowledge":false,"calculate":true},"output":{"style":"amounts"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":false,"searchKnowledge":true,"calculate":true},"output":{"style":"amounts"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":false,"readResourceVersion":true,"searchKnowledge":true,"calculate":true},"output":{"style":"amounts"}},
+  {"action":"agent.role.plan","input":{"runtime":"eino","followUp":true,"readResourceVersion":false,"searchKnowledge":false,"calculate":false},"output":{"style":"follow-up"}}
+]
