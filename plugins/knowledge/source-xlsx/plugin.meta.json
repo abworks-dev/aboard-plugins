@@ -1,0 +1,26 @@
+{
+  "title": "XLSX 表格知识源解析",
+  "summary": "在严格解压配额下解析 OOXML XLSX 工作表、共享字符串与公式缓存值，输出工作表与单元格区间定位。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "source",
+    "xlsx",
+    "spreadsheet"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": "./cmd/source",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

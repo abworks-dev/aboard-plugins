@@ -1,0 +1,26 @@
+{
+  "title": "WebVTT 字幕知识源解析",
+  "summary": "解析 UTF-8 WebVTT (.vtt) 字幕文件，过滤注释与样式块，提取毫秒时间轴与命名 Cue 定位信息。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "source",
+    "vtt",
+    "subtitle"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": "./cmd/source",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

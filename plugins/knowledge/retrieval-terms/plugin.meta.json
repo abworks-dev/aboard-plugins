@@ -1,0 +1,26 @@
+{
+  "title": "知识词项检索器",
+  "summary": "在已发布且授权可见的知识索引快照上执行中日韩双字与拉丁词项检索，返回 UTF-8 字节区间与细粒度引用定位。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "retrieval",
+    "lexical",
+    "cjk"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

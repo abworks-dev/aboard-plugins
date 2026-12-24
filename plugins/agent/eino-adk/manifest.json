@@ -1,0 +1,15 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.agent.runtime.eino-adk",
+  "version": "1.1.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/agent/eino-adk",
+  "license": "Apache-2.0",
+  "domains": [
+    {
+      "id": "agent.runtime",
+      "label": "Eino ADK Agent Runtime",
+      "contract": "aboard.agent-runtime/1"
+    }
+  ]
+}

@@ -1,6 +1,0 @@
-{
-  "module": "github.com/abworks-dev/aboard-host/pluginsdk",
-  "version": "v0.11.0",
-  "protocol": "aboard.workflow-engine/1",
-  "sha256": "680a00856383e56cd9c612d697fcc86f5e3c8d229ebb601e71de77210dd5614e"
-}

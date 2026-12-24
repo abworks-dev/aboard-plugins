@@ -1,0 +1,15 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.index.attachment",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/index-attachment",
+  "license": "Apache-2.0",
+  "domains": [
+    {
+      "id": "knowledge.index",
+      "label": "Attachment Knowledge Index",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

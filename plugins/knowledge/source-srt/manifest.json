@@ -1,0 +1,15 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.source.srt",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/source-srt",
+  "license": "Apache-2.0",
+  "domains": [
+    {
+      "id": "knowledge.source",
+      "label": "UTF-8 SRT Subtitle Source",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

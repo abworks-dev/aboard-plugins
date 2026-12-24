@@ -1,0 +1,32 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "acme.text-metrics",
+  "publisher": "acme",
+  "version": "1.0.0",
+  "source": "github.com/acme/aboard-plugin-text-metrics",
+  "license": "Apache-2.0",
+  "actions": [
+    {
+      "id": "metrics.count",
+      "label": "统计 UTF-8 字符数",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "maxLength": 4096 }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "runes": { "type": "integer" },
+          "bytes": { "type": "integer" }
+        },
+        "required": ["runes", "bytes"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

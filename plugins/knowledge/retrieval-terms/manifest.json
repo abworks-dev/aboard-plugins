@@ -1,0 +1,15 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.retrieval.terms",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/retrieval-terms",
+  "license": "Apache-2.0",
+  "domains": [
+    {
+      "id": "knowledge.retrieval",
+      "label": "Terms-V1 Lexical Knowledge Retrieval",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

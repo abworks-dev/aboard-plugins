@@ -1,6 +1,0 @@
-{
-  "module": "github.com/abworks-dev/aboard-host/pluginsdk",
-  "version": "v0.10.0",
-  "protocol": "aboard.agent-adapter/1",
-  "sha256": "d3d95ca0bc72a4f11800cbaefa161c102408e695c73fd32be136d16106a60093"
-}

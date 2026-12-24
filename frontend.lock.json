@@ -1,8 +1,0 @@
-{
-  "owner": "abworks-dev/aboard-host",
-  "source": "tools/export_plugin_sdk.py --frontend",
-  "module": "github.com/abworks-dev/aboard-host/pluginsdk",
-  "version": "v0.4.0",
-  "sha256": "0d17faa0d876fc2c97281449806d379f00dd93fba24ad35a39db65570e392f24",
-  "protocol": "aboard.retrieval/2"
-}

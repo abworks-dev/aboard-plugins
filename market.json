@@ -1,70 +1,276 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "plugins",
   "items": [
     {
-      "id": "aboard.agent.support",
-      "title": "售后答疑",
+      "id": "aboard.agent.runtime.eino-adk",
+      "title": "Eino ADK 智能体运行时",
       "version": "1.1.0",
-      "summary": "协助核对保修条件、整理回复。不会向买家发送消息或办理退款。",
-      "license": "LicenseRef-Aboard-Internal",
-      "path": "agents/support"
+      "format": "aboard.plugin.v2",
+      "category": "agent-runtime",
+      "tags": [
+        "agent",
+        "eino",
+        "adk",
+        "runtime"
+      ],
+      "domains": [
+        "agent.runtime"
+      ],
+      "contracts": [
+        "aboard.agent-runtime/1"
+      ],
+      "summary": "提供基于 Eino ADK 的多轮会话、Host 模型网关调用、受控取消与工作区业务工具编排运行时。",
+      "license": "Apache-2.0",
+      "path": "plugins/agent/eino-adk",
+      "readme": "plugins/agent/eino-adk/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
     },
     {
-      "id": "aboard.business.xianyu",
-      "title": "闲鱼商品管理",
-      "version": "1.1.0",
-      "summary": "管理本地商品、分类和库存，支持库存预警、批量状态变更和经营概览。不会向闲鱼发布或同步。",
-      "license": "LicenseRef-Aboard",
-      "path": "versions/xianyu-1.1"
-    },
-    {
-      "id": "aboard.examples.calc",
-      "title": "精确算术",
-      "version": "1.2.0",
-      "summary": "精确计算、单位换算和公历日期加减，保留分数与舍入说明。",
-      "license": "MIT",
-      "path": "examples/calc"
-    },
-    {
-      "id": "aboard.examples.glossary",
-      "title": "术语行首检索",
+      "id": "aboard.engine.eino",
+      "title": "Eino 工作流引擎",
       "version": "2.1.0",
-      "summary": "按资料行首检索术语。术语表单独保存，不自动提供给检索进程。",
-      "license": "LicenseRef-Aboard",
-      "path": "versions/glossary-model"
+      "format": "aboard.plugin.v2",
+      "category": "workflow-engine",
+      "tags": [
+        "workflow",
+        "eino",
+        "engine",
+        "runtime"
+      ],
+      "domains": [
+        "workflow.engine"
+      ],
+      "contracts": [
+        "aboard.workflow-runtime/1"
+      ],
+      "summary": "编译并调度受控工作流控制图，处理条件分支、节点数据绑定、取消与人工等待。",
+      "license": "Apache-2.0",
+      "path": "plugins/workflow/eino-engine",
+      "readme": "plugins/workflow/eino-engine/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
     },
     {
-      "id": "aboard.examples.outline",
-      "title": "列表行首检索",
-      "version": "2.0.0",
-      "summary": "在原有列表符号外，支持 1. 和 2) 等数字列表，保留原文位置。",
-      "license": "LicenseRef-Aboard",
-      "path": "versions/outline-2"
-    },
-    {
-      "id": "aboard.knowledge.passages",
-      "title": "SAG 段落检索",
+      "id": "aboard.knowledge.index.attachment",
+      "title": "知识附件索引构建器",
       "version": "1.0.0",
-      "summary": "仅检索本次输入，以非空正文行为段落，按 BM25 评分返回每份资料的最佳原词位置。",
-      "license": "LicenseRef-Aboard",
-      "path": "knowledge/passages"
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "index",
+        "terms",
+        "search"
+      ],
+      "domains": [
+        "knowledge.index"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "为已有文本及 TXT、PDF、XLSX、SRT、VTT 解析单元构建可复现词项索引，完整保留原文档精确位置坐标。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/index-attachment",
+      "readme": "plugins/knowledge/index-attachment/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
     },
     {
-      "id": "aboard.knowledge.sag-wiki",
-      "title": "SAG Wiki 知识库",
-      "version": "1.1.0",
-      "summary": "按任务查找资料、核对出处，可在本机加密保存索引。",
-      "license": "LicenseRef-Aboard",
-      "path": "versions/sag-wiki-1.1"
+      "id": "aboard.knowledge.retrieval.terms",
+      "title": "知识词项检索器",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "retrieval",
+        "lexical",
+        "cjk"
+      ],
+      "domains": [
+        "knowledge.retrieval"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "在已发布且授权可见的知识索引快照上执行中日韩双字与拉丁词项检索，返回 UTF-8 字节区间与细粒度引用定位。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/retrieval-terms",
+      "readme": "plugins/knowledge/retrieval-terms/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
     },
     {
-      "id": "aboard.workflow.settlement",
-      "title": "订单结算",
-      "version": "1.1.0",
-      "summary": "输入单价，核对整单金额和每份应付。只计算，不下单或扣款。",
-      "license": "LicenseRef-Aboard-Internal",
-      "path": "workflows/settlement"
+      "id": "aboard.knowledge.source.pdf",
+      "title": "PDF 文本知识源解析",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "source",
+        "pdf",
+        "document"
+      ],
+      "domains": [
+        "knowledge.source"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "从受控 PDF 附件中提取分页纯文本、ToUnicode CJK 字符映射与页码标签定位，拒绝加密或含嵌入脚本文件。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/source-pdf",
+      "readme": "plugins/knowledge/source-pdf/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
+    },
+    {
+      "id": "aboard.knowledge.source.srt",
+      "title": "SRT 字幕知识源解析",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "source",
+        "srt",
+        "subtitle"
+      ],
+      "domains": [
+        "knowledge.source"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "解析 UTF-8 SubRip (.srt) 字幕文件，校验时间轴单调性与区间合法性并输出毫秒级字幕片段坐标。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/source-srt",
+      "readme": "plugins/knowledge/source-srt/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
+    },
+    {
+      "id": "aboard.knowledge.source.txt",
+      "title": "TXT 纯文本知识源解析",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "source",
+        "txt",
+        "text"
+      ],
+      "domains": [
+        "knowledge.source"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "将 UTF-8 纯文本附件按空行分段切分为带精确起止行号的知识单元，供知识索引与检索消费。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/source-txt",
+      "readme": "plugins/knowledge/source-txt/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
+    },
+    {
+      "id": "aboard.knowledge.source.vtt",
+      "title": "WebVTT 字幕知识源解析",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "source",
+        "vtt",
+        "subtitle"
+      ],
+      "domains": [
+        "knowledge.source"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "解析 UTF-8 WebVTT (.vtt) 字幕文件，过滤注释与样式块，提取毫秒时间轴与命名 Cue 定位信息。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/source-vtt",
+      "readme": "plugins/knowledge/source-vtt/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
+    },
+    {
+      "id": "aboard.knowledge.source.xlsx",
+      "title": "XLSX 表格知识源解析",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "source",
+        "xlsx",
+        "spreadsheet"
+      ],
+      "domains": [
+        "knowledge.source"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "在严格解压配额下解析 OOXML XLSX 工作表、共享字符串与公式缓存值，输出工作表与单元格区间定位。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/source-xlsx",
+      "readme": "plugins/knowledge/source-xlsx/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
+    },
+    {
+      "id": "aboard.workflow.studio",
+      "title": "Eino 工作流编排执行器",
+      "version": "2.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "workflow-engine",
+      "tags": [
+        "workflow",
+        "studio",
+        "eino",
+        "canvas"
+      ],
+      "domains": [
+        "workflow.studio"
+      ],
+      "contracts": [
+        "aboard.workflow-studio/1"
+      ],
+      "summary": "为工作流画布与发布流程提供有界图编排、精确有理数条件判断、智能体节点挂起与人工复核恢复。",
+      "license": "Apache-2.0",
+      "path": "plugins/workflow/studio",
+      "readme": "plugins/workflow/studio/README.md",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64"
+      ]
     }
   ]
 }

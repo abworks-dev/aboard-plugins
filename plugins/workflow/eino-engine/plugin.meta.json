@@ -1,0 +1,26 @@
+{
+  "title": "Eino 工作流引擎",
+  "summary": "编译并调度受控工作流控制图，处理条件分支、节点数据绑定、取消与人工等待。",
+  "category": "workflow-engine",
+  "tags": [
+    "workflow",
+    "eino",
+    "engine",
+    "runtime"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": "./cmd/worker",
+    "sdks": [
+      "workflow"
+    ],
+    "thirdPartyProxy": true
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "知识附件索引构建器",
+  "summary": "为已有文本及 TXT、PDF、XLSX、SRT、VTT 解析单元构建可复现词项索引，完整保留原文档精确位置坐标。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "index",
+    "terms",
+    "search"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

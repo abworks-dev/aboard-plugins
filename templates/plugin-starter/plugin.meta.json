@@ -1,0 +1,11 @@
+{
+  "title": "文本字数统计示例插件",
+  "summary": "供第三方独立作者起步的 aboard.plugin.v2 工具动作插件模板，仅依赖 Go 标准库与公开 pluginsdk/v2。",
+  "category": "business",
+  "tags": ["starter", "tool", "text"],
+  "platforms": ["windows-amd64", "linux-amd64"],
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

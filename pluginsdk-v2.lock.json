@@ -1,6 +1,0 @@
-{
-  "module": "github.com/abworks-dev/aboard-host/pluginsdk/v2",
-  "version": "v2.0.0",
-  "archive": "deps/pluginsdk-v2.0.0.zip",
-  "sha256": "e3d8ec2cd5a1167cc47919fd1507a3d28f6462a1bf8cb6e12de7d048720d55c9"
-}

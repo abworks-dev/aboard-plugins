@@ -1,6 +1,0 @@
-{
-  "module": "github.com/abworks-dev/aboard-host/pluginsdk",
-  "version": "v0.2.0",
-  "protocol": "aboard.compute/1",
-  "sha256": "83a9be360559b616d6d0310e1691f1cdf8681f4235f0c03775c4cab97ea8daf2"
-}

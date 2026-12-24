@@ -1,0 +1,27 @@
+{
+  "title": "Eino 工作流编排执行器",
+  "summary": "为工作流画布与发布流程提供有界图编排、精确有理数条件判断、智能体节点挂起与人工复核恢复。",
+  "category": "workflow-engine",
+  "tags": [
+    "workflow",
+    "studio",
+    "eino",
+    "canvas"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "studio-wire"
+    ],
+    "thirdPartyProxy": true,
+    "ldflagsSourceDigest": "github.com/abworks-dev/aboard-plugins/plugins/workflow/studio/engine.SourceDigest"
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

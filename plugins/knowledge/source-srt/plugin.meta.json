@@ -1,0 +1,26 @@
+{
+  "title": "SRT 字幕知识源解析",
+  "summary": "解析 UTF-8 SubRip (.srt) 字幕文件，校验时间轴单调性与区间合法性并输出毫秒级字幕片段坐标。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "source",
+    "srt",
+    "subtitle"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": "./cmd/source",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

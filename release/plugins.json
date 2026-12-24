@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.1.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.1.0-linux-amd64.zip",
+      "sha256": "32e529f64addc39f76d614d4ef26d2a9ace05f7089007bc3eb81a779c67c300b",
+      "size": 13136619,
+      "workerSha256": "6dbebb97332099125484a53833dce297224841a91e43f05d84cbb3f25ced137b"
+    },
+    {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.1.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.1.0-windows-amd64.zip",
+      "sha256": "19f8e7e9a7c3348bad48e43128511eb45e80f6ae5269225ff15d45dee6c35fd4",
+      "size": 13558393,
+      "workerSha256": "330d831a303cfcfa8c6a38a505927734c502b1a8d0184e4aef5232878a920094"
+    },
+    {
+      "id": "aboard.engine.eino",
+      "version": "2.1.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.engine.eino-2.1.0-linux-amd64.zip",
+      "sha256": "41c2f39ee2900995f97af1b0c70a579c951fa9051c41bccbc5c5b21a18fd9ee0",
+      "size": 10973929,
+      "workerSha256": "1635593270ce21c9a9209bcb19957f3bbb726fae85ad89a539b48b5aa9b454c6"
+    },
+    {
+      "id": "aboard.engine.eino",
+      "version": "2.1.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.engine.eino-2.1.0-windows-amd64.zip",
+      "sha256": "82c7750abbda718478c365111667df49f4d69c3b4cadeb56aabf0cd11c1f9cdb",
+      "size": 11328119,
+      "workerSha256": "74dcc24ace428bd0718a22fba358002c7d01d32af69462b509c295dd77e1b88b"
+    },
+    {
+      "id": "aboard.knowledge.index.attachment",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.index.attachment-1.0.0-linux-amd64.zip",
+      "sha256": "2b21b848b8467405ff4cabde567b27ffa952dd4b58a0edd05d8938855c717e78",
+      "size": 2904837,
+      "workerSha256": "c8f2cbcbd955d46346a638fbca1cfbbc7e3e2da03d7014c14986e79209afd25d"
+    },
+    {
+      "id": "aboard.knowledge.index.attachment",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.index.attachment-1.0.0-windows-amd64.zip",
+      "sha256": "c683d7f99a5c24995f302b6de3486dc5d87ac24507a5911da6520f9744f8ce2d",
+      "size": 3005075,
+      "workerSha256": "e5adac957eee5f3520cc8c2a98916218a9b18143b9dd3416c0f0da0eff03320b"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.terms",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.retrieval.terms-1.0.0-linux-amd64.zip",
+      "sha256": "bc6251c87dbc20624113bf04099ce7eff3bbe4abeabd1f045efbdafa34ca1afd",
+      "size": 2896657,
+      "workerSha256": "b545c6c633d26bd76aa9f34d7d911693fc7694ad990e26e5ce81b0d07979380e"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.terms",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.retrieval.terms-1.0.0-windows-amd64.zip",
+      "sha256": "c87ae8257a0eb6d59be4741ecbb0d16acd9646776c40e81baf14e0408571eb72",
+      "size": 2996383,
+      "workerSha256": "78c25b187e3c57a638006139ec41a7faeab6d1c9884c7e53a107b1e8dd914924"
+    },
+    {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.0-linux-amd64.zip",
+      "sha256": "20b435c7850394f4f53cc9b50b97057450a104edd25dc9f4b72afaf88305914a",
+      "size": 3056381,
+      "workerSha256": "af3e4fb59e83a8d3f2132f078031c3a9d0c048bf16279050b33a14524a53b9a8"
+    },
+    {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.0-windows-amd64.zip",
+      "sha256": "ab9b7a0596bb4585d7f7f331bd1f002b6f63ee3f1d440eb389f84c7186c1f93e",
+      "size": 3161227,
+      "workerSha256": "d861308cee94d1416b228493bdbfc3ac1fb042704befaf2144a5645ab0847fc2"
+    },
+    {
+      "id": "aboard.knowledge.source.srt",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.srt-1.0.0-linux-amd64.zip",
+      "sha256": "70c5336c151476d55fde1408c13ce02e936bd8f776f10705f187829d62afa8fa",
+      "size": 3138297,
+      "workerSha256": "dd6d759158dc586214290e772c757d55010309e6bf568a6b66a37a405edc1113"
+    },
+    {
+      "id": "aboard.knowledge.source.srt",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.srt-1.0.0-windows-amd64.zip",
+      "sha256": "20b712b4a03f86625cb2820a544a25719c1646bb5389c6b04206c25335261e34",
+      "size": 3241607,
+      "workerSha256": "e95f09415b4887c2ed91891e61023bd2f0fdbb7753a145e9234127026f2849f1"
+    },
+    {
+      "id": "aboard.knowledge.source.txt",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.txt-1.0.0-linux-amd64.zip",
+      "sha256": "fb9d58fb4c2e7237249063ada0ffccbd4d015f494e91f60dd5b52f60025e19a9",
+      "size": 2880247,
+      "workerSha256": "e752cae1da546d54b7a1d3e2fcad95ef87f172536dea2a1c5be27394b2952eb6"
+    },
+    {
+      "id": "aboard.knowledge.source.txt",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.txt-1.0.0-windows-amd64.zip",
+      "sha256": "0588964d862c19f599382ecbdfa2d951fe44c01fd08486cd59eccb84ab3284c2",
+      "size": 2975877,
+      "workerSha256": "926b2b521e2942f13b997947fbe986e64b5f2b478e0a56236fd43ed73c08d751"
+    },
+    {
+      "id": "aboard.knowledge.source.vtt",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.vtt-1.0.0-linux-amd64.zip",
+      "sha256": "8eba2b422f03c17881b361e998919004ec95b1c1cddd0365e21e055f07bb6e1b",
+      "size": 2888444,
+      "workerSha256": "07a5c2745dfe102bb4f4f418241888a895653283e691845b88b1589869f81efd"
+    },
+    {
+      "id": "aboard.knowledge.source.vtt",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.vtt-1.0.0-windows-amd64.zip",
+      "sha256": "53e26351ddcfdb89f87b7445037b3df17882c1aff2e9fc7dbf85b889e0705bcf",
+      "size": 2990218,
+      "workerSha256": "942b8f0cb155320e3c536fef8b2203df27638ababe032ba0028ffe356a834dcc"
+    },
+    {
+      "id": "aboard.knowledge.source.xlsx",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.xlsx-1.0.0-linux-amd64.zip",
+      "sha256": "d2c9b0ad318b27dd13facbe7e9cd7c07b9ae19ccd407bd9516ce3f99121ad884",
+      "size": 3248891,
+      "workerSha256": "1159814f00f044f769357d97b198e9969eeff95594ef82aebdb896eca0cb3613"
+    },
+    {
+      "id": "aboard.knowledge.source.xlsx",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.knowledge.source.xlsx-1.0.0-windows-amd64.zip",
+      "sha256": "d9623e813761982952fae716cc9e50aa74e94e87e5e44949452a352c28dfb21b",
+      "size": 3368073,
+      "workerSha256": "5dcd554113c0810167b6e9196f0787b0f90b70e150d78287d3662ddc29a81143"
+    },
+    {
+      "id": "aboard.workflow.studio",
+      "version": "2.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.workflow.studio-2.0.0-linux-amd64.zip",
+      "sha256": "f89dfd5c83c6e5f19cb4a4cb3f68b38b3c7069ed735fe7b0950772de72ab600d",
+      "size": 10826466,
+      "workerSha256": "2b119173fa13158ea7c2b21bcaebdec79000506dd437bfed658daa12214ae95f"
+    },
+    {
+      "id": "aboard.workflow.studio",
+      "version": "2.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.0.0",
+      "archive": "aboard.workflow.studio-2.0.0-windows-amd64.zip",
+      "sha256": "c6c735d8be7e0d57604619a467748918dc625313529c5c76cb6df817c317ea03",
+      "size": 11176048,
+      "workerSha256": "b77b67eda276af5e39a7ef643d0422431eb3a89c3d06c77db8c2469da8ba4a56"
+    }
+  ]
+}

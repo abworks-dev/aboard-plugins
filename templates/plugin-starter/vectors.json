@@ -1,0 +1,7 @@
+[
+  {
+    "action": "metrics.count",
+    "input": { "text": "Aboard 插件模板" },
+    "output": { "runes": 11, "bytes": 19 }
+  }
+]

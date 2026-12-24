@@ -1,9 +1,0 @@
-{
-  "owner": "abworks-dev/aboard-host",
-  "source": "Host 014 T082, tools/export_plugin_sdk.py --modules-v2",
-  "version": "v2-rc.1",
-  "archive": "plugin-modules-v2-rc.1-82a4a9507815.zip",
-  "sha256": "82a4a9507815905ccb7caf743360e7de7286f6f272a23b48535432ae59c88f56",
-  "openapiSHA256": "c681eb5741b401414b3be62bedd9ac9804193582132c1b4ffa5f33a7dfcdd49d",
-  "compatibilitySHA256": "56ff65a06a604f3eb72b392481d30702090298f7c4fc2ac627f66db5c4b90635"
-}

@@ -1,0 +1,26 @@
+{
+  "title": "Eino ADK 智能体运行时",
+  "summary": "提供基于 Eino ADK 的多轮会话、Host 模型网关调用、受控取消与工作区业务工具编排运行时。",
+  "category": "agent-runtime",
+  "tags": [
+    "agent",
+    "eino",
+    "adk",
+    "runtime"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "agent"
+    ],
+    "thirdPartyProxy": true
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

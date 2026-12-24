@@ -1,7 +1,0 @@
-{
-  "owner": "abworks-dev/aboard-host",
-  "source": "Host 014 T081, tools/export_plugin_sdk.py --extension-kit",
-  "version": "v1-rc.1",
-  "archive": "plugin-extension-kit-v1-rc.1-817147438b2d.zip",
-  "sha256": "817147438b2dc4ed4f6ced0257e06bf64f8d84d1e04093f84af25de3458b67ea"
-}

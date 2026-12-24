@@ -5,7 +5,6 @@ __pycache__/
 /dist-v2/
 /dist-*/
 /delivery/
-/release/
 *.exe
 *.test
 *.tmp

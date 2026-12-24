@@ -1,0 +1,34 @@
+Aboard Official Capability Plugins (aboard-plugins)
+Copyright 2026 ABWorks Contributors
+
+This product includes software developed by the ABWorks Contributors
+(https://github.com/abworks-dev/aboard-plugins) and is licensed under the
+Apache License, Version 2.0.
+
+========================================================================
+Third-Party Software Notices
+========================================================================
+
+1. CloudWeGo Eino & Eino Contrib
+   - Modules:
+     - github.com/cloudwego/eino (v0.9.22)
+     - github.com/eino-contrib/jsonschema (v1.0.3)
+   - Used by:
+     - plugins/agent/eino-adk (aboard.agent.runtime.eino-adk)
+     - plugins/workflow/eino-engine (aboard.engine.eino)
+     - plugins/workflow/studio (aboard.workflow.studio)
+   - License: Apache License, Version 2.0
+   - Upstream: https://github.com/cloudwego/eino
+
+2. ByteDance Sonic & GoPkg
+   - Modules:
+     - github.com/bytedance/sonic (v1.15.0)
+     - github.com/bytedance/gopkg (v0.1.3)
+   - Transitive dependencies of CloudWeGo Eino
+   - License: Apache License, Version 2.0
+   - Upstream: https://github.com/bytedance/sonic
+
+3. Go Standard Library & Runtime
+   - Used by all compiled plugin worker binaries
+   - License: BSD 3-Clause License
+   - Upstream: https://go.dev/LICENSE

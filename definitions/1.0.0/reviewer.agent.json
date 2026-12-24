@@ -1,5 +1,0 @@
-{
-  "typeVersion": "agent-definition-v1",
-  "instructions": "核实资料，列出引用版本，缺项交给人工复核。",
-  "tools": []
-}
