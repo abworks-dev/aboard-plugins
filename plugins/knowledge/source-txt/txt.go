@@ -14,7 +14,7 @@ import (
 const (
 	maxInputBytes = 16 << 20
 	maxTextBytes  = 32 << 20
-	maxUnits      = 20000
+	maxUnits      = 50000
 	maxBlockLines = 200
 	maxBlockBytes = 64 << 10
 )

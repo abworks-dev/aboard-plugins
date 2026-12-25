@@ -21,7 +21,7 @@ import (
 const (
 	formatSemanticVecV1 = "semantic-vec-v1"
 	formatIndexV1       = "index-v1"
-	maxQueryBytes       = 4096
+	maxQueryBytes       = 8192
 	maxScanBytes        = 32 << 20
 	maxLimit            = 50
 	minSemanticCosine   = 0.22
@@ -54,7 +54,7 @@ func handle(ctx context.Context, frame knowledge.PluginRequest) (knowledge.Plugi
 		return result, nil
 	}
 	result.Retrieval = &out
-	if _, err := knowledge.EncodePluginFrame(result); err != nil {
+	if _, err := encodePluginFrame(result); err != nil {
 		result.Retrieval = nil
 		result.Status, result.Error = "error", "Knowledge semantic retrieval result exceeds the frame budget"
 	}

@@ -109,3 +109,24 @@ func TestParseVTTEnforcesBudgetsAndCancellation(t *testing.T) {
 		t.Fatalf("expected cancellation and no result, got %v", err)
 	}
 }
+
+func TestParseVTTCalibratedCueCeilingAndFailClosed(t *testing.T) {
+	buildCues := func(n int) []byte {
+		var b strings.Builder
+		b.Grow(16 + n*32)
+		b.WriteString("WEBVTT\n\n")
+		for i := 0; i < n; i++ {
+			b.WriteString("00:00.000 --> 00:01.000\nc\n\n")
+		}
+		return []byte(b.String())
+	}
+	raw25k := buildCues(25000)
+	doc25k, err := ParseVTT(context.Background(), raw25k, Budget{MaxBytes: len(raw25k), MaxCues: maxCues})
+	if err != nil || len(doc25k.Units) != 25000 {
+		t.Fatalf("expected 25000 VTT cues, got len=%d err=%v", len(doc25k.Units), err)
+	}
+	raw50001 := buildCues(maxCues + 1)
+	if _, err := ParseVTT(context.Background(), raw50001, Budget{MaxBytes: len(raw50001), MaxCues: maxCues + 10}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("expected ErrBudgetExceeded for >50000 VTT cues, got %v", err)
+	}
+}

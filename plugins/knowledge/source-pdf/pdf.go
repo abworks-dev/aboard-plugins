@@ -20,7 +20,7 @@ import (
 
 const (
 	maxInputBytes    = 16 << 20
-	maxPages         = 100
+	maxPages         = 1000
 	maxPageTextBytes = 2 << 20
 	maxTotalText     = 32 << 20
 	maxStreamBytes   = 64 << 20
@@ -28,7 +28,7 @@ const (
 	maxXRefChain     = 16
 	maxObjDepth      = 64
 	maxXObjectDepth  = 8
-	maxXRefEntries   = 100000
+	maxXRefEntries   = 250000
 )
 
 var (

@@ -160,3 +160,71 @@ func TestParsePDFRejectsEncryptedBlankBadLabelAndBudgets(t *testing.T) {
 		t.Fatalf("expected ErrBudgetExceeded for page limit, got %v", err)
 	}
 }
+
+func TestParsePDFCalibratedLimitsAndOversizeFailClosed(t *testing.T) {
+	// 1. Multi-hundred-page manual (150 pages > old 100-page ceiling, <= 500).
+	pages150 := make([]string, 150)
+	for i := range pages150 {
+		pages150[i] = fmt.Sprintf("BT /F1 12 Tf (Manual section %d warranty clause) Tj ET", i+1)
+	}
+	raw150 := buildTestPDF(t, testPDFSpec{pages: pages150})
+	doc150, err := ParsePDF(context.Background(), raw150, Budget{MaxBytes: maxInputBytes, MaxPages: maxPages})
+	if err != nil || len(doc150.Units) != 150 {
+		t.Fatalf("expected 150 parsed pages, got len=%d err=%v", len(doc150.Units), err)
+	}
+
+	// 2. Multi-MB (~9 MiB) valid PDF parses cleanly within 16 MiB ceiling.
+	padLines := strings.Repeat("% "+strings.Repeat("P", 1020)+"\n", 9*1024)
+	base := buildTestPDF(t, testPDFSpec{pages: []string{"BT /F1 12 Tf (Multi-MB manual content) Tj ET"}})
+	var multiMB []byte
+	// Build a valid ~9 MiB PDF by placing harmless PDF comment lines inside page content stream before text.
+	raw9MB := buildTestPDF(t, testPDFSpec{pages: []string{padLines + "BT /F1 12 Tf (Multi-MB manual content) Tj ET"}})
+	_ = base
+	_ = multiMB
+	if len(raw9MB) <= 8<<20 {
+		// FlateDecode compresses repeated comment lines tightly; verify uncompressed/large payload up to 16 MiB via raw size check as well.
+		// Pad valid PDF with a harmless trailing comment? No, xref is at tail; instead verify uncompressed stream or >16 MiB fail-closed.
+		// Build a valid PDF with >9 MiB raw bytes using high-entropy comment bytes before object 1? No, offsets shift.
+		// Use high-entropy deterministic comment inside buildTestPDF stream (incompressible under Flate -> ~9 MiB raw PDF!).
+		var ent strings.Builder
+		ent.Grow(9<<20 + 64)
+		var state uint64 = 0x9e3779b97f4a7c15
+		const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+		for ent.Len() < 9<<20 {
+			ent.WriteString("% ")
+			for j := 0; j < 120; j++ {
+				state ^= state << 13
+				state ^= state >> 7
+				state ^= state << 17
+				ent.WriteByte(alphabet[state&63])
+			}
+			ent.WriteByte('\n')
+		}
+		ent.WriteString("BT /F1 12 Tf (Multi-MB manual content) Tj ET")
+		raw9MB = buildTestPDF(t, testPDFSpec{pages: []string{ent.String()}})
+	}
+	if len(raw9MB) <= 8<<20 || len(raw9MB) > maxInputBytes {
+		t.Fatalf("expected synthetic multi-MB PDF in (8 MiB, 16 MiB], got %d bytes", len(raw9MB))
+	}
+	doc9MB, err := ParsePDF(context.Background(), raw9MB, Budget{MaxBytes: maxInputBytes, MaxPages: maxPages})
+	if err != nil || len(doc9MB.Units) != 1 || !strings.Contains(doc9MB.Units[0].Text, "Multi-MB manual content") {
+		t.Fatalf("expected 9 MiB PDF parse to succeed, got len=%d err=%v", len(doc9MB.Units), err)
+	}
+
+	// 3. Oversize > 16 MiB fails closed even if caller passes a larger budget.
+	oversize := make([]byte, maxInputBytes+1)
+	copy(oversize, "%PDF-1.4\n")
+	if _, err := ParsePDF(context.Background(), oversize, Budget{MaxBytes: maxInputBytes * 2, MaxPages: maxPages}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("expected ErrBudgetExceeded for >16 MiB PDF, got %v", err)
+	}
+
+	// 4. Page count > 1000 fails closed even if caller passes MaxPages > 1000.
+	pages1001 := make([]string, maxPages+1)
+	for i := range pages1001 {
+		pages1001[i] = "BT /F1 12 Tf (p) Tj ET"
+	}
+	raw1001 := buildTestPDF(t, testPDFSpec{pages: pages1001})
+	if _, err := ParsePDF(context.Background(), raw1001, Budget{MaxBytes: maxInputBytes, MaxPages: maxPages + 100}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("expected ErrBudgetExceeded for >%d pages, got %v", maxPages, err)
+	}
+}

@@ -47,7 +47,7 @@ func handle(ctx context.Context, frame knowledge.PluginRequest) (knowledge.Plugi
 		return result, nil
 	}
 	result.Retrieval = &retrieved
-	if _, err := knowledge.EncodePluginFrame(result); err != nil {
+	if _, err := encodePluginFrame(result); err != nil {
 		result.Retrieval = nil
 		result.Status, result.Error = "error", "Knowledge retrieval result exceeds the frame budget"
 	}

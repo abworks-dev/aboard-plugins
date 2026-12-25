@@ -23,7 +23,7 @@ const (
 	documentContract   = "aboard.knowledge.source/1"
 	maxDocumentBytes   = 64 << 20
 	maxTextBytes       = 32 << 20
-	maxUnits           = 20000
+	maxUnits           = 50000
 	maxCueOccurrence   = 1000000
 	maxLocationOrdinal = 1000000
 	maxPageLabelBytes  = 128
@@ -50,7 +50,7 @@ func handle(ctx context.Context, frame knowledge.PluginRequest) (knowledge.Plugi
 		return result, nil
 	}
 	result.Index = &index
-	if _, err := knowledge.EncodePluginFrame(result); err != nil {
+	if _, err := encodePluginFrame(result); err != nil {
 		result.Index = nil
 		result.Status, result.Error = "error", "Knowledge index result exceeds the frame budget"
 	}

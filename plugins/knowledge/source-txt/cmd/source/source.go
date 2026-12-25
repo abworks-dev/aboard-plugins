@@ -37,7 +37,7 @@ func handle(ctx context.Context, frame knowledge.PluginRequest) (knowledge.Plugi
 		return result, nil
 	}
 	result.Source = &source
-	if _, err := knowledge.EncodePluginFrame(result); err != nil {
+	if _, err := encodePluginFrame(result); err != nil {
 		result.Source = nil
 		result.Status = "error"
 		result.Error = "TXT source result exceeds the Knowledge frame budget"
@@ -76,7 +76,7 @@ func parseSource(ctx context.Context, frame knowledge.PluginRequest) (knowledge.
 
 	maxUnits := in.Budget.MaxResults
 	if maxUnits == 0 {
-		maxUnits = 20000
+		maxUnits = 50000
 	}
 	parsed, err := attachment.ParseTXT(ctx, in.Raw, attachment.Budget{MaxBytes: len(in.Raw), MaxUnits: maxUnits})
 	if err != nil {

@@ -1,0 +1,15 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.embedding.gateway",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/embedding-gateway",
+  "license": "Apache-2.0",
+  "domains": [
+    {
+      "id": "knowledge.embedding",
+      "label": "Model-Backed Knowledge Embedding Gateway",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

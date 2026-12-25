@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -103,5 +104,25 @@ func TestParseSRTChecksBudgetAndCancellation(t *testing.T) {
 	doc, err := ParseSRT(ctx, raw, Budget{MaxBytes: len(raw), MaxCues: 2})
 	if !errors.Is(err, context.Canceled) || !reflect.DeepEqual(doc, Document{}) {
 		t.Fatalf("expected cancellation and no result, got %v", err)
+	}
+}
+
+func TestParseSRTCalibratedCueCeilingAndFailClosed(t *testing.T) {
+	buildCues := func(n int) []byte {
+		var b strings.Builder
+		b.Grow(n * 40)
+		for i := 1; i <= n; i++ {
+			fmt.Fprintf(&b, "%d\n00:00:00,000 --> 00:00:01,000\nc\n\n", i)
+		}
+		return []byte(b.String())
+	}
+	raw25k := buildCues(25000)
+	doc25k, err := ParseSRT(context.Background(), raw25k, Budget{MaxBytes: len(raw25k), MaxCues: maxCues})
+	if err != nil || len(doc25k.Units) != 25000 {
+		t.Fatalf("expected 25000 SRT cues, got len=%d err=%v", len(doc25k.Units), err)
+	}
+	raw50001 := buildCues(maxCues + 1)
+	if _, err := ParseSRT(context.Background(), raw50001, Budget{MaxBytes: len(raw50001), MaxCues: maxCues + 10}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("expected ErrBudgetExceeded for >50000 SRT cues, got %v", err)
 	}
 }

@@ -75,3 +75,30 @@ func TestParseTXTSplitsLargeParagraphAndHonorsCancellation(t *testing.T) {
 		t.Fatalf("expected context.Canceled, got %v", err)
 	}
 }
+
+func TestParseTXTMultiMBHighUnitsAndOversizeFailClosed(t *testing.T) {
+	// 1. 10 MiB plain-text manual parses cleanly within 16 MiB ceiling.
+	para := strings.Repeat("Manual paragraph content for knowledge parsing verification. ", 40) + "\n\n"
+	repeats := (10 << 20) / len(para)
+	raw10MB := []byte(strings.Repeat(para, repeats))
+	doc10MB, err := ParseTXT(context.Background(), raw10MB, Budget{MaxBytes: maxInputBytes, MaxUnits: maxUnits})
+	if err != nil || len(doc10MB.Units) != repeats {
+		t.Fatalf("expected 10 MiB TXT parse (%d units), got len=%d err=%v", repeats, len(doc10MB.Units), err)
+	}
+
+	// 2. 25,000 units (> old 20,000 ceiling, <= 50,000) parses cleanly.
+	raw25k := []byte(strings.Repeat("x\n\n", 25000))
+	doc25k, err := ParseTXT(context.Background(), raw25k, Budget{MaxBytes: maxInputBytes, MaxUnits: maxUnits})
+	if err != nil || len(doc25k.Units) != 25000 {
+		t.Fatalf("expected 25000 units, got len=%d err=%v", len(doc25k.Units), err)
+	}
+
+	// 3. Oversize > 16 MiB fails closed even if caller passes a larger budget.
+	oversize := make([]byte, maxInputBytes+1)
+	for i := range oversize {
+		oversize[i] = 'a'
+	}
+	if _, err := ParseTXT(context.Background(), oversize, Budget{MaxBytes: maxInputBytes * 2, MaxUnits: maxUnits}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("expected ErrBudgetExceeded for >16 MiB TXT, got %v", err)
+	}
+}

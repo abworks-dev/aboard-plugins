@@ -18,15 +18,15 @@ import (
 )
 
 const (
-	maxInputBytes    = 8 << 20
+	maxInputBytes    = 16 << 20
 	maxZipTotalBytes = 256 << 20
 	maxZipEntryBytes = 64 << 20
 	maxZipEntries    = 20000
-	maxSheets        = 32
-	maxRows          = 10000
-	maxCols          = 128
+	maxSheets        = 64
+	maxRows          = 50000
+	maxCols          = 256
 	maxCells         = 1000000
-	maxUnits         = 20000
+	maxUnits         = 50000
 	maxTextBytes     = 32 << 20
 	maxXMLDepth      = 128
 )

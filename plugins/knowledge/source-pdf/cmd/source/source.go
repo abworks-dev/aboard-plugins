@@ -37,7 +37,7 @@ func handle(ctx context.Context, frame knowledge.PluginRequest) (knowledge.Plugi
 		return result, nil
 	}
 	result.Source = &source
-	if _, err := knowledge.EncodePluginFrame(result); err != nil {
+	if _, err := encodePluginFrame(result); err != nil {
 		result.Source = nil
 		result.Status = "error"
 		result.Error = "PDF source result exceeds the Knowledge frame budget"
@@ -76,7 +76,7 @@ func parseSource(ctx context.Context, frame knowledge.PluginRequest) (knowledge.
 
 	maxPages := in.Budget.MaxResults
 	if maxPages == 0 {
-		maxPages = 100
+		maxPages = 1000
 	}
 	parsed, err := attachment.ParsePDF(ctx, in.Raw, attachment.Budget{MaxBytes: len(in.Raw), MaxPages: maxPages})
 	if err != nil {

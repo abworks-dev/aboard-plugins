@@ -37,7 +37,7 @@ func handle(ctx context.Context, frame knowledge.PluginRequest) (knowledge.Plugi
 		return result, nil
 	}
 	result.Source = &source
-	if _, err := knowledge.EncodePluginFrame(result); err != nil {
+	if _, err := encodePluginFrame(result); err != nil {
 		result.Source = nil
 		result.Status = "error"
 		result.Error = "SRT source result exceeds the Knowledge frame budget"

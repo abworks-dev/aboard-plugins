@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -97,5 +98,60 @@ func TestParseXLSXRejectsDataInNonAnchorMergedCell(t *testing.T) {
 	badMerge["xl/worksheets/sheet1.xml"] = `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>ok</t></is></c><c r="B1" t="inlineStr"><is><t>hidden</t></is></c></row></sheetData><mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells></worksheet>`
 	if _, err := ParseXLSX(context.Background(), buildTestXLSX(t, badMerge), Budget{MaxBytes: 1 << 20, MaxUnits: 10}); !errors.Is(err, ErrInvalidXLSX) {
 		t.Fatalf("expected ErrInvalidXLSX for non-anchor merge data, got %v", err)
+	}
+}
+
+func TestParseXLSXCalibrated16MiBAndWideRowsAndOversizeFailClosed(t *testing.T) {
+	// 1. Multi-MB (~9.5 MiB > old 8 MiB ceiling, <= 16 MiB) valid XLSX parses cleanly.
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, body := range sampleEntries() {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	padHdr := &zip.FileHeader{Name: "docProps/padding.bin", Method: zip.Store}
+	pw, err := zw.CreateHeader(padHdr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pw.Write(bytes.Repeat([]byte{'A'}, 9<<20+512<<10)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	raw9MB := buf.Bytes()
+	if len(raw9MB) <= 8<<20 || len(raw9MB) > maxInputBytes {
+		t.Fatalf("expected synthetic XLSX in (8 MiB, 16 MiB], got %d bytes", len(raw9MB))
+	}
+	doc9MB, err := ParseXLSX(context.Background(), raw9MB, Budget{MaxBytes: maxInputBytes, MaxUnits: maxUnits})
+	if err != nil || len(doc9MB.Units) != 2 {
+		t.Fatalf("expected 9.5 MiB XLSX parse to succeed, got len=%d err=%v", len(doc9MB.Units), err)
+	}
+
+	// 2. 12,000 rows (> old 10,000 maxRows ceiling, <= 50,000) parses cleanly.
+	entries12k := sampleEntries()
+	var sheet strings.Builder
+	sheet.WriteString(`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`)
+	for r := 1; r <= 12000; r++ {
+		fmt.Fprintf(&sheet, `<row r="%d"><c r="A%d" t="s"><v>0</v></c><c r="B%d"><v>%d</v></c></row>`, r, r, r, r)
+	}
+	sheet.WriteString(`</sheetData></worksheet>`)
+	entries12k["xl/worksheets/sheet1.xml"] = sheet.String()
+	raw12k := buildTestXLSX(t, entries12k)
+	doc12k, err := ParseXLSX(context.Background(), raw12k, Budget{MaxBytes: maxInputBytes, MaxUnits: maxUnits})
+	if err != nil || len(doc12k.Units) != 12000 {
+		t.Fatalf("expected 12000 parsed XLSX rows, got len=%d err=%v", len(doc12k.Units), err)
+	}
+
+	// 3. Oversize > 16 MiB fails closed even if caller passes a larger budget.
+	oversize := make([]byte, maxInputBytes+1)
+	if _, err := ParseXLSX(context.Background(), oversize, Budget{MaxBytes: maxInputBytes * 2, MaxUnits: maxUnits}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("expected ErrBudgetExceeded for >16 MiB XLSX, got %v", err)
 	}
 }

@@ -162,6 +162,7 @@ func TestSemanticRetrievalRevocationAndSecurityNegatives(t *testing.T) {
 		}, errRetrievalBinding},
 		{"empty-outer-generation", func(f *knowledge.PluginRequest) { f.Generation = "" }, errRetrievalBinding},
 		{"byte-budget-exceeded", func(f *knowledge.PluginRequest) { f.Retrieval.Budget.MaxBytes = 4 }, errRetrievalBudget},
+		{"query-over-8kib-rejected", func(f *knowledge.PluginRequest) { f.Retrieval.Query = strings.Repeat("a", maxQueryBytes+1) }, errRetrievalRequest},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -175,5 +176,16 @@ func TestSemanticRetrievalRevocationAndSecurityNegatives(t *testing.T) {
 				t.Fatalf("handle did not fail closed: res=%+v err=%v", res, err)
 			}
 		})
+	}
+
+	// Verify 6 KiB query (> old 4096 cap, <= 8192) succeeds cleanly.
+	longQuery := "billing invoice " + strings.Repeat("note ", 1200)
+	if len(longQuery) <= 4096 || len(longQuery) > maxQueryBytes {
+		t.Fatalf("expected longQuery in (4096, 8192], got %d", len(longQuery))
+	}
+	fLong := baseSemanticFrame(t, formatSemanticVecV1, longQuery)
+	outLong, err := retrieve(context.Background(), fLong)
+	if err != nil || len(outLong.Candidates) == 0 {
+		t.Fatalf("expected 6 KiB query to succeed, got out=%+v err=%v", outLong, err)
 	}
 }

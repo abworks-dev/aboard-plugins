@@ -16,7 +16,7 @@ import (
 const (
 	maxInputBytes  = 64 << 20
 	maxTextBytes   = 32 << 20
-	maxCues        = 20000
+	maxCues        = 50000
 	maxCueIDLength = 256
 	maxTimestampMS = 1<<53 - 1
 	hourMS         = 3600000
