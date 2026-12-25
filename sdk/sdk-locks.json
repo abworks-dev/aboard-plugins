@@ -5,15 +5,8 @@
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/v2",
       "version": "v2.4.0",
       "archive": "sdk/pluginsdk-v2.4.0.zip",
-      "sha256": "4708ced160b154b428a6646d37a51f8cd26623d800711eb84844fb8ef73dff57",
-      "size": 55424
-    },
-    "workflow": {
-      "module": "github.com/abworks-dev/aboard-host/pluginsdk/workflow",
-      "version": "v1.0.0",
-      "archive": "sdk/pluginsdk-workflow-v1.0.0.zip",
-      "sha256": "fe2a67d189e73324c0007df0e1724a5216768cb73fde5326a07e9ded2cccfd27",
-      "size": 102027
+      "sha256": "7cb7bda0fde866f3ffbf72355bcc614a26bb401e60af6483be021831045101f0",
+      "size": 58575
     },
     "agent": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/agent",
@@ -29,12 +22,12 @@
       "sha256": "b0fa38cae236efc9d68c21f957e2b6057d670ad0ca0393e6e680bca4914fd183",
       "size": 12342
     },
-    "studio": {
-      "module": "github.com/abworks-dev/aboard-host/pluginsdk/studio",
+    "notification": {
+      "module": "github.com/abworks-dev/aboard-host/pluginsdk/notification",
       "version": "v1.0.0",
-      "archive": "sdk/pluginsdk-studio-v1.0.0.zip",
-      "sha256": "9cbf5451619a4cb0dc23c40bef82fd7cecf21c4f8d3ed8cc2c41d79f0411816b",
-      "size": 9714
+      "archive": "sdk/pluginsdk-notification-v1.0.0.zip",
+      "sha256": "1f475743e1eb76578d1d037c650393b63b6c1a55700c6763815186e448498daf",
+      "size": 99206
     }
   }
 }

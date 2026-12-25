@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.probes import knowledge_matrix, workflow_runtime  # noqa: E402
+from tools.probes import knowledge_matrix  # noqa: E402
 
 OFFICIAL_SOURCE_PREFIX = "github.com/abworks-dev/aboard-plugins/"
 PLATFORMS = ("windows-amd64", "linux-amd64")
@@ -31,8 +31,11 @@ ALLOWED_CATEGORIES = {
     "workflow-engine": {"aboard.workflow-runtime/1", "aboard.workflow-studio/1"},
     "knowledge-capability": {"aboard.knowledge-runtime/1"},
     "agent-runtime": {"aboard.agent-runtime/1"},
+    "notification-channel": {"aboard.notification-channel/1"},
     "business": {"aboard.tool/2"},
 }
+NOTIFICATION_CHANNEL_CONTRACT = "aboard.notification-channel/1"
+ALLOWED_DOMAIN_SCOPES = {"console", "workspace", "both"}
 ALL_ALLOWED_CONTRACTS = frozenset().union(*ALLOWED_CATEGORIES.values())
 ALLOWED_PACK_ROLES = {"recommended", "optional"}
 MAX_PACKS = 16
@@ -259,7 +262,19 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
         contracts: list[str] = []
         domain_ids: list[str] = []
         for dom in domains:
-            require(isinstance(dom, dict) and set(dom.keys()) == {"id", "label", "contract"}, f"{rel}: invalid domain entry")
+            require(isinstance(dom, dict), f"{rel}: invalid domain entry")
+            dom_contract = dom.get("contract")
+            if dom_contract == NOTIFICATION_CHANNEL_CONTRACT:
+                require(
+                    set(dom.keys()) == {"id", "label", "contract", "scope"},
+                    f"{rel}: notification channel domain entry must declare exactly id, label, contract, and scope",
+                )
+                require(
+                    dom.get("scope") in ALLOWED_DOMAIN_SCOPES,
+                    f"{rel}: invalid notification channel domain scope {dom.get('scope')!r}",
+                )
+            else:
+                require(set(dom.keys()) == {"id", "label", "contract"}, f"{rel}: invalid domain entry")
             require(ID_PATTERN.fullmatch(dom["id"]), f"{rel}: invalid domain id {dom['id']!r}")
             require(dom["contract"] in ALLOWED_CATEGORIES[category], f"{rel}: domain contract {dom['contract']!r} incompatible with category {category!r}")
             domain_ids.append(dom["id"])
@@ -1197,9 +1212,11 @@ def probe_native_worker(
     clean_home.mkdir()
 
     slug = record["slug"]
-    if slug == "workflow/eino-engine":
-        workflow_runtime.check(isolated_worker, archive_sha)
-    elif slug == "workflow/studio":
+    if slug == "agent/eino-adk":
+        test_env = dict(offline_env, ABOARD_EINO_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
+        run_cmd([go_bin, "test", "-mod=readonly", "-count=1", "./..."], src_dir, test_env)
+        require(list(clean_home.iterdir()) == [], "agent/eino-adk worker wrote unexpected files to HOME")
+    elif slug.startswith("notification/"):
         minimal_env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
         minimal_env.update({"HOME": str(clean_home), "USERPROFILE": str(clean_home), "TEMP": str(clean_home), "TMP": str(clean_home)})
         bad_arg = subprocess.run(
@@ -1210,14 +1227,10 @@ def probe_native_worker(
             capture_output=True,
             timeout=30,
         )
-        require(bad_arg.returncode != 0, "Studio worker must fail closed on unexpected CLI arguments")
-        test_env = dict(offline_env, ABOARD_STUDIO_TEST_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
+        require(bad_arg.returncode != 0, f"{slug} worker must fail closed on unexpected CLI arguments")
+        test_env = dict(offline_env, ABOARD_NOTIFICATION_TEST_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
         run_cmd([go_bin, "test", "-mod=readonly", "-count=1", f"-ldflags={ldflags}", "./..."], src_dir, test_env)
-        require(list(clean_home.iterdir()) == [], "workflow/studio worker wrote unexpected files to HOME")
-    elif slug == "agent/eino-adk":
-        test_env = dict(offline_env, ABOARD_EINO_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
-        run_cmd([go_bin, "test", "-mod=readonly", "-count=1", "./..."], src_dir, test_env)
-        require(list(clean_home.iterdir()) == [], "agent/eino-adk worker wrote unexpected files to HOME")
+        require(list(clean_home.iterdir()) == [], f"{slug} worker wrote unexpected files to HOME")
 
 
 def _strip_markdown_code(text: str) -> str:
@@ -2223,7 +2236,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_build = sub.add_parser("build", help="Dual-cache offline reproducible build and live worker probes")
     target = p_build.add_mutually_exclusive_group(required=True)
     target.add_argument("--all", action="store_true", help="Build all official plugins")
-    target.add_argument("--plugin", action="append", help="Plugin slug (e.g. workflow/eino-engine) or ID")
+    target.add_argument("--plugin", action="append", help="Plugin slug (e.g. agent/eino-adk) or ID")
     target.add_argument("--plugins-json", help="JSON array of plugin slugs/IDs (for CI incremental matrix)")
     p_build.add_argument("--platform", choices=("all", *PLATFORMS), default="all")
     p_build.add_argument("--go", default="go", help="Go 1.27.x executable")

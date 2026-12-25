@@ -307,8 +307,6 @@ func toolArgumentSchema(name protocol.AgentToolName) string {
 		return "AgentReadResourceArguments"
 	case protocol.AgentToolNameQueryBusinessState:
 		return "AgentQueryStateArguments"
-	case protocol.AgentToolNameCalculate:
-		return "AgentCalculateArguments"
 	case protocol.AgentToolNameSearchKnowledge:
 		return "AgentSearchArguments"
 	case protocol.AgentToolNameProposeResourceChange:
@@ -331,10 +329,6 @@ func toolParameters(name protocol.AgentToolName) (any, error) {
 	case protocol.AgentToolNameSearchKnowledge:
 		props["query"] = map[string]any{"type": "string", "minLength": 1, "maxLength": 160}
 		required = []string{"query"}
-	case protocol.AgentToolNameCalculate:
-		props["expression"] = map[string]any{"type": "string", "minLength": 1, "maxLength": 512}
-		props["places"] = map[string]any{"type": "integer", "minimum": 0, "maximum": 40}
-		required = []string{"expression", "places"}
 	case protocol.AgentToolNameQueryBusinessState:
 		props["target"] = map[string]any{"type": "string", "enum": []string{"agent", "session", "run"}}
 		props["targetId"], props["version"] = uuid, revision
@@ -364,10 +358,6 @@ func toolCallArguments(call protocol.AgentToolCall) ([]byte, error) {
 	case protocol.AgentToolNameSearchKnowledge:
 		if call.Search != nil {
 			return call.Search.MarshalJSON()
-		}
-	case protocol.AgentToolNameCalculate:
-		if call.Calculate != nil {
-			return call.Calculate.MarshalJSON()
 		}
 	case protocol.AgentToolNameQueryBusinessState:
 		if call.QueryState != nil {

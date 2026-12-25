@@ -401,14 +401,13 @@ func TestProcessTwoTurnsAndHistory(t *testing.T) {
 	f.p.finish(0)
 }
 
-func TestToolCallHappyPathAllFiveToolsAndMultiStep(t *testing.T) {
+func TestToolCallHappyPathAllFourToolsAndMultiStep(t *testing.T) {
 	f := newHost(t).published()
 
-	// Turn 1: calculate + search_knowledge in one sequential tool batch -> final answer.
+	// Turn 1: two search_knowledge calls in one sequential tool batch -> final answer.
 	run1 := f.p.id()
-	user1 := userMessage(f.p.id(), run1, "1", "compute 19.5*2 and search refund")
+	user1 := userMessage(f.p.id(), run1, "1", "search warranty and refund policy")
 	tools1 := []protocol.AgentToolPermission{
-		{Name: protocol.AgentToolNameCalculate},
 		{Name: protocol.AgentToolNameSearchKnowledge},
 	}
 	f.p.sendRun(f.startWithTools(run1, "1", []protocol.AgentMessage{user1}, tools1, 5000))
@@ -417,27 +416,27 @@ func TestToolCallHappyPathAllFiveToolsAndMultiStep(t *testing.T) {
 	if mReq1.Sequence != "1" || mReq1.ModelRequest.StepIndex != 1 || mReq1.ModelRequest.ExpectedMessageCursor != "1" {
 		t.Fatalf("unexpected model step 1: %+v", mReq1.ModelRequest)
 	}
-	calcCall := protocol.AgentToolCall{
-		ToolCallId: f.p.id(), ProviderCallId: "prov-calc-1", Name: protocol.AgentToolNameCalculate,
-		Calculate: &protocol.AgentCalculateArguments{Expression: "19.5*2", Places: 2},
+	warrantyCall := protocol.AgentToolCall{
+		ToolCallId: f.p.id(), ProviderCallId: "prov-search-1", Name: protocol.AgentToolNameSearchKnowledge,
+		Search: &protocol.AgentSearchArguments{Query: "warranty"},
 	}
 	searchCall := protocol.AgentToolCall{
-		ToolCallId: f.p.id(), ProviderCallId: "prov-search-1", Name: protocol.AgentToolNameSearchKnowledge,
+		ToolCallId: f.p.id(), ProviderCallId: "prov-search-2", Name: protocol.AgentToolNameSearchKnowledge,
 		Search: &protocol.AgentSearchArguments{Query: "refund"},
 	}
 	mRes1 := confirmedWithParts(mReq1.ModelRequest.StepId, run1, f.p.id(), "2",
-		protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &calcCall},
+		protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &warrantyCall},
 		protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &searchCall},
 	)
 	f.modelResult(mReq1.Scope, 2, mRes1)
 
 	tReq1 := f.p.next("runtimeToolRequest").run
-	if tReq1.Sequence != "2" || tReq1.ToolRequest.StepId != mReq1.ModelRequest.StepId || !reflect.DeepEqual(tReq1.ToolRequest.Call, calcCall) {
+	if tReq1.Sequence != "2" || tReq1.ToolRequest.StepId != mReq1.ModelRequest.StepId || !reflect.DeepEqual(tReq1.ToolRequest.Call, warrantyCall) {
 		t.Fatalf("unexpected tool request 1: %+v", tReq1.ToolRequest)
 	}
 	tRes1 := protocol.AgentToolResult{
-		ToolCallId: calcCall.ToolCallId, Name: calcCall.Name,
-		Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("39.00"),
+		ToolCallId: warrantyCall.ToolCallId, Name: warrantyCall.Name,
+		Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("Warranty: 12 months"),
 	}
 	f.toolResult(mReq1.Scope, 3, tRes1)
 
@@ -561,7 +560,7 @@ func TestToolCallUnauthorizedRejectedWithoutDispatch(t *testing.T) {
 		tools []protocol.AgentToolPermission
 	}{
 		{"no-tools-authorized", []protocol.AgentToolPermission{}},
-		{"different-tool-authorized", []protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}},
+		{"different-tool-authorized", []protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newHost(t).published()
@@ -599,12 +598,12 @@ func TestToolResultOutcomesAndMismatches(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newHost(t).published()
 			run := f.p.id()
-			f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "calc")},
-				[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 5000))
+			f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "search")},
+				[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 5000))
 			mReq := f.p.next("runtimeModelRequest").run
 			call := protocol.AgentToolCall{
-				ToolCallId: f.p.id(), ProviderCallId: "prov-1", Name: protocol.AgentToolNameCalculate,
-				Calculate: &protocol.AgentCalculateArguments{Expression: "1+1", Places: 0},
+				ToolCallId: f.p.id(), ProviderCallId: "prov-1", Name: protocol.AgentToolNameSearchKnowledge,
+				Search: &protocol.AgentSearchArguments{Query: "policy"},
 			}
 			f.modelResult(mReq.Scope, 2, confirmedWithParts(mReq.ModelRequest.StepId, run, f.p.id(), "2",
 				protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &call}))
@@ -625,18 +624,18 @@ func TestToolResultOutcomesAndMismatches(t *testing.T) {
 	t.Run("mismatched-tool-call-id-fails-wire", func(t *testing.T) {
 		f := newHost(t).published()
 		run := f.p.id()
-		f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "calc")},
-			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 5000))
+		f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "search")},
+			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 5000))
 		mReq := f.p.next("runtimeModelRequest").run
 		call := protocol.AgentToolCall{
-			ToolCallId: f.p.id(), ProviderCallId: "prov-mismatch", Name: protocol.AgentToolNameCalculate,
-			Calculate: &protocol.AgentCalculateArguments{Expression: "1+1", Places: 0},
+			ToolCallId: f.p.id(), ProviderCallId: "prov-mismatch", Name: protocol.AgentToolNameSearchKnowledge,
+			Search: &protocol.AgentSearchArguments{Query: "policy"},
 		}
 		f.modelResult(mReq.Scope, 2, confirmedWithParts(mReq.ModelRequest.StepId, run, f.p.id(), "2",
 			protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &call}))
 		_ = f.p.next("runtimeToolRequest").run
 		f.toolResult(mReq.Scope, 3, protocol.AgentToolResult{
-			ToolCallId: f.p.id(), Name: call.Name, Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("2"),
+			ToolCallId: f.p.id(), Name: call.Name, Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("ok"),
 		})
 		f.p.finish(1)
 	})
@@ -644,11 +643,11 @@ func TestToolResultOutcomesAndMismatches(t *testing.T) {
 	t.Run("unexpected-tool-result-without-pending-request", func(t *testing.T) {
 		f := newHost(t).published()
 		run := f.p.id()
-		f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "calc")},
-			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 5000))
+		f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "search")},
+			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 5000))
 		mReq := f.p.next("runtimeModelRequest").run
 		f.toolResult(mReq.Scope, 2, protocol.AgentToolResult{
-			ToolCallId: f.p.id(), Name: protocol.AgentToolNameCalculate, Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("2"),
+			ToolCallId: f.p.id(), Name: protocol.AgentToolNameSearchKnowledge, Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("ok"),
 		})
 		f.p.finish(1)
 	})
@@ -667,12 +666,12 @@ func TestCancelDuringToolWaitAndLateToolResult(t *testing.T) {
 		t.Run(string(tc.reason), func(t *testing.T) {
 			f := newHost(t).published()
 			run := f.p.id()
-			f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "calc")},
-				[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 5000))
+			f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "search")},
+				[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 5000))
 			mReq := f.p.next("runtimeModelRequest").run
 			call := protocol.AgentToolCall{
-				ToolCallId: f.p.id(), ProviderCallId: "prov-cancel", Name: protocol.AgentToolNameCalculate,
-				Calculate: &protocol.AgentCalculateArguments{Expression: "2+2", Places: 0},
+				ToolCallId: f.p.id(), ProviderCallId: "prov-cancel", Name: protocol.AgentToolNameSearchKnowledge,
+				Search: &protocol.AgentSearchArguments{Query: "policy"},
 			}
 			f.modelResult(mReq.Scope, 2, confirmedWithParts(mReq.ModelRequest.StepId, run, f.p.id(), "2",
 				protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &call}))
@@ -700,7 +699,7 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 		f := newHost(t).published()
 		run := f.p.id()
 		f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "loop")},
-			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 10000))
+			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 10000))
 		hostSeq := 2
 		cursor := 1
 		var scope protocol.AgentRuntimeScope
@@ -712,8 +711,8 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 			}
 			cursor++
 			call := protocol.AgentToolCall{
-				ToolCallId: f.p.id(), ProviderCallId: fmt.Sprintf("prov-step-%d", step), Name: protocol.AgentToolNameCalculate,
-				Calculate: &protocol.AgentCalculateArguments{Expression: fmt.Sprintf("%d+1", step), Places: 0},
+				ToolCallId: f.p.id(), ProviderCallId: fmt.Sprintf("prov-step-%d", step), Name: protocol.AgentToolNameSearchKnowledge,
+				Search: &protocol.AgentSearchArguments{Query: fmt.Sprintf("q-%d", step)},
 			}
 			f.modelResult(scope, hostSeq, confirmedWithParts(mReq.ModelRequest.StepId, run, f.p.id(), strconv.Itoa(cursor),
 				protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &call}))
@@ -738,7 +737,7 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 		f := newHost(t).published()
 		run := f.p.id()
 		f.p.sendRun(f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "many tools")},
-			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 15000))
+			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 15000))
 		hostSeq := 2
 		runtimeSeq := 0
 		cursor := 1
@@ -753,8 +752,8 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 			var parts []protocol.AgentMessagePart
 			for j := 0; j < 4; j++ {
 				call := protocol.AgentToolCall{
-					ToolCallId: f.p.id(), ProviderCallId: fmt.Sprintf("prov-bulk-%d-%d", step, j), Name: protocol.AgentToolNameCalculate,
-					Calculate: &protocol.AgentCalculateArguments{Expression: "1+1", Places: 0},
+					ToolCallId: f.p.id(), ProviderCallId: fmt.Sprintf("prov-bulk-%d-%d", step, j), Name: protocol.AgentToolNameSearchKnowledge,
+					Search: &protocol.AgentSearchArguments{Query: fmt.Sprintf("bulk-%d-%d", step, j)},
 				}
 				calls = append(calls, call)
 				parts = append(parts, protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &call})
@@ -766,7 +765,7 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 				runtimeSeq++
 				cursor++
 				f.toolResult(scope, hostSeq, protocol.AgentToolResult{
-					ToolCallId: call.ToolCallId, Name: call.Name, Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("2"),
+					ToolCallId: call.ToolCallId, Name: call.Name, Outcome: protocol.AgentToolResultOutcomeKnown, Text: ptr("ok"),
 				})
 				hostSeq++
 			}
@@ -776,8 +775,8 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 		runtimeSeq++
 		cursor++
 		extraCall := protocol.AgentToolCall{
-			ToolCallId: f.p.id(), ProviderCallId: "prov-bulk-65", Name: protocol.AgentToolNameCalculate,
-			Calculate: &protocol.AgentCalculateArguments{Expression: "1+1", Places: 0},
+			ToolCallId: f.p.id(), ProviderCallId: "prov-bulk-65", Name: protocol.AgentToolNameSearchKnowledge,
+			Search: &protocol.AgentSearchArguments{Query: "bulk-65"},
 		}
 		f.modelResult(scope, hostSeq, confirmedWithParts(mReq17.ModelRequest.StepId, run, f.p.id(), strconv.Itoa(cursor),
 			protocol.AgentMessagePart{Kind: protocol.AgentMessagePartKindToolCall, ToolCall: &extraCall}))
@@ -795,13 +794,13 @@ func TestStepAndToolBudgetsEnforced(t *testing.T) {
 		f := newHost(t).published()
 		run := f.p.id()
 		frame := f.startWithTools(run, "1", []protocol.AgentMessage{userMessage(f.p.id(), run, "1", "dup perms")},
-			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameCalculate}}, 5000)
+			[]protocol.AgentToolPermission{{Name: protocol.AgentToolNameSearchKnowledge}}, 5000)
 		raw, err := json.Marshal(frame)
 		if err != nil {
 			t.Fatal(err)
 		}
 		// Inject duplicate tool permission directly on the wire to verify worker strict decoding.
-		tampered := bytes.Replace(raw, []byte(`[{"name":"calculate"}]`), []byte(`[{"name":"calculate"},{"name":"calculate"}]`), 1)
+		tampered := bytes.Replace(raw, []byte(`[{"name":"search_knowledge"}]`), []byte(`[{"name":"search_knowledge"},{"name":"search_knowledge"}]`), 1)
 		if bytes.Equal(tampered, raw) {
 			t.Fatal("failed to construct tampered duplicate-tool frame")
 		}
