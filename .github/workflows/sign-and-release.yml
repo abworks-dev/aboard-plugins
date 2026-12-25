@@ -174,8 +174,10 @@ jobs:
           sys.path.insert(0, ".")
           from tools import plugin_ctl
           manifest = json.loads(Path("delivery/release/build-manifest.json").read_text(encoding="utf-8"))
-          plugin_ctl.verify_built_against_ledger(manifest["packages"], os.environ["RELEASE_TAG"])
-          print(f"Verified all {len(manifest[\"packages\"])} built archives match signed release/plugins.json for {os.environ[\"RELEASE_TAG\"]}.")
+          pkgs = manifest["packages"]
+          tag = os.environ["RELEASE_TAG"]
+          plugin_ctl.verify_built_against_ledger(pkgs, tag)
+          print(f"Verified all {len(pkgs)} built archives match signed release/plugins.json for {tag}.")
           '
           cp delivery/sbom.spdx.json delivery/release/sbom.spdx.json
           cp release/plugins.json delivery/release/plugins.json
