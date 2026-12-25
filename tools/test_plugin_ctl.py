@@ -335,35 +335,116 @@ class PluginCtlGuardTests(unittest.TestCase):
         self.assertEqual(eino_scope["plugins"], ["agent/eino-adk"])
         self.assertEqual(eino_scope["buildPlugins"], ["agent/eino-adk"])
 
-        # Single Knowledge plugin PR expands to all 7 Knowledge plugins so the cross-plugin matrix probe runs,
-        # while still skipping the 3 heavy Eino plugins.
+        # Single Knowledge plugin PR expands to all Knowledge plugins so the cross-plugin matrix probe runs,
+        # while still skipping the heavy Eino and Notification plugins.
         kn_scope = plugin_ctl.classify_changed_paths(["plugins/knowledge/source-pdf/main.go"], records)
         self.assertEqual(kn_scope["mode"], "subset")
         self.assertEqual(kn_scope["plugins"], ["knowledge/source-pdf"])
-        self.assertEqual(len(kn_scope["buildPlugins"]), 7)
+        expected_kn = sorted(r["slug"] for r in records if r["slug"].startswith("knowledge/"))
+        self.assertEqual(kn_scope["buildPlugins"], expected_kn)
         self.assertNotIn("agent/eino-adk", kn_scope["buildPlugins"])
+
+        # Single Notification plugin PR only rebuilds that plugin.
+        notify_scope = plugin_ctl.classify_changed_paths(["plugins/notification/webhook/main.go"], records)
+        self.assertEqual(notify_scope["mode"], "subset")
+        self.assertEqual(notify_scope["plugins"], ["notification/webhook"])
+        self.assertEqual(notify_scope["buildPlugins"], ["notification/webhook"])
 
         # Shared SDK/tools/workflow change forces full rebuild.
         sdk_scope = plugin_ctl.classify_changed_paths(["sdk/sdk-locks.json"], records)
         self.assertEqual(sdk_scope["mode"], "all")
-        self.assertEqual(len(sdk_scope["buildPlugins"]), 10)
+        self.assertEqual(len(sdk_scope["buildPlugins"]), len(records))
 
     def test_resolve_release_tag_scope(self):
         records = plugin_ctl.load_and_validate_plugins(REPO_ROOT)
 
         bundle = plugin_ctl.resolve_release_tag_scope("v2.0.0", records)
         self.assertEqual(bundle["mode"], "all")
-        self.assertEqual(len(bundle["buildPlugins"]), 10)
+        self.assertEqual(len(bundle["buildPlugins"]), len(records))
 
         single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.0", records)
         self.assertEqual(single["mode"], "subset")
         self.assertEqual(single["buildPlugins"], ["knowledge/source-pdf"])
+
+        single_notify = plugin_ctl.resolve_release_tag_scope("aboard.notify.webhook-v1.0.0", records)
+        self.assertEqual(single_notify["mode"], "subset")
+        self.assertEqual(single_notify["buildPlugins"], ["notification/webhook"])
 
         with self.assertRaisesRegex(plugin_ctl.GuardError, "does not match"):
             plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v9.9.9", records)
 
         with self.assertRaisesRegex(plugin_ctl.GuardError, "unsupported release tag"):
             plugin_ctl.resolve_release_tag_scope("bad-tag", records)
+
+    def test_notification_channel_domain_scope_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            pdir = root / "plugins/notification/webhook"
+            pdir.mkdir(parents=True)
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/notification/webhook\n\ngo 1.27.2\n",
+                encoding="utf-8",
+            )
+            (pdir / "README.md").write_text("# Webhook\n", encoding="utf-8")
+            (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-25\n\n- 首发。\n", encoding="utf-8")
+            (pdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "Webhook 通知渠道",
+                        "summary": "通用 Webhook 通知渠道。",
+                        "category": "notification-channel",
+                        "tags": ["notification", "webhook"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["notification"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.4.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            manifest_path = pdir / "manifest.json"
+            base_manifest = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.notify.webhook",
+                "version": "1.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/notification/webhook",
+                "license": "Apache-2.0",
+                "domains": [
+                    {
+                        "id": "notification.channel",
+                        "label": "Webhook",
+                        "contract": "aboard.notification-channel/1",
+                        "scope": "both",
+                    }
+                ],
+            }
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            records = plugin_ctl.load_and_validate_plugins(root)
+            self.assertIn("aboard.notify.webhook", {r["id"] for r in records})
+
+            # Missing scope on notification-channel domain must fail.
+            missing_scope = json.loads(json.dumps(base_manifest))
+            missing_scope["domains"][0].pop("scope")
+            manifest_path.write_text(plugin_ctl.format_json(missing_scope), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must declare exactly id, label, contract, and scope"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Invalid scope value must fail.
+            bad_scope = json.loads(json.dumps(base_manifest))
+            bad_scope["domains"][0]["scope"] = "global"
+            manifest_path.write_text(plugin_ctl.format_json(bad_scope), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid notification channel domain scope"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Extra scope field on workspace-only knowledge domain must remain forbidden.
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            kn_manifest_path = root / "plugins/knowledge/source-txt/manifest.json"
+            kn_doc = json.loads(kn_manifest_path.read_text(encoding="utf-8"))
+            kn_doc["domains"][0]["scope"] = "both"
+            kn_manifest_path.write_text(plugin_ctl.format_json(kn_doc), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid domain entry"):
+                plugin_ctl.load_and_validate_plugins(root)
 
     def _add_synthetic_plugin(
         self,
@@ -531,7 +612,11 @@ class PluginCtlGuardTests(unittest.TestCase):
         packs = plugin_ctl.load_and_validate_packs(records, REPO_ROOT)
         self.assertEqual(
             [p["id"] for p in packs],
-            ["aboard.pack.agent-workflow-suite", "aboard.pack.knowledge-local"],
+            [
+                "aboard.pack.agent-workflow-suite",
+                "aboard.pack.knowledge-local",
+                "aboard.pack.notification-channels",
+            ],
         )
         market = json.loads((REPO_ROOT / "market.json").read_text(encoding="utf-8"))
         self.assertEqual(market["packs"], packs)
@@ -542,7 +627,11 @@ class PluginCtlGuardTests(unittest.TestCase):
         )
         self.assertEqual(
             [s["id"] for s in by_id["aboard.pack.agent-workflow-suite"]["slots"]],
-            ["agent-runtime", "workflow-engine", "workflow-studio"],
+            ["agent-runtime"],
+        )
+        self.assertEqual(
+            [s["id"] for s in by_id["aboard.pack.notification-channels"]["slots"]],
+            ["general-channels", "im-channels"],
         )
 
     def test_pack_validation_rejects_invalid_descriptors(self):

@@ -2,9 +2,9 @@
 
 ## 目录与契约约定
 
-1. **官方插件目录**：统一放置在 `plugins/<domain>/<slug>/`（当前包含 `agent`、`workflow`、`knowledge` 三大能力域共 10 个核心插件）。
+1. **官方插件目录**：统一放置在 `plugins/<domain>/<slug>/`（包含 `agent`、`workflow`、`knowledge` 与 `notification` 四大能力域）。
 2. **双清单分离**：
-   - `manifest.json`：运行态协议声明（`aboard.plugin.v2`），声明 `id`、`version`、`publisher`、`source`、`license` 与 `domains`（四大标准契约：`aboard.workflow-runtime/1`、`aboard.workflow-studio/1`、`aboard.knowledge-runtime/1`、`aboard.agent-runtime/1`）。不手写空 `actions: []`，不硬编码 `platform`。
+   - `manifest.json`：运行态协议声明（`aboard.plugin.v2`），声明 `id`、`version`、`publisher`、`source`、`license` 与 `domains`（标准契约：`aboard.workflow-runtime/1`、`aboard.workflow-studio/1`、`aboard.knowledge-runtime/1`、`aboard.agent-runtime/1`、`aboard.notification-channel/1`，其中通知渠道契约必须声明 `scope: "console" | "workspace" | "both"`）。不手写空 `actions: []`，不硬编码 `platform`。
    - `plugin.meta.json`：市场展示与构建配置（`title`、`summary`、`category`、`tags`、`platforms`、`build`、`compatibility`）。
 3. **市场目录零手写**：根目录 `market.json`（`version: 2`）完全由 `python -B tools/plugin_ctl.py sync-market` 自动汇聚生成。
 

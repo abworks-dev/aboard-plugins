@@ -1,5 +1,22 @@
 # 当前授权记录
 
+## 设备连接中心 Phase 1：桌面控台薄桥接包（`device-connectivity-phase1-20261225`）
+
+- **批准来源**：用户在 2026-12-25 拍板按蓝图全链路实施 Phase 1（手机 PWA 伴侣 + Ulanzi Studio / Elgato Stream Deck / OpenDeck 托管槽位薄桥接）。
+- **实施范围**：
+  1. 在 `bridges/deck-bridge/` 新增零第三方依赖、纯 Apache-2.0 的共享桌面控台薄桥接实现，消费 Host 公开协议 `aboard.deck-bridge/1`（`contracts/device-bridge-v1.json`），支持 `127.0.0.1` 自动发现、显式配对、托管槽位 `SurfaceSlotRender` 高清 SVG 动态键帽渲染、防抖与 `operationId` + `openEpoch` + `slotRevision` 触发上报；
+  2. 提供多目标打包脚本 `pack.mjs`，从同一套共享核心打包生成 `.ulanziPlugin`（Ulanzi Studio）、`.streamDeckPlugin`（Elgato Stream Deck）与 OpenDeck 标准插件包及配套 Property Inspector；
+  3. 配套离线 Node 自动化集成测试，模拟 Ulanzi/Stream Deck 宿主与 Aboard 本地 Bridge 双向交互并验证正向与负例。
+- **边界保持**：不引入 Host 内部源码或私有模块，不改动既有已发布插件与不可变 `release/plugins.json` 账本，不自行提交、推送或发布。
+
+## 统一工作流内核 `workflow/2`（方案 A）与旧工作流引擎插件退役 (`workflow-v2-unification-20261225`)
+
+- **批准来源**：用户在 2026-12-25 拍板采用方案 A（Host 内置跨平台 `workflow/2` 确定性编排内核，能力执行与外部工作流适配器插件化），授权干净清理旧工作流引擎插件。
+- **实施范围**：
+  1. 从活动插件目录移除已退役的 `plugins/workflow/eino-engine`（6 节点 `workflow.engine`）与 `plugins/workflow/studio`（`workflow.studio`），保留外部工作流工具插件 `plugins/workflow/n8n-adapter` 与 `plugins/workflow/dsl-converter` 以及全部 Agent / Knowledge / Business / Notification 能力插件；
+  2. 更新 `packs/agent-workflow-suite.pack.json`（移除已退役槽位并聚焦 `agent.runtime` 与生态能力）、`sdk/sdk-locks.json`（清理退役 SDK 锁）、`tools/plugin_ctl.py` 与测试，重新汇聚 `market.json` 并通过全量 `plugin_ctl.py check`。
+- **边界保持**：绝不改写不可变的历史签名账本 `release/plugins.json` 与 `release/plugins.json.sig`，不自行提交、推送或发布。
+
 ## 仓库架构重构、协议 v2.4.0 升级与 `v2.0.0` 双平台正式发版 (`repo-restructure-and-release-v2-20261225`)
 
 - **批准来源**：用户在 2026-12-25 审阅并批准《Aboard 插件协议与 `aboard-plugins` 仓库架构重构方案》并确认 4 项设计决策：

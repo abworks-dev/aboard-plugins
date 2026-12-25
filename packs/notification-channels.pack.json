@@ -1,0 +1,43 @@
+{
+  "id": "aboard.pack.notification-channels",
+  "title": "官方外发通知渠道套装",
+  "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持控制台与各工作区双作用域独立绑定。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "pack",
+    "webhook",
+    "email",
+    "im"
+  ],
+  "slots": [
+    {
+      "id": "general-channels",
+      "label": "通用通知渠道",
+      "domain": "notification.channel",
+      "contract": "aboard.notification-channel/1",
+      "role": "recommended",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.notify.webhook",
+        "aboard.notify.email"
+      ]
+    },
+    {
+      "id": "im-channels",
+      "label": "即时通讯机器人渠道",
+      "domain": "notification.channel",
+      "contract": "aboard.notification-channel/1",
+      "role": "optional",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.notify.feishu"
+      ],
+      "optionalPlugins": [
+        "aboard.notify.wechat-clawbot",
+        "aboard.notify.qqbot"
+      ]
+    }
+  ]
+}

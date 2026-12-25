@@ -17,8 +17,6 @@ Required Upstream Apache-2.0 NOTICE Attributions
 1. gopkg.in/yaml.v3 (v3.0.1) — Upstream NOTICE
    Used transitively by:
    - plugins/agent/eino-adk (aboard.agent.runtime.eino-adk)
-   - plugins/workflow/eino-engine (aboard.engine.eino)
-   - plugins/workflow/studio (aboard.workflow.studio)
 
    Copyright 2011-2016 Canonical Ltd.
 
@@ -39,7 +37,7 @@ Major Third-Party Components Summary
 ========================================================================
 
 - CloudWeGo Eino (github.com/cloudwego/eino v0.9.22) — Apache-2.0
-  Used by: aboard.agent.runtime.eino-adk, aboard.engine.eino, aboard.workflow.studio
+  Used by: aboard.agent.runtime.eino-adk
 - ByteDance Sonic & GoPkg (github.com/bytedance/sonic v1.15.0,
   github.com/bytedance/gopkg v0.1.3) — Apache-2.0
 - Eino Contrib JSON Schema (github.com/eino-contrib/jsonschema v1.0.3) — MIT

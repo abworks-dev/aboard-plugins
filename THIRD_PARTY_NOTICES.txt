@@ -8,8 +8,6 @@ Plugin scope summary:
 - Eino-based plugins (statically link the 23 third-party Go modules below plus
   the Go Standard Library & Runtime):
   * plugins/agent/eino-adk (aboard.agent.runtime.eino-adk)
-  * plugins/workflow/eino-engine (aboard.engine.eino)
-  * plugins/workflow/studio (aboard.workflow.studio)
 - Standard-library Knowledge plugins (link only the Go Standard Library &
   Runtime and Aboard's public pluginsdk/knowledge module):
   * plugins/knowledge/source-txt (aboard.knowledge.source.txt)
@@ -19,6 +17,13 @@ Plugin scope summary:
   * plugins/knowledge/source-vtt (aboard.knowledge.source.vtt)
   * plugins/knowledge/index-attachment (aboard.knowledge.index.attachment)
   * plugins/knowledge/retrieval-terms (aboard.knowledge.retrieval.terms)
+- Standard-library Notification Channel plugins (link only the Go Standard
+  Library & Runtime and Aboard's public pluginsdk/notification module):
+  * plugins/notification/webhook (aboard.notify.webhook)
+  * plugins/notification/wechat-clawbot (aboard.notify.wechat-clawbot)
+  * plugins/notification/qqbot (aboard.notify.qqbot)
+  * plugins/notification/feishu (aboard.notify.feishu)
+  * plugins/notification/email (aboard.notify.email)
 
 Full Apache License 2.0 text is provided in the accompanying LICENSE file.
 Full MIT, BSD-2-Clause, and BSD-3-Clause license texts appear at the end of

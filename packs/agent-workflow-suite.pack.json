@@ -1,8 +1,8 @@
 {
   "id": "aboard.pack.agent-workflow-suite",
-  "title": "智能体与工作流全套引擎",
-  "summary": "一键配齐多轮智能体运行时、受控工作流引擎与画布编排执行器。",
-  "category": "workflow-engine",
+  "title": "智能体与工作流核心运行时套装",
+  "summary": "配齐受控多轮智能体运行时（工作流编排内核已内置于 Host workflow/2）。",
+  "category": "agent-runtime",
   "tags": [
     "agent",
     "workflow",
@@ -19,28 +19,6 @@
       "multi": false,
       "defaultPlugins": [
         "aboard.agent.runtime.eino-adk"
-      ]
-    },
-    {
-      "id": "workflow-engine",
-      "label": "受控工作流引擎",
-      "domain": "workflow.engine",
-      "contract": "aboard.workflow-runtime/1",
-      "role": "recommended",
-      "multi": false,
-      "defaultPlugins": [
-        "aboard.engine.eino"
-      ]
-    },
-    {
-      "id": "workflow-studio",
-      "label": "工作流画布编排",
-      "domain": "workflow.studio",
-      "contract": "aboard.workflow-studio/1",
-      "role": "optional",
-      "multi": false,
-      "defaultPlugins": [
-        "aboard.workflow.studio"
       ]
     }
   ]

@@ -13,8 +13,6 @@
 | 分类 | 插件标识 (`id`) | 版本 | 源码目录 | 能力域 / 契约 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | 智能体运行时 | `aboard.agent.runtime.eino-adk` | `1.1.0` | [`plugins/agent/eino-adk`](plugins/agent/eino-adk) | `agent.runtime` · `aboard.agent-runtime/1` | Eino ADK 多轮会话、Host 模型网关调用、受控取消与工作区业务工具运行时 |
-| 工作流引擎 | `aboard.engine.eino` | `2.1.0` | [`plugins/workflow/eino-engine`](plugins/workflow/eino-engine) | `workflow.engine` · `aboard.workflow-runtime/1` | 编译并调度受控工作流控制图，处理条件分支、节点数据绑定、取消与人工等待 |
-| 工作流引擎 | `aboard.workflow.studio` | `2.1.0` | [`plugins/workflow/studio`](plugins/workflow/studio) | `workflow.studio` · `aboard.workflow-studio/1` | 工作流画布有界图编排、精确有理数条件判断、智能体节点挂起与人工复核恢复 |
 | 知识解析与检索 | `aboard.knowledge.source.txt` | `1.0.0` | [`plugins/knowledge/source-txt`](plugins/knowledge/source-txt) | `knowledge.source` · `aboard.knowledge-runtime/1` | UTF-8 纯文本按空行分段解析与起止行号定位 |
 | 知识解析与检索 | `aboard.knowledge.source.pdf` | `1.0.0` | [`plugins/knowledge/source-pdf`](plugins/knowledge/source-pdf) | `knowledge.source` · `aboard.knowledge-runtime/1` | 受控 PDF 分页纯文本、ToUnicode CJK 映射与页码标签提取 |
 | 知识解析与检索 | `aboard.knowledge.source.xlsx` | `1.0.0` | [`plugins/knowledge/source-xlsx`](plugins/knowledge/source-xlsx) | `knowledge.source` · `aboard.knowledge-runtime/1` | 受控 OOXML `.xlsx` 工作表、共享字符串、公式缓存值与单元格区间定位 |
@@ -22,6 +20,11 @@
 | 知识解析与检索 | `aboard.knowledge.source.vtt` | `1.0.0` | [`plugins/knowledge/source-vtt`](plugins/knowledge/source-vtt) | `knowledge.source` · `aboard.knowledge-runtime/1` | WebVTT (`.vtt`) 字幕解析、样式块过滤与毫秒级 Cue 定位 |
 | 知识解析与检索 | `aboard.knowledge.index.attachment` | `1.0.0` | [`plugins/knowledge/index-attachment`](plugins/knowledge/index-attachment) | `knowledge.index` · `aboard.knowledge-runtime/1` | 跨源知识单元可复现词项索引构建器（支持 `terms-v1` 与保留坐标的 `index-v1`） |
 | 知识解析与检索 | `aboard.knowledge.retrieval.terms` | `1.0.0` | [`plugins/knowledge/retrieval-terms`](plugins/knowledge/retrieval-terms) | `knowledge.retrieval` · `aboard.knowledge-runtime/1` | 中日韩双字与拉丁词项检索器，严格执行授权可见源过滤与快照摘要绑定 |
+| 外发通知渠道 | `aboard.notify.webhook` | `1.0.0` | [`plugins/notification/webhook`](plugins/notification/webhook) | `notification.channel` · `aboard.notification-channel/1` (`both`) | 通用 HTTP/HTTPS JSON Webhook，支持自定义方法/请求头、HMAC-SHA256 签名、`Idempotency-Key` 与 C-07 `unknown` 语义 |
+| 外发通知渠道 | `aboard.notify.wechat-clawbot` | `1.0.0` | [`plugins/notification/wechat-clawbot`](plugins/notification/wechat-clawbot) | `notification.channel` · `aboard.notification-channel/1` (`both`) | 微信官方 ClawBot（腾讯 iLink 协议），支持扫码绑定（`qr_init`/`qr_status`）、4000 字符安全分片/截断与 C-07 `unknown` 语义 |
+| 外发通知渠道 | `aboard.notify.qqbot` | `1.0.0` | [`plugins/notification/qqbot`](plugins/notification/qqbot) | `notification.channel` · `aboard.notification-channel/1` (`both`) | QQ 机器人开放平台，支持 OAuth 令牌自动续期、QQ 群/C2C/频道外发、文本/Markdown 与配额限流映射 |
+| 外发通知渠道 | `aboard.notify.feishu` | `1.0.0` | [`plugins/notification/feishu`](plugins/notification/feishu) | `notification.channel` · `aboard.notification-channel/1` (`both`) | 飞书 / Lark 通知渠道，同时支持自定义群机器人 Webhook（含 HMAC-SHA256 签名）与开放平台应用消息双模式 |
+| 外发通知渠道 | `aboard.notify.email` | `1.0.0` | [`plugins/notification/email`](plugins/notification/email) | `notification.channel` · `aboard.notification-channel/1` (`both`) | 纯 Go 标准库 SMTP 邮件渠道（零 CGO/零外部依赖），支持 STARTTLS/隐式 TLS、PLAIN/LOGIN、MIME UTF-8 模板与防头注入 |
 
 ---
 
@@ -32,7 +35,8 @@
 | 套装标识 (`id`) | 名称 | 分类 | 能力槽位（推荐 / 可选） | 描述符 |
 | --- | --- | --- | --- | --- |
 | `aboard.pack.knowledge-local` | 本地文档知识库标准套装 | `knowledge-capability` | `source`（推荐多选：TXT/PDF/XLSX，可选：SRT/VTT）→ `index`（推荐）→ `retrieval`（推荐） | [`packs/knowledge-local.pack.json`](packs/knowledge-local.pack.json) |
-| `aboard.pack.agent-workflow-suite` | 智能体与工作流全套引擎 | `workflow-engine` | `agent-runtime`（推荐）· `workflow-engine`（推荐）· `workflow-studio`（可选） | [`packs/agent-workflow-suite.pack.json`](packs/agent-workflow-suite.pack.json) |
+| `aboard.pack.agent-workflow-suite` | 智能体与工作流核心运行时套装 | `agent-runtime` | `agent-runtime`（推荐，工作流编排内核内置于 Host `workflow/2`） | [`packs/agent-workflow-suite.pack.json`](packs/agent-workflow-suite.pack.json) |
+| `aboard.pack.notification-channels` | 官方外发通知渠道套装 | `notification-channel` | `general-channels`（推荐：Webhook/Email）· `im-channels`（可选：飞书/微信 ClawBot/QQ 机器人） | [`packs/notification-channels.pack.json`](packs/notification-channels.pack.json) |
 
 ---
 
@@ -48,8 +52,9 @@ aboard-plugins/
 ├── sdk/                      # 按 SHA-256 锁定的公开 Host SDK 导出包与 sdk-locks.json
 ├── plugins/                  # 唯一官方核心插件源码树 (plugins/<domain>/<slug>)
 │   ├── agent/eino-adk/
-│   ├── workflow/{eino-engine,studio}/
-│   └── knowledge/{source-*,index-attachment,retrieval-terms}/
+│   ├── workflow/{n8n-adapter,dsl-converter}/
+│   ├── knowledge/{source-*,index-attachment,retrieval-terms,external-connector,semantic-*}/
+│   └── notification/{webhook,wechat-clawbot,qqbot,feishu,email}/
 ├── release/                  # 不可变发布账本、Ed25519 分离签名与根公钥说明
 │   ├── plugins.json          # (id, version, platform) -> releaseTag + SHA-256 (+ 可选 yanked 熔断)
 │   ├── plugins.json.sig      # Ed25519 域分离签名（含单调 sequence 防回滚）
@@ -84,7 +89,7 @@ python -B -m unittest tools/test_plugin_ctl.py -v
 python -B tools/plugin_ctl.py test-template
 
 # 5. 双隔离缓存离线可复现构建单个插件（同时产出 windows-amd64 与 linux-amd64 并执行真进程握手探针）
-python -B tools/plugin_ctl.py build --plugin workflow/eino-engine --out .data/logs/build-eino
+python -B tools/plugin_ctl.py build --plugin agent/eino-adk --out .data/logs/build-eino
 
 # 6. 全量构建 10 个插件 × 双平台（20 个安装包）并运行 7 包知识链路端到端矩阵探针
 python -B tools/plugin_ctl.py build --all --out .data/logs/release-v2
