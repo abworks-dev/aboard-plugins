@@ -182,6 +182,106 @@
       "workerSha256": "5dcd554113c0810167b6e9196f0787b0f90b70e150d78287d3662ddc29a81143"
     },
     {
+      "id": "aboard.notify.email",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.email-1.0.0-linux-amd64.zip",
+      "sha256": "f71b218250a4ba5cae6753c6716d3ae21ecd1d323c24be3418f7b13cf1775be3",
+      "size": 6226699,
+      "workerSha256": "95c953ecd85d5331e2a64642f63c4ec869be658826d649d68c3e55b9afc8f57f"
+    },
+    {
+      "id": "aboard.notify.email",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.email-1.0.0-windows-amd64.zip",
+      "sha256": "9d800ab6355d4abb1c1bbb319deb3fe065aa46519ed4cc309a911437f1319ed0",
+      "size": 6415001,
+      "workerSha256": "47864de2667e347185052378cc9818b49f60a2a510ae10ec9f8c202cd21f2c51"
+    },
+    {
+      "id": "aboard.notify.feishu",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.feishu-1.0.0-linux-amd64.zip",
+      "sha256": "19a05fc5854b7718fdc46a5515e96d01fde76822a662fa10442492d864bf968d",
+      "size": 7164688,
+      "workerSha256": "62572920fea0bd2265e5287a9417e3c895bb13b6979c8ab35b31d7e52d5dcc1c"
+    },
+    {
+      "id": "aboard.notify.feishu",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.feishu-1.0.0-windows-amd64.zip",
+      "sha256": "7caad3909aabaa372e883bdca31d3eb849729eeca1c2623c7a7680685188f66f",
+      "size": 7369886,
+      "workerSha256": "fe03b0c027999a24e34b780bf726da3ac950be1985fabc4f1a27719bb66cfff5"
+    },
+    {
+      "id": "aboard.notify.qqbot",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.qqbot-1.0.0-linux-amd64.zip",
+      "sha256": "ad3df3e56a46558af5e30badbf821529747ae8595ee84372e76f862fcb2ecfe1",
+      "size": 7156488,
+      "workerSha256": "1188b8ff9e575e746f26278ad175361c672d675fd57d303d12486d82e88bc4f3"
+    },
+    {
+      "id": "aboard.notify.qqbot",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.qqbot-1.0.0-windows-amd64.zip",
+      "sha256": "74ddab15476eb1d05c47ad8930183d0fb78e8df79347b8027058a214ba5cc435",
+      "size": 7360662,
+      "workerSha256": "c7cf358dde7ce8631fc05cbf3e2765138f86c570deb98ba789a3543fcc48280b"
+    },
+    {
+      "id": "aboard.notify.webhook",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.webhook-1.0.0-linux-amd64.zip",
+      "sha256": "713a546197a8ff4c8e1b75b91024131618330a3076e63310b6e48a39e082a0ef",
+      "size": 7127820,
+      "workerSha256": "b1345b3a37cd23dde015085649d81db48ed6ab4fd87e792bde69c3eda6fe8b10"
+    },
+    {
+      "id": "aboard.notify.webhook",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.webhook-1.0.0-windows-amd64.zip",
+      "sha256": "20aa37e61334f2878c8356935e459fc0e816d436406c0e749732dbdeadfa70dd",
+      "size": 7331994,
+      "workerSha256": "3de68a5f8d9fb503edbaa0209f0b8c996aed156a10f8e635406c7b729fb3a381"
+    },
+    {
+      "id": "aboard.notify.wechat-clawbot",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.wechat-clawbot-1.0.0-linux-amd64.zip",
+      "sha256": "6f355398fd6a256efdaed034bcad36ebb75a137f78246d3ce318f1eda31eda0e",
+      "size": 7156506,
+      "workerSha256": "9e63f39659a1a6f36853d8e0a2f7b49ec196b1675f55298e0ec56ed9dfc59dff"
+    },
+    {
+      "id": "aboard.notify.wechat-clawbot",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "aboard.pack.notification-channels-v1.0.0",
+      "archive": "aboard.notify.wechat-clawbot-1.0.0-windows-amd64.zip",
+      "sha256": "8522412488340a5195fb3c6b74a75493ea550648414d967f12fc33eec17b98e0",
+      "size": 7360680,
+      "workerSha256": "f3dfbfd9e4a06250bf62d01119ebdf83af78956262935e599ecdb6523626112c"
+    },
+    {
       "id": "aboard.workflow.studio",
       "version": "2.0.0",
       "platform": "linux-amd64",
