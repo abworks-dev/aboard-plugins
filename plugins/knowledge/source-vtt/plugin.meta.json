@@ -1,6 +1,6 @@
 {
   "title": "WebVTT 字幕知识源解析",
-  "summary": "解析 UTF-8 WebVTT (.vtt) 字幕文件，过滤注释与样式块，提取毫秒时间轴与命名 Cue 定位信息。",
+  "summary": "解析 UTF-8 WebVTT (.vtt) 字幕文件，自动过滤注释与样式块，提取精确时间轴与字幕片段定位。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

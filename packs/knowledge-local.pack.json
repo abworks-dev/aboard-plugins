@@ -1,7 +1,7 @@
 {
   "id": "aboard.pack.knowledge-local",
   "title": "本地文档知识库标准套装",
-  "summary": "一键配齐文档解析、可复现词项索引与 CJK 精确引用检索闭环。",
+  "summary": "一键配齐常见文档解析、词项索引与中文精确引用检索能力。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

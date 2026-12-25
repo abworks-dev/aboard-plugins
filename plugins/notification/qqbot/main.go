@@ -91,7 +91,7 @@ func (w *qqBotWorker) Describe() notification.DescribeResponse {
 				Label:       "机器人 AppSecret",
 				Type:        "string",
 				Required:    true,
-				Description: "由 Host 安全托管的 QQ 机器人 OAuth clientSecret。",
+				Description: "由本机服务加密保管的 QQ 机器人应用密钥（AppSecret）。",
 			},
 		},
 		RedactionLevels: []notification.RedactionLevel{

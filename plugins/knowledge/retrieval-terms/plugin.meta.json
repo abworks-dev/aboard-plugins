@@ -1,6 +1,6 @@
 {
   "title": "知识词项检索器",
-  "summary": "在已发布且授权可见的知识索引快照上执行中日韩双字与拉丁词项检索，返回 UTF-8 字节区间与细粒度引用定位。",
+  "summary": "在已授权的知识索引上执行中文与英文词项检索，返回精确高亮区间与原文出处定位。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

@@ -1,7 +1,7 @@
 {
   "title": "n8n 外部工作流适配器",
-  "summary": "纯 Go 标准库离线外部工作流适配器插件，为受控预批 n8n 生产工作流提供发布核验、受限订单派发与只读结果核查，严格执行来源/回环/请求头隔离与有界严格 JSON 校验。",
-  "category": "workflow-engine",
+  "summary": "连接预先核准的 n8n 外部工作流，提供发布状态检查、受控订单派发与只读执行查询，并执行严格的来源与请求头安全隔离。",
+  "category": "workflow-integration",
   "tags": [
     "workflow",
     "n8n",

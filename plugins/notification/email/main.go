@@ -95,7 +95,7 @@ func (w *emailWorker) Describe() notification.DescribeResponse {
 				Label:       "SMTP 密码 / 授权码",
 				Type:        "string",
 				Required:    false,
-				Description: "当认证方式为 plain 或 login 时必填，由 Host 安全托管。",
+				Description: "当认证方式为 plain 或 login 时必填，由本机服务加密保管。",
 			},
 		},
 		RedactionLevels: []notification.RedactionLevel{
@@ -139,7 +139,7 @@ func (w *emailWorker) ValidateConfig(_ context.Context, req notification.Validat
 	}
 	var warnings []string
 	if norm.TLSMode == channel.TLSModeNone {
-		warnings = append(warnings, "当前已关闭 TLS 加密，仅建议在受控本地测试环境使用。")
+		warnings = append(warnings, "当前已关闭 TLS 加密，仅建议在本地内网调试时使用。")
 	}
 	return notification.ValidateConfigResponse{Valid: true, Warnings: warnings}, nil
 }

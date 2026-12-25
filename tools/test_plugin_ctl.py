@@ -357,24 +357,41 @@ class PluginCtlGuardTests(unittest.TestCase):
 
     def test_resolve_release_tag_scope(self):
         records = plugin_ctl.load_and_validate_plugins(REPO_ROOT)
+        packs = plugin_ctl.load_and_validate_packs(records, REPO_ROOT)
 
-        bundle = plugin_ctl.resolve_release_tag_scope("v2.0.0", records)
+        bundle = plugin_ctl.resolve_release_tag_scope("v2.0.0", records, packs=packs)
         self.assertEqual(bundle["mode"], "all")
         self.assertEqual(len(bundle["buildPlugins"]), len(records))
 
-        single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.0", records)
+        single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.0", records, packs=packs)
         self.assertEqual(single["mode"], "subset")
         self.assertEqual(single["buildPlugins"], ["knowledge/source-pdf"])
 
-        single_notify = plugin_ctl.resolve_release_tag_scope("aboard.notify.webhook-v1.0.0", records)
+        single_notify = plugin_ctl.resolve_release_tag_scope("aboard.notify.webhook-v1.0.0", records, packs=packs)
         self.assertEqual(single_notify["mode"], "subset")
         self.assertEqual(single_notify["buildPlugins"], ["notification/webhook"])
 
+        pack_notify = plugin_ctl.resolve_release_tag_scope("aboard.pack.notification-channels-v1.0.0", records, packs=packs)
+        self.assertEqual(pack_notify["mode"], "subset")
+        self.assertEqual(
+            pack_notify["buildPlugins"],
+            [
+                "notification/email",
+                "notification/feishu",
+                "notification/qqbot",
+                "notification/webhook",
+                "notification/wechat-clawbot",
+            ],
+        )
+
+        with self.assertRaisesRegex(plugin_ctl.GuardError, "unknown official pack id"):
+            plugin_ctl.resolve_release_tag_scope("aboard.pack.nonexistent-v1.0.0", records, packs=packs)
+
         with self.assertRaisesRegex(plugin_ctl.GuardError, "does not match"):
-            plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v9.9.9", records)
+            plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v9.9.9", records, packs=packs)
 
         with self.assertRaisesRegex(plugin_ctl.GuardError, "unsupported release tag"):
-            plugin_ctl.resolve_release_tag_scope("bad-tag", records)
+            plugin_ctl.resolve_release_tag_scope("bad-tag", records, packs=packs)
 
     def test_notification_channel_domain_scope_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -525,14 +542,14 @@ class PluginCtlGuardTests(unittest.TestCase):
         )
         self._add_synthetic_plugin(
             root,
-            rel="plugins/workflow/studio",
-            pid="aboard.workflow.studio",
-            version="2.0.0",
-            title="工作流画布编排",
-            category="workflow-engine",
-            domain_id="workflow.studio",
-            contract="aboard.workflow-studio/1",
-            tags=["workflow", "studio"],
+            rel="plugins/agent/eino-adk",
+            pid="aboard.agent.runtime.eino-adk",
+            version="1.1.0",
+            title="智能体运行时",
+            category="agent-runtime",
+            domain_id="agent.runtime",
+            contract="aboard.agent-runtime/1",
+            tags=["agent", "eino"],
         )
 
         packs_dir = root / "packs"
@@ -564,13 +581,13 @@ class PluginCtlGuardTests(unittest.TestCase):
                     "defaultPlugins": ["aboard.knowledge.index.attachment"],
                 },
                 {
-                    "id": "studio-ext",
-                    "label": "可选编排扩展",
-                    "domain": "workflow.studio",
-                    "contract": "aboard.workflow-studio/1",
+                    "id": "agent-ext",
+                    "label": "可选智能体扩展",
+                    "domain": "agent.runtime",
+                    "contract": "aboard.agent-runtime/1",
                     "role": "optional",
                     "multi": False,
-                    "defaultPlugins": ["aboard.workflow.studio"],
+                    "defaultPlugins": ["aboard.agent.runtime.eino-adk"],
                 },
             ],
         }
@@ -595,7 +612,7 @@ class PluginCtlGuardTests(unittest.TestCase):
             self.assertEqual(len(market["packs"]), 1)
             pack = market["packs"][0]
             self.assertEqual(pack["id"], "aboard.pack.knowledge-test")
-            self.assertEqual([s["id"] for s in pack["slots"]], ["source", "index", "studio-ext"])
+            self.assertEqual([s["id"] for s in pack["slots"]], ["source", "index", "agent-ext"])
             self.assertEqual(pack["slots"][0]["optionalPlugins"], ["aboard.knowledge.source.srt"])
             self.assertNotIn("optionalPlugins", pack["slots"][1])
 
@@ -668,9 +685,9 @@ class PluginCtlGuardTests(unittest.TestCase):
 
             # 4. Contract mismatch
             bad = json.loads(json.dumps(base_pack))
-            bad["slots"][1]["contract"] = "aboard.workflow-runtime/1"
+            bad["slots"][1]["contract"] = "aboard.agent-runtime/1"
             write_pack(bad)
-            with self.assertRaisesRegex(plugin_ctl.GuardError, "requires \\('knowledge.index', 'aboard.workflow-runtime/1'\\)"):
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "requires \\('knowledge.index', 'aboard.agent-runtime/1'\\)"):
                 plugin_ctl.load_and_validate_packs(records, root)
 
             # 5. Duplicate slot ID
@@ -760,7 +777,7 @@ class PluginCtlGuardTests(unittest.TestCase):
             ("aboard.knowledge.source.txt", "1.0.0", "windows-amd64"): b"PK-synthetic-txt-win-bytes",
             ("aboard.knowledge.source.srt", "1.0.0", "windows-amd64"): b"PK-synthetic-srt-win-bytes-extra",
             ("aboard.knowledge.index.attachment", "1.0.0", "windows-amd64"): b"PK-synthetic-index-win",
-            ("aboard.workflow.studio", "2.0.0", "windows-amd64"): b"PK-synthetic-studio-win-200",
+            ("aboard.agent.runtime.eino-adk", "1.1.0", "windows-amd64"): b"PK-synthetic-agent-win-110",
         }
         packages = []
         by_name: dict[str, bytes] = {}
@@ -824,14 +841,14 @@ class PluginCtlGuardTests(unittest.TestCase):
             for name in expected_default_zips:
                 self.assertEqual((out_default / name).read_bytes(), by_name[name])
             self.assertFalse((out_default / "aboard.knowledge.source.srt-1.0.0-windows-amd64.zip").exists())
-            self.assertFalse((out_default / "aboard.workflow.studio-2.0.0-windows-amd64.zip").exists())
+            self.assertFalse((out_default / "aboard.agent.runtime.eino-adk-1.1.0-windows-amd64.zip").exists())
             expected_sums = "".join(f"{plugin_ctl.sha256_bytes(by_name[n])}  {n}\n" for n in expected_default_zips)
             self.assertEqual((out_default / "SHA256SUMS").read_text(encoding="ascii"), expected_sums)
             self.assertTrue((out_default / "LICENSE").is_file())
             self.assertTrue((out_default / "NOTICE").is_file())
             self.assertTrue((out_default / "THIRD_PARTY_NOTICES.txt").is_file())
 
-            # Full export (with --include-optional): includes optionalPlugins (srt) AND optional slot (studio).
+            # Full export (with --include-optional): includes optionalPlugins (srt) AND optional slot (agent-ext).
             out_opt = Path(tmp) / "out-optional"
             manifest_opt = plugin_ctl.export_offline_pack(
                 "aboard.pack.knowledge-test",
@@ -849,7 +866,7 @@ class PluginCtlGuardTests(unittest.TestCase):
                     "aboard.knowledge.source.txt",
                     "aboard.knowledge.source.srt",
                     "aboard.knowledge.index.attachment",
-                    "aboard.workflow.studio",
+                    "aboard.agent.runtime.eino-adk",
                 ],
             )
             for name, raw in by_name.items():

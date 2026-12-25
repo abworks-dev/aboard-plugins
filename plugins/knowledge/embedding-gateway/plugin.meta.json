@@ -1,6 +1,6 @@
 {
-  "title": "模型驱动知识向量网关插件",
-  "summary": "纯 Go 标准库离线知识向量化协处理器（knowledge.embedding），零密钥、零直接网络访问，提供文档批切分（prepare-batches）、Host 代理模型向量打包校验（pack-embeddings）与模型指纹绑定混合检索评分（score-query）。",
+  "title": "模型驱动知识向量插件",
+  "summary": "提供文档切分、经本机服务代理的模型向量化打包与混合检索评分，不直接联网且不接触原始密钥。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

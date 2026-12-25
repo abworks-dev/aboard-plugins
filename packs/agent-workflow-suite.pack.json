@@ -1,11 +1,10 @@
 {
   "id": "aboard.pack.agent-workflow-suite",
-  "title": "智能体与工作流核心运行时套装",
-  "summary": "配齐受控多轮智能体运行时（工作流编排内核已内置于 Host workflow/2）。",
+  "title": "智能体核心运行时套装",
+  "summary": "一键配齐受控多轮智能体运行引擎（工作流编排与执行内核已内置于本机服务，无需另装引擎插件）。",
   "category": "agent-runtime",
   "tags": [
     "agent",
-    "workflow",
     "eino",
     "pack"
   ],

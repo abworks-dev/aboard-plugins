@@ -28,7 +28,7 @@ from tools.probes import knowledge_matrix  # noqa: E402
 OFFICIAL_SOURCE_PREFIX = "github.com/abworks-dev/aboard-plugins/"
 PLATFORMS = ("windows-amd64", "linux-amd64")
 ALLOWED_CATEGORIES = {
-    "workflow-engine": {"aboard.workflow-runtime/1", "aboard.workflow-studio/1"},
+    "workflow-integration": {"aboard.tool/2"},
     "knowledge-capability": {"aboard.knowledge-runtime/1"},
     "agent-runtime": {"aboard.agent-runtime/1"},
     "notification-channel": {"aboard.notification-channel/1"},
@@ -1909,8 +1909,8 @@ def classify_changed_paths(changed_paths: list[str], records: list[dict], *, exp
     }
 
 
-def resolve_release_tag_scope(tag: str, records: list[dict]) -> dict:
-    """Resolve a Git release tag (bundle vX.Y.Z or single-plugin <id>-vX.Y.Z) into build targets."""
+def resolve_release_tag_scope(tag: str, records: list[dict], packs: list[dict] | None = None) -> dict:
+    """Resolve a Git release tag (bundle vX.Y.Z, pack aboard.pack.<id>-vX.Y.Z, or single-plugin <id>-vX.Y.Z) into build targets."""
     if BUNDLE_TAG_RE.fullmatch(tag):
         return {
             "releaseTag": tag,
@@ -1920,21 +1920,35 @@ def resolve_release_tag_scope(tag: str, records: list[dict]) -> dict:
     m = PLUGIN_RELEASE_TAG_RE.fullmatch(tag)
     require(
         m is not None,
-        f"unsupported release tag {tag!r}; expected bundle tag 'vX.Y.Z' or single-plugin tag 'aboard.<id>-vX.Y.Z'",
+        f"unsupported release tag {tag!r}; expected bundle tag 'vX.Y.Z', pack tag 'aboard.pack.<id>-vX.Y.Z', or single-plugin tag 'aboard.<id>-vX.Y.Z'",
     )
     pid, semver = m.group(1), m.group(2)
     by_id = {r["id"]: r for r in records}
     rec = by_id.get(pid)
-    require(rec is not None, f"release tag {tag!r} references unknown official plugin id {pid!r}")
-    require(
-        rec["version"] == semver,
-        f"release tag {tag!r} version {semver!r} does not match {rec['rel']}/manifest.json version {rec['version']!r}",
-    )
-    return {
-        "releaseTag": tag,
-        "mode": "subset",
-        "buildPlugins": [rec["slug"]],
-    }
+    if rec is not None:
+        require(
+            rec["version"] == semver,
+            f"release tag {tag!r} version {semver!r} does not match {rec['rel']}/manifest.json version {rec['version']!r}",
+        )
+        return {
+            "releaseTag": tag,
+            "mode": "subset",
+            "buildPlugins": [rec["slug"]],
+        }
+    if pid.startswith("aboard.pack."):
+        if packs is None:
+            packs = load_and_validate_packs(records, REPO_ROOT)
+        pack_by_id = {p["id"]: p for p in packs}
+        pack = pack_by_id.get(pid)
+        require(pack is not None, f"release tag {tag!r} references unknown official pack id {pid!r}")
+        _, selections = resolve_pack_plugins(pack, include_optional=True)
+        slugs = sorted({by_id[sel["id"]]["slug"] for sel in selections})
+        return {
+            "releaseTag": tag,
+            "mode": "subset",
+            "buildPlugins": slugs,
+        }
+    raise GuardError(f"release tag {tag!r} references unknown official plugin id {pid!r}")
 
 
 def _write_github_output(output_path: Path, kv: dict[str, str]) -> None:
@@ -1998,7 +2012,8 @@ def cmd_changed_plugins(args: argparse.Namespace) -> int:
 
 def cmd_resolve_release_tag(args: argparse.Namespace) -> int:
     records = load_and_validate_plugins(REPO_ROOT)
-    scope = resolve_release_tag_scope(args.tag, records)
+    packs = load_and_validate_packs(records, REPO_ROOT)
+    scope = resolve_release_tag_scope(args.tag, records, packs=packs)
     if args.github_output:
         _write_github_output(
             args.github_output,

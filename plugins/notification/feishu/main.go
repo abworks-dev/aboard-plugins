@@ -100,7 +100,7 @@ func (w *feishuWorker) Describe() notification.DescribeResponse {
 				Label:       "应用 App Secret",
 				Type:        "string",
 				Required:    false,
-				Description: "app 模式下必填，由 Host 安全托管。",
+				Description: "应用模式下必填，由本机服务加密保管。",
 			},
 		},
 		RedactionLevels: []notification.RedactionLevel{

@@ -1,11 +1,8 @@
 package workspaces
 
 import (
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -15,71 +12,8 @@ func TestFrozenTemplateCatalogAndDigests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadCatalog failed: %v", err)
 	}
-	if len(idx.Templates) != 4 || len(defs) != 4 {
-		t.Fatalf("expected 4 templates, got %d / %d", len(idx.Templates), len(defs))
-	}
-
-	expected := map[string]struct {
-		id      string
-		version string
-		digest  string
-		purpose string
-		labels  []string
-	}{
-		"guest.v1": {
-			id:      "02f12b64-bb94-40e4-8011-8b905ab01b71",
-			version: "1",
-			digest:  "7b48d214dd8a20f932a57929ad558a1e98abf44f15129cdd2996bc8836f69a7e",
-			purpose: "为读书会分组和讨论安排建立独立空间",
-			labels:  []string{},
-		},
-		"research.v1": {
-			id:      "e5b366f7-82ad-4790-bf16-4e97c2a613da",
-			version: "1",
-			digest:  "6e5812961dad96a76690325aa27255eb9b0c315f3a352ff380199f2c892b43a2",
-			purpose: "检索资料，摘录原文并整理研读成果",
-			labels:  []string{"资料检索", "检索与摘录"},
-		},
-		"xianyu.v1": {
-			id:      "767d67f3-0bc6-4123-9d71-9543eb43fd19",
-			version: "1",
-			digest:  "7ea764e720f36928e6fd04286f1b1575e21a0f69f8c07c6f28fd83263a43f8c6",
-			purpose: "管理商品资料、核算成本并整理商品文案",
-			labels:  []string{"商品资料检索", "客服资料摘录", "运营资料统计"},
-		},
-		"xianyu.v2": {
-			id:      "767d67f3-0bc6-4123-9d71-9543eb43fd19",
-			version: "2",
-			digest:  "1ecf9d98bdb65f4084ef68e00ddce14282c7a58c068172916be7fb90d024e01b",
-			purpose: "管理商品资料、核算成本并整理商品文案",
-			labels:  []string{"商品资料检索", "客服资料摘录", "售后依据复核", "运营资料统计"},
-		},
-	}
-
-	for i, d := range defs {
-		want, ok := expected[d.Key]
-		if !ok {
-			t.Fatalf("unexpected template key: %s", d.Key)
-		}
-		raw, err := json.Marshal(d)
-		if err != nil {
-			t.Fatal(err)
-		}
-		gotDigest := fmt.Sprintf("%x", sha256.Sum256(raw))
-		if d.ID != want.id || d.Version != want.version || gotDigest != want.digest {
-			t.Fatalf("%s identity/digest drift: id=%s ver=%s digest=%s want=%s", d.Key, d.ID, d.Version, gotDigest, want.digest)
-		}
-		meta := idx.Templates[i]
-		if meta.ContentDigest != want.digest || meta.Purpose != want.purpose || !slices.Equal(meta.EntryLabels, want.labels) {
-			t.Fatalf("%s index metadata mismatch: %+v", d.Key, meta)
-		}
-	}
-
-	// Verify Clone deep-copies entries and requires slices.
-	cp := defs[1].Clone()
-	cp.Entries[1].Requires[0] = "mutated"
-	if defs[1].Entries[1].Requires[0] != "knowledge" {
-		t.Fatal("Clone failed to isolate Requires slice")
+	if len(idx.Templates) != 0 || len(defs) != 0 {
+		t.Fatalf("expected retired legacy v1 templates removed (0 templates), got %d / %d", len(idx.Templates), len(defs))
 	}
 }
 

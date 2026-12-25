@@ -1,7 +1,7 @@
 {
   "id": "aboard.pack.notification-channels",
   "title": "官方外发通知渠道套装",
-  "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持控制台与各工作区双作用域独立绑定。",
+  "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持全局与各工作区独立配置。",
   "category": "notification-channel",
   "tags": [
     "notification",

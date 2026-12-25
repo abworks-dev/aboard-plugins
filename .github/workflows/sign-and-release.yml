@@ -1,0 +1,238 @@
+name: sign-and-release-plugins
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Immutable release tag (e.g. aboard.pack.notification-channels-v1.0.0 or aboard.notify.webhook-v1.0.0)'
+        required: true
+        type: string
+      plugins:
+        description: 'Optional comma-separated plugin slugs or JSON array (leave empty to auto-resolve from release_tag)'
+        required: false
+        default: ''
+        type: string
+      release_title:
+        description: 'Optional GitHub Release title'
+        required: false
+        default: ''
+        type: string
+      replace_unreleased:
+        description: 'Allow updating existing unreleased ledger entries for the same (id, version, platform)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: sign-and-release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-sign-and-release:
+    name: Build, Sign Ledger (Ed25519), Attest (SLSA L3) & Publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '^1.27.2'
+          cache: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate release tag, enforce immutability & resolve target plugins
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_PLUGINS: ${{ inputs.plugins }}
+          INPUT_TITLE: ${{ inputs.release_title }}
+        run: |
+          set -euo pipefail
+          TAG="$(printf '%s' "$INPUT_TAG" | tr -d '[:space:]')"
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'; then
+            echo "ERROR: invalid release_tag: $TAG" >&2
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "ERROR: GitHub Release $TAG already exists; immutable release policy forbids overwriting." >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "ERROR: Git tag $TAG already exists on origin; immutable release policy forbids overwriting." >&2
+            exit 1
+          fi
+
+          if [ -n "$(printf '%s' "$INPUT_PLUGINS" | tr -d '[:space:]')" ]; then
+            PLUGINS_JSON="$(python3 -B -c '
+          import json, os, sys
+          sys.path.insert(0, ".")
+          from tools import plugin_ctl
+          raw = os.environ["INPUT_PLUGINS"].strip()
+          if raw.startswith("["):
+              tokens = json.loads(raw)
+              assert isinstance(tokens, list) and all(isinstance(x, str) and x.strip() for x in tokens)
+              tokens = [x.strip() for x in tokens]
+          else:
+              tokens = [x.strip() for x in raw.split(",") if x.strip()]
+          records = plugin_ctl.load_and_validate_plugins()
+          selected = plugin_ctl._select_plugins(records, all_plugins=False, tokens=tokens)
+          print(json.dumps([r["slug"] for r in selected], separators=(",", ":")))
+          ')"
+          else
+            PLUGINS_JSON="$(TAG="$TAG" python3 -B -c '
+          import json, os, sys
+          sys.path.insert(0, ".")
+          from tools import plugin_ctl
+          records = plugin_ctl.load_and_validate_plugins()
+          packs = plugin_ctl.load_and_validate_packs(records)
+          scope = plugin_ctl.resolve_release_tag_scope(os.environ["TAG"], records, packs=packs)
+          print(json.dumps(scope["buildPlugins"], separators=(",", ":")))
+          ')"
+          fi
+
+          TITLE="$INPUT_TITLE"
+          if [ -z "$(printf '%s' "$TITLE" | tr -d '[:space:]')" ]; then
+            TITLE="Aboard Official Plugins $TAG"
+          fi
+          {
+            echo "release_tag=$TAG"
+            echo "plugins_json=$PLUGINS_JSON"
+            echo "release_title=$TITLE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Planned release $TAG for plugins: $PLUGINS_JSON"
+
+      - name: Run static guards, ledgersign tests, plugin_ctl tests, license & vulnerability audits
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/ledgersign && GOPROXY=off go test -count=1 ./...)
+          python3 -B -m unittest tools/test_plugin_ctl.py -v
+          python3 -B tools/plugin_ctl.py check
+          python3 -B tools/plugin_ctl.py verify-ledger
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out delivery/sbom.spdx.json
+          python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public
+
+      - name: Build dual-platform packages reproducibly & record into release/plugins.json
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
+          PLUGINS_JSON: ${{ steps.plan.outputs.plugins_json }}
+          REPLACE_UNRELEASED: ${{ inputs.replace_unreleased }}
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ "$REPLACE_UNRELEASED" = "true" ]; then
+            EXTRA_ARGS+=(--replace-unreleased)
+          fi
+          python3 -B tools/plugin_ctl.py build \
+            --plugins-json "$PLUGINS_JSON" \
+            --fetch-public \
+            --record-release-tag "$RELEASE_TAG" \
+            "${EXTRA_ARGS[@]}" \
+            --out delivery/release
+
+      - name: Sign release/plugins.json with Ed25519 root key & verify signed ledger
+        shell: bash
+        env:
+          ABOARD_RELEASE_SIGNING_KEY: ${{ secrets.ABOARD_RELEASE_SIGNING_KEY }}
+          RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [ -z "${ABOARD_RELEASE_SIGNING_KEY:-}" ]; then
+            echo "ERROR: ABOARD_RELEASE_SIGNING_KEY repository secret is empty" >&2
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/aboard-release.ed25519.key"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          umask 077
+          printf '%s\n' "$ABOARD_RELEASE_SIGNING_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          python3 -B tools/plugin_ctl.py sign-ledger --key-file "$KEY_FILE"
+          rm -f "$KEY_FILE"
+          python3 -B tools/plugin_ctl.py verify-ledger
+          python3 -B tools/plugin_ctl.py check
+          python3 -B -c '
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from tools import plugin_ctl
+          manifest = json.loads(Path("delivery/release/build-manifest.json").read_text(encoding="utf-8"))
+          plugin_ctl.verify_built_against_ledger(manifest["packages"], os.environ["RELEASE_TAG"])
+          print(f"Verified all {len(manifest[\"packages\"])} built archives match signed release/plugins.json for {os.environ[\"RELEASE_TAG\"]}.")
+          '
+          cp delivery/sbom.spdx.json delivery/release/sbom.spdx.json
+          cp release/plugins.json delivery/release/plugins.json
+          cp release/plugins.json.sig delivery/release/plugins.json.sig
+          cp release/root-keys.json delivery/release/root-keys.json
+
+      - name: Commit signed ledger to main and push immutable release tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/plugins.json release/plugins.json.sig
+          if git diff --cached --quiet; then
+            echo "ERROR: release/plugins.json and release/plugins.json.sig had no staged changes" >&2
+            exit 1
+          fi
+          git commit -m "chore(release): sign plugin ledger for $RELEASE_TAG"
+          git tag -a "$RELEASE_TAG" -m "Aboard Official Plugins $RELEASE_TAG"
+          git push origin HEAD:main
+          git push origin "refs/tags/$RELEASE_TAG"
+
+      - name: Generate SLSA Build Level 3 provenance attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            delivery/release/*.zip
+            delivery/release/SHA256SUMS
+
+      - name: Publish immutable GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.plan.outputs.release_tag }}
+          TITLE: ${{ steps.plan.outputs.release_title }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "ERROR: Release $TAG already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create "$TAG" \
+            delivery/release/*.zip \
+            delivery/release/SHA256SUMS \
+            delivery/release/sbom.spdx.json \
+            delivery/release/plugins.json \
+            delivery/release/plugins.json.sig \
+            delivery/release/root-keys.json \
+            delivery/release/LICENSE \
+            delivery/release/NOTICE \
+            delivery/release/THIRD_PARTY_NOTICES.txt \
+            --title "$TITLE" \
+            --generate-notes
+
+      - name: Ensure temporary signing key file is removed
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/aboard-release.ed25519.key"

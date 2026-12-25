@@ -18,7 +18,7 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed *.v1.json *.v2.json index.json
+//go:embed index.json
 var Assets embed.FS
 
 const IndexFormat = "aboard.workspace-templates.v1"
@@ -235,7 +235,7 @@ func LoadCatalog() (CatalogIndex, []Definition, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return CatalogIndex{}, nil, ErrInvalidIndex
 	}
-	if idx.Format != IndexFormat || len(idx.Templates) == 0 {
+	if idx.Format != IndexFormat || idx.Templates == nil {
 		return CatalogIndex{}, nil, ErrInvalidIndex
 	}
 

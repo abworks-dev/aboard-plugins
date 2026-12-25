@@ -1,6 +1,6 @@
 {
   "title": "TXT 纯文本知识源解析",
-  "summary": "将 UTF-8 纯文本附件按空行分段切分为带精确起止行号的知识单元，供知识索引与检索消费。",
+  "summary": "将 UTF-8 纯文本附件按段落切分为带精确起止行号的知识片段，供知识索引与检索使用。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

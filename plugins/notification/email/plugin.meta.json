@@ -1,6 +1,6 @@
 {
   "title": "SMTP 邮件通知渠道",
-  "summary": "基于纯 Go 标准库 net/smtp 与 crypto/tls 的零 CGO、零外部依赖外发邮件通知渠道，支持 STARTTLS/隐式 TLS、PLAIN/LOGIN 认证、MIME UTF-8 多部分模板与严格防头注入。",
+  "summary": "外发 SMTP 邮件通知渠道，支持 STARTTLS / 隐式 TLS 加密、账号密码认证、纯文本与 HTML 邮件模板及邮件头安全防护。",
   "category": "notification-channel",
   "tags": [
     "notification",

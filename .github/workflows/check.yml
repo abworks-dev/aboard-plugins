@@ -41,7 +41,9 @@ jobs:
       - name: Run plugin_ctl unit tests
         run: python3 -B -m unittest tools/test_plugin_ctl.py -v
       - name: Run static, README hygiene, license, Ed25519 signature, and zero-drift guards
-        run: python3 -B tools/plugin_ctl.py check --require-ledger
+        run: |
+          python3 -B tools/plugin_ctl.py check
+          python3 -B tools/plugin_ctl.py verify-ledger
       - name: Verify detached starter template
         run: python3 -B tools/plugin_ctl.py test-template
       - name: Detect incremental build scope

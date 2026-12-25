@@ -1,7 +1,7 @@
 {
-  "title": "工作流 DSL 离线转换与模板三方合并器",
-  "summary": "纯 Go 标准库离线工作流 DSL 转换与可移植模板三方合并参考插件（W-014/P-017），提供上游节点映射预览与凭据/Webhook 密钥剥离，以及自动剔除凭据、授权、工作区标识与运行态的确定性三方模板合并。",
-  "category": "workflow-engine",
+  "title": "工作流迁移与模板合并工具",
+  "summary": "离线将 Dify、Coze、n8n、Langflow 等外部工作流转换为本机流程草案并自动剥离敏感凭据，同时支持工作区模板的三方差异合并。",
+  "category": "workflow-integration",
   "tags": [
     "workflow",
     "dsl",

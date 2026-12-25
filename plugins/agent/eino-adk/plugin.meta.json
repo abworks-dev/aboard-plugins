@@ -1,6 +1,6 @@
 {
-  "title": "Eino ADK 智能体运行时",
-  "summary": "提供基于 Eino ADK 的多轮会话、Host 模型网关调用、受控取消与工作区业务工具编排运行时。",
+  "title": "智能体多轮运行引擎（Eino ADK）",
+  "summary": "提供受控多轮智能体会话、统一模型网关调用、安全取消与工作区业务工具编排能力。",
   "category": "agent-runtime",
   "tags": [
     "agent",

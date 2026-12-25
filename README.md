@@ -35,7 +35,7 @@
 | 套装标识 (`id`) | 名称 | 分类 | 能力槽位（推荐 / 可选） | 描述符 |
 | --- | --- | --- | --- | --- |
 | `aboard.pack.knowledge-local` | 本地文档知识库标准套装 | `knowledge-capability` | `source`（推荐多选：TXT/PDF/XLSX，可选：SRT/VTT）→ `index`（推荐）→ `retrieval`（推荐） | [`packs/knowledge-local.pack.json`](packs/knowledge-local.pack.json) |
-| `aboard.pack.agent-workflow-suite` | 智能体与工作流核心运行时套装 | `agent-runtime` | `agent-runtime`（推荐，工作流编排内核内置于 Host `workflow/2`） | [`packs/agent-workflow-suite.pack.json`](packs/agent-workflow-suite.pack.json) |
+| `aboard.pack.agent-workflow-suite` | 智能体核心运行时套装 | `agent-runtime` | `agent-runtime`（推荐，工作流编排内核已内置于 Host `workflow/2`） | [`packs/agent-workflow-suite.pack.json`](packs/agent-workflow-suite.pack.json) |
 | `aboard.pack.notification-channels` | 官方外发通知渠道套装 | `notification-channel` | `general-channels`（推荐：Webhook/Email）· `im-channels`（可选：飞书/微信 ClawBot/QQ 机器人） | [`packs/notification-channels.pack.json`](packs/notification-channels.pack.json) |
 
 ---

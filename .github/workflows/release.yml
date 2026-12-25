@@ -48,7 +48,8 @@ jobs:
         run: |
           cd tools/ledgersign && GOPROXY=off go test -count=1 ./... && cd ../..
           python3 -B -m unittest tools/test_plugin_ctl.py -v
-          python3 -B tools/plugin_ctl.py check --require-ledger
+          python3 -B tools/plugin_ctl.py check
+          python3 -B tools/plugin_ctl.py verify-ledger
       - name: Install govulncheck & run license + vulnerability supply-chain audit
         shell: bash
         run: |

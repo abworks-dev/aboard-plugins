@@ -1,6 +1,6 @@
 {
   "title": "SRT 字幕知识源解析",
-  "summary": "解析 UTF-8 SubRip (.srt) 字幕文件，校验时间轴单调性与区间合法性并输出毫秒级字幕片段坐标。",
+  "summary": "解析 UTF-8 SubRip (.srt) 字幕文件，校验时间轴合法性并输出精确时间片段定位。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

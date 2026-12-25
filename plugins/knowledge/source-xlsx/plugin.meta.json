@@ -1,6 +1,6 @@
 {
   "title": "XLSX 表格知识源解析",
-  "summary": "在严格解压配额下解析 OOXML XLSX 工作表、共享字符串与公式缓存值，输出工作表与单元格区间定位。",
+  "summary": "在安全体积限制下解析 XLSX 工作表、文本内容与公式结果，输出工作表与单元格定位。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

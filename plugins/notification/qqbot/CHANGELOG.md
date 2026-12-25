@@ -2,5 +2,5 @@
 
 ## [1.0.0] - 2026-12-25
 
-- 首发 QQ 机器人开放平台通知渠道插件（`aboard.notify.qqbot`），实现 `aboard.notification-channel/1` 契约并支持控制台与工作区双作用域独立绑定。
-- 支持 `getAppAccessToken` OAuth 鉴权、QQ 群/C2C/频道三类消息外发、文本与 Markdown 格式、配额限流映射及 C-07 `unknown` 语义。
+- 首次发布 QQ 机器人开放平台通知渠道，支持控制台全局与各工作区独立配置。
+- 支持自动鉴权续期、QQ 群/私聊/频道消息推送、文本与 Markdown 模板及限流与发送异常提示。

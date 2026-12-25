@@ -1,6 +1,6 @@
 {
   "title": "PDF 文本知识源解析",
-  "summary": "从受控 PDF 附件中提取分页纯文本、ToUnicode CJK 字符映射与页码标签定位，拒绝加密或含嵌入脚本文件。",
+  "summary": "从 PDF 附件中提取分页纯文本、中文字符映射与页码定位，自动拦截加密或含嵌入脚本的文件。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",

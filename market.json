@@ -4,7 +4,7 @@
   "items": [
     {
       "id": "aboard.agent.runtime.eino-adk",
-      "title": "Eino ADK 智能体运行时",
+      "title": "智能体多轮运行引擎（Eino ADK）",
       "version": "1.1.0",
       "format": "aboard.plugin.v2",
       "category": "agent-runtime",
@@ -20,7 +20,7 @@
       "contracts": [
         "aboard.agent-runtime/1"
       ],
-      "summary": "提供基于 Eino ADK 的多轮会话、Host 模型网关调用、受控取消与工作区业务工具编排运行时。",
+      "summary": "提供受控多轮智能体会话、统一模型网关调用、安全取消与工作区业务工具编排能力。",
       "license": "Apache-2.0",
       "path": "plugins/agent/eino-adk",
       "readme": "plugins/agent/eino-adk/README.md",
@@ -39,15 +39,15 @@
           "version": "1.1.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/agent/eino-adk`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.agent-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "统一为 Apache-2.0 开源许可，完善多轮会话与业务工具编排体验。",
+            "支持 Windows 与 Linux 双平台离线安装，提升运行稳定性与模型网关兼容性。"
           ]
         }
       ]
     },
     {
       "id": "aboard.business.desk",
-      "title": "确定性业务工作台引擎",
+      "title": "业务工作台核算引擎",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "business",
@@ -61,7 +61,7 @@
       "contracts": [
         "aboard.tool/2"
       ],
-      "summary": "纯 Go 标准库离线确定性业务工作台插件，提供读书会分桌（guest.v1）与闲鱼数码上架台（xianyu.v1/xianyu.v2）的页面定义、字段校验、默认设置与结果核算。",
+      "summary": "提供离线业务工作台页面定义、字段校验、默认参数与确定性费用/利润核算，适用于读书会分桌与二手数码上架等场景。",
       "license": "Apache-2.0",
       "path": "plugins/business/desk",
       "readme": "plugins/business/desk/README.md",
@@ -80,16 +80,15 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布确定性业务工作台插件 `aboard.business.desk@1.0.0`（`plugins/business/desk`，许可证 `Apache-2.0`）。",
-            "完整外置读书会分桌（`guest.v1`）与闲鱼数码上架台（`xianyu.v1`、`xianyu.v2`）页面定义、严格字段校验、默认设置与确定性核算逻辑，提供 `business.desk.page` 与 `business.desk.evaluate` 两个 `aboard.tool/2` 工作区动作。",
-            "仅依赖 Go `1.27.2` 标准库与锁定 `pluginsdk/v2@v2.4.0`（零第三方依赖、零直接网络），支持 `windows-amd64` 与 `linux-amd64` 离线可复现构建。"
+            "首次发布业务工作台核算引擎，支持读书会分桌与二手数码上架台的页面配置与结果核算。",
+            "支持离线本地运行与严格字段校验，覆盖 Windows 与 Linux 双平台。"
           ]
         }
       ]
     },
     {
       "id": "aboard.knowledge.connector.external",
-      "title": "外部知识连接器与 DSL 转换器",
+      "title": "外部知识库连接与迁移工具",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
@@ -104,7 +103,7 @@
       "contracts": [
         "aboard.tool/2"
       ],
-      "summary": "纯 Go 标准库离线外部知识连接与治理参考插件（K-011/K-015），提供外发查询最小化校验、上游结果版本/来源校验与引用线索分级，以及 Dify/RAGFlow 知识管道 DSL 离线差异转换与凭据剥离。",
+      "summary": "提供外部知识库最小化查询、来源与版本一致性检查、引用可信度分级，以及 Dify / RAGFlow 知识管道离线迁移与敏感凭据自动剥离。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/external-connector",
       "readme": "plugins/knowledge/external-connector/README.md",
@@ -123,16 +122,15 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布外部知识连接器与离线 DSL 转换参考插件 `aboard.knowledge.connector.external@1.0.0`（`plugins/knowledge/external-connector`，许可证 `Apache-2.0`）。",
-            "实现 3 个 `aboard.tool/2` 工作区动作：`external.knowledge.prepare-query`（外发最小查询与凭据/跨工作区阻断）、`external.knowledge.verify-result`（固定实例/资源/版本校验与 `verifiable_citation` / `unverified_clue` 分级）以及 `external.knowledge.convert-dsl`（Dify/RAGFlow 管道离线四分类差异转换与凭据剥离）。",
-            "仅依赖 Go `1.27.2` 标准库与锁定 `pluginsdk/v2@v2.4.0`（零第三方依赖、零直接网络），支持 `windows-amd64` 与 `linux-amd64` 离线可复现构建。"
+            "首次发布外部知识库连接与迁移工具，支持外发查询最小化校验与跨工作区隔离。",
+            "支持上游结果版本检查、可验证引用与普通线索分级，以及 Dify / RAGFlow 知识管道离线转换与凭据剥离。"
           ]
         }
       ]
     },
     {
       "id": "aboard.knowledge.embedding.gateway",
-      "title": "模型驱动知识向量网关插件",
+      "title": "模型驱动知识向量插件",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
@@ -149,7 +147,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "纯 Go 标准库离线知识向量化协处理器（knowledge.embedding），零密钥、零直接网络访问，提供文档批切分（prepare-batches）、Host 代理模型向量打包校验（pack-embeddings）与模型指纹绑定混合检索评分（score-query）。",
+      "summary": "提供文档切分、经本机服务代理的模型向量化打包与混合检索评分，不直接联网且不接触原始密钥。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/embedding-gateway",
       "readme": "plugins/knowledge/embedding-gateway/README.md",
@@ -168,9 +166,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布独立模型驱动知识向量网关插件 `aboard.knowledge.embedding.gateway@1.0.0`（`plugins/knowledge/embedding-gateway`，许可证 `Apache-2.0`）。",
-            "实现 3 个严格类型化 stdio 帧操作（32 MiB 边界、零密钥、零直接网络）：`prepare-batches`、`pack-embeddings` 与 `score-query`，完整支持 Host 代理模型向量打包、L2 归一化校验、模型与维度漂移阻断以及授权来源过滤。",
-            "仅依赖 Go `1.27.2` 标准库与锁定 `pluginsdk/knowledge@v1.0.0`，提供 `windows-amd64` 与 `linux-amd64` 离线双缓存可复现构建。"
+            "首次发布模型驱动知识向量插件，支持文档分批向量化、模型维度一致性保护与混合检索评分。",
+            "支持离线本地运行与授权来源过滤，覆盖 Windows 与 Linux 双平台。"
           ]
         }
       ]
@@ -193,7 +190,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "为已有文本及 TXT、PDF、XLSX、SRT、VTT 解析单元构建可复现词项索引，完整保留原文档精确位置坐标。",
+      "summary": "为工作区文本及 TXT、PDF、XLSX、SRT、VTT 文档构建稳定词项索引，完整保留原文精确位置坐标。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/index-attachment",
       "readme": "plugins/knowledge/index-attachment/README.md",
@@ -212,8 +209,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/index-attachment`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持为工作区文本及常见文档、表格与字幕文件构建词项索引并保留精确原文定位。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -237,7 +234,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "纯 Go 标准库离线语义向量索引插件，为已有文本及 TXT、PDF、XLSX、SRT、VTT 解析单元构建 128 维 L2 归一化 int8 量化向量（semantic-vec-v1）及 index-v1 兼容索引，单单元零跨源信息泄漏并保留精确引用坐标。",
+      "summary": "离线为工作区文本及 TXT、PDF、XLSX、SRT、VTT 文档构建本地语义向量与兼容词项索引，跨来源数据严格隔离并保留精确引用位置。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/semantic-index",
       "readme": "plugins/knowledge/semantic-index/README.md",
@@ -256,16 +253,15 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布纯 Go 标准库离线语义向量索引插件 `aboard.knowledge.index.semantic@1.0.0`（`plugins/knowledge/semantic-index`，许可证 `Apache-2.0`）。",
-            "支持 `semantic-vec-v1`（每单元独立 128 维 L2 归一化 int8 量化向量 `vec1:<base64>`，零跨源 IDF 泄漏）与 `index-v1`（严格逐字子串，兼容 Host 局部视图校验），覆盖 `existing`、`srt`、`vtt`、`txt`、`xlsx` 与 `pdf-text` 全源类型。",
-            "基于 `pluginsdk v2.4.0` 与 `pluginsdk/knowledge v1.0.0`（契约 `aboard.knowledge-runtime/1`），提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "首次发布本地语义向量索引构建器，支持为文本、PDF、表格与字幕文档离线生成紧凑语义向量。",
+            "保持各来源文档独立隔离并完整保留原文引用定位，支持 Windows 与 Linux 双平台。"
           ]
         }
       ]
     },
     {
       "id": "aboard.knowledge.retrieval.semantic",
-      "title": "知识语义向量混合检索器",
+      "title": "知识语义混合检索器",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
@@ -282,7 +278,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "纯 Go 标准库离线语义向量与词项混合检索插件，支持 semantic-vec-v1 预计算量化向量与 index-v1 即时向量评分，实现中英跨语、同义词与模糊词形召回，严格校验可验证 UTF-8 引用区间、内外绑定隔离与撤销集合过滤。",
+      "summary": "结合本地语义向量与词项评分执行混合检索，支持中英跨语、同义词与模糊表述匹配，并严格过滤未授权或已移除来源。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/semantic-retrieval",
       "readme": "plugins/knowledge/semantic-retrieval/README.md",
@@ -301,9 +297,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布纯 Go 标准库离线语义向量混合检索插件 `aboard.knowledge.retrieval.semantic@1.0.0`（`plugins/knowledge/semantic-retrieval`，许可证 `Apache-2.0`）。",
-            "支持 `semantic-vec-v1` 预计算 128 维 int8 量化向量解码与 `index-v1` 即时向量化，采用余弦相似度与词项混合排序（`0.65 * cosine + 0.35 * lexical`），并在零字面重合场景下定位精确可验证 UTF-8 引用字节区间。",
-            "严格强制外层平台 `frame.Generation` 与内层索引 UUID 解耦、内外包与配置摘要分离、规范产物 SHA-256 校验与 `allowed` 撤销集合隔离。"
+            "首次发布语义与词项混合检索器，支持中英跨语与同义词召回并定位精确原文片段。",
+            "强制执行授权范围过滤与完整性校验，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -326,7 +321,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "在已发布且授权可见的知识索引快照上执行中日韩双字与拉丁词项检索，返回 UTF-8 字节区间与细粒度引用定位。",
+      "summary": "在已授权的知识索引上执行中文与英文词项检索，返回精确高亮区间与原文出处定位。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/retrieval-terms",
       "readme": "plugins/knowledge/retrieval-terms/README.md",
@@ -345,8 +340,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/retrieval-terms`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持在已授权知识索引上执行中英文词项检索并返回精确原文定位。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -369,7 +364,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "从受控 PDF 附件中提取分页纯文本、ToUnicode CJK 字符映射与页码标签定位，拒绝加密或含嵌入脚本文件。",
+      "summary": "从 PDF 附件中提取分页纯文本、中文字符映射与页码定位，自动拦截加密或含嵌入脚本的文件。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-pdf",
       "readme": "plugins/knowledge/source-pdf/README.md",
@@ -388,8 +383,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/source-pdf`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持提取 PDF 分页纯文本与页码定位，并拒绝加密或含内嵌脚本文件。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -412,7 +407,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "解析 UTF-8 SubRip (.srt) 字幕文件，校验时间轴单调性与区间合法性并输出毫秒级字幕片段坐标。",
+      "summary": "解析 UTF-8 SubRip (.srt) 字幕文件，校验时间轴合法性并输出精确时间片段定位。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-srt",
       "readme": "plugins/knowledge/source-srt/README.md",
@@ -431,8 +426,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/source-srt`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持解析 SRT 字幕文件并输出精确时间轴片段定位。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -455,7 +450,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "将 UTF-8 纯文本附件按空行分段切分为带精确起止行号的知识单元，供知识索引与检索消费。",
+      "summary": "将 UTF-8 纯文本附件按段落切分为带精确起止行号的知识片段，供知识索引与检索使用。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-txt",
       "readme": "plugins/knowledge/source-txt/README.md",
@@ -474,8 +469,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/source-txt`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持将纯文本文件按段落切分并保留精确起止行号定位。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -498,7 +493,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "解析 UTF-8 WebVTT (.vtt) 字幕文件，过滤注释与样式块，提取毫秒时间轴与命名 Cue 定位信息。",
+      "summary": "解析 UTF-8 WebVTT (.vtt) 字幕文件，自动过滤注释与样式块，提取精确时间轴与字幕片段定位。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-vtt",
       "readme": "plugins/knowledge/source-vtt/README.md",
@@ -517,8 +512,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/source-vtt`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持解析 WebVTT 字幕文件，过滤注释与样式并保留精确时间轴定位。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -541,7 +536,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "在严格解压配额下解析 OOXML XLSX 工作表、共享字符串与公式缓存值，输出工作表与单元格区间定位。",
+      "summary": "在安全体积限制下解析 XLSX 工作表、文本内容与公式结果，输出工作表与单元格定位。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/source-xlsx",
       "readme": "plugins/knowledge/source-xlsx/README.md",
@@ -560,8 +555,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "迁移至标准对称插件路径 `plugins/knowledge/source-xlsx`，开源许可证统一为 `Apache-2.0`。",
-            "升级至 `pluginsdk v2.4.0` 与统一领域契约 `aboard.knowledge-runtime/1`，提供 `windows-amd64` 与 `linux-amd64` 双平台离线可复现安装包。"
+            "支持解析 XLSX 工作表内容与公式缓存结果，并保留工作表与单元格定位。",
+            "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
@@ -584,7 +579,7 @@
       "contracts": [
         "aboard.notification-channel/1"
       ],
-      "summary": "基于纯 Go 标准库 net/smtp 与 crypto/tls 的零 CGO、零外部依赖外发邮件通知渠道，支持 STARTTLS/隐式 TLS、PLAIN/LOGIN 认证、MIME UTF-8 多部分模板与严格防头注入。",
+      "summary": "外发 SMTP 邮件通知渠道，支持 STARTTLS / 隐式 TLS 加密、账号密码认证、纯文本与 HTML 邮件模板及邮件头安全防护。",
       "license": "Apache-2.0",
       "path": "plugins/notification/email",
       "readme": "plugins/notification/email/README.md",
@@ -603,8 +598,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首发纯 Go 标准库 SMTP 邮件通知渠道插件（`aboard.notify.email`），实现 `aboard.notification-channel/1` 契约并支持控制台与工作区双作用域独立绑定。",
-            "支持 STARTTLS 与隐式 TLS (SMTPS)、PLAIN/LOGIN 认证、MIME UTF-8 `text/plain` + `text/html` 多部分模板、严格 CRLF 头注入防护及 C-07 `unknown` 语义映射。"
+            "首次发布 SMTP 邮件通知渠道，支持控制台全局与各工作区独立配置。",
+            "支持 STARTTLS 与隐式 TLS 加密、纯文本与 HTML 模板、邮件头安全校验及发送结果异常提示。"
           ]
         }
       ]
@@ -627,7 +622,7 @@
       "contracts": [
         "aboard.notification-channel/1"
       ],
-      "summary": "支持飞书自定义群机器人 Webhook（含可选 HMAC-SHA256 签名）与开放平台应用消息 API（tenant_access_token + im/v1/messages）双模式，提供富交互卡片与纯文本模板。",
+      "summary": "支持飞书自定义群机器人 Webhook（含可选签名校验）与开放平台应用消息双模式，提供富交互卡片与纯文本通知模板。",
       "license": "Apache-2.0",
       "path": "plugins/notification/feishu",
       "readme": "plugins/notification/feishu/README.md",
@@ -646,8 +641,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首发飞书 / Lark 通知渠道插件（`aboard.notify.feishu`），实现 `aboard.notification-channel/1` 契约并支持控制台与工作区双作用域独立绑定。",
-            "支持自定义群机器人 Webhook（含可选 HMAC-SHA256 签名）与开放平台应用消息（`tenant_access_token` + `im/v1/messages`）双模式，以及交互卡片与纯文本模板。"
+            "首次发布飞书 / Lark 通知渠道，支持控制台全局与各工作区独立配置。",
+            "支持群机器人 Webhook 签名校验、应用消息推送，以及富交互卡片与纯文本模板。"
           ]
         }
       ]
@@ -670,7 +665,7 @@
       "contracts": [
         "aboard.notification-channel/1"
       ],
-      "summary": "基于腾讯官方 QQ 机器人开放平台的外发通知渠道，支持 OAuth 令牌自动续期、QQ 群/C2C/频道消息外发、文本与 Markdown 格式及配额限流映射。",
+      "summary": "基于腾讯官方 QQ 机器人开放平台的外发通知渠道，支持令牌自动续期、QQ 群/私聊/频道消息推送、文本与 Markdown 格式及限流提示。",
       "license": "Apache-2.0",
       "path": "plugins/notification/qqbot",
       "readme": "plugins/notification/qqbot/README.md",
@@ -689,8 +684,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首发 QQ 机器人开放平台通知渠道插件（`aboard.notify.qqbot`），实现 `aboard.notification-channel/1` 契约并支持控制台与工作区双作用域独立绑定。",
-            "支持 `getAppAccessToken` OAuth 鉴权、QQ 群/C2C/频道三类消息外发、文本与 Markdown 格式、配额限流映射及 C-07 `unknown` 语义。"
+            "首次发布 QQ 机器人开放平台通知渠道，支持控制台全局与各工作区独立配置。",
+            "支持自动鉴权续期、QQ 群/私聊/频道消息推送、文本与 Markdown 模板及限流与发送异常提示。"
           ]
         }
       ]
@@ -713,7 +708,7 @@
       "contracts": [
         "aboard.notification-channel/1"
       ],
-      "summary": "向自定义 HTTP/HTTPS JSON Webhook 发送经 Host 脱敏的外发通知，支持自定义方法与请求头、HMAC-SHA256 签名、Idempotency-Key 幂等头与 C-07 unknown 语义。",
+      "summary": "向自定义 HTTP/HTTPS JSON Webhook 发送脱敏外发通知，支持自定义请求方法与请求头、HMAC-SHA256 签名、幂等键与内网地址拦截保护。",
       "license": "Apache-2.0",
       "path": "plugins/notification/webhook",
       "readme": "plugins/notification/webhook/README.md",
@@ -732,8 +727,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首发通用 JSON Webhook 通知渠道插件（`aboard.notify.webhook`），实现 `aboard.notification-channel/1` 契约并支持控制台与工作区双作用域独立绑定。",
-            "支持自定义 HTTP 方法与请求头、HMAC-SHA256 签名（`X-Aboard-Signature-256`）、`Idempotency-Key` 幂等头、SSRF 保护及 C-07 `unknown` 语义映射。"
+            "首次发布通用 JSON Webhook 通知渠道，支持控制台全局与各工作区独立配置。",
+            "支持自定义方法与请求头、HMAC-SHA256 签名、幂等请求头、SSRF 拦截保护及发送异常状态提示。"
           ]
         }
       ]
@@ -757,7 +752,7 @@
       "contracts": [
         "aboard.notification-channel/1"
       ],
-      "summary": "基于腾讯微信官方 ClawBot iLink 协议的受控外发通知渠道，支持扫码登录绑定（qr_init/qr_status）、4000 字符 UTF-8 安全分片/截断与 C-07 unknown 语义。",
+      "summary": "基于微信 ClawBot iLink 协议的受控外发通知渠道，支持扫码登录绑定、长消息安全分片与会话失效提醒。",
       "license": "Apache-2.0",
       "path": "plugins/notification/wechat-clawbot",
       "readme": "plugins/notification/wechat-clawbot/README.md",
@@ -776,8 +771,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首发微信 ClawBot (iLink) 通知渠道插件（`aboard.notify.wechat-clawbot`），实现 `aboard.notification-channel/1` 契约并支持控制台与工作区双作用域独立绑定。",
-            "支持 iLink 二维码扫码绑定辅助、4000 字符 UTF-8 安全分片/截断、会话失效识别与 C-07 `unknown` 语义映射。"
+            "首次发布微信 ClawBot (iLink) 通知渠道，支持控制台全局与各工作区独立配置。",
+            "支持二维码扫码绑定、长消息 UTF-8 安全分片、会话失效识别及发送异常状态提示。"
           ]
         }
       ]
@@ -787,7 +782,7 @@
       "title": "n8n 外部工作流适配器",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
-      "category": "workflow-engine",
+      "category": "workflow-integration",
       "tags": [
         "workflow",
         "n8n",
@@ -798,7 +793,7 @@
       "contracts": [
         "aboard.tool/2"
       ],
-      "summary": "纯 Go 标准库离线外部工作流适配器插件，为受控预批 n8n 生产工作流提供发布核验、受限订单派发与只读结果核查，严格执行来源/回环/请求头隔离与有界严格 JSON 校验。",
+      "summary": "连接预先核准的 n8n 外部工作流，提供发布状态检查、受控订单派发与只读执行查询，并执行严格的来源与请求头安全隔离。",
       "license": "Apache-2.0",
       "path": "plugins/workflow/n8n-adapter",
       "readme": "plugins/workflow/n8n-adapter/README.md",
@@ -817,19 +812,18 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布 n8n 外部工作流适配器插件 `aboard.workflow.adapter.n8n@1.0.0`（`plugins/workflow/n8n-adapter`，许可证 `Apache-2.0`）。",
-            "实现 3 个 `aboard.tool/2` 工作区动作：`workflow.n8n.check-publication`（发布版本与节点校验）、`workflow.n8n.dispatch-order`（预核验受限订单派发）与 `workflow.n8n.lookup-order`（只读执行核查与精确金额校验）。",
-            "完整保留 URL/来源/字面回环/禁用重定向/API 与 Webhook 请求头隔离/有界严格 JSON 重复键阻断及 `OrderInput` 边界校验；仅依赖 Go `1.27.2` 标准库与锁定 `pluginsdk/v2@v2.4.0`（零第三方依赖），支持 `windows-amd64` 与 `linux-amd64` 离线可复现构建。"
+            "首次发布 n8n 外部工作流适配器，支持发布版本校验、受控订单派发与只读执行状态查询。",
+            "内置来源与回环地址限制、请求头隔离及严格金额/结构校验，支持 Windows 与 Linux 双平台。"
           ]
         }
       ]
     },
     {
       "id": "aboard.workflow.converter.dsl",
-      "title": "工作流 DSL 离线转换与模板三方合并器",
+      "title": "工作流迁移与模板合并工具",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
-      "category": "workflow-engine",
+      "category": "workflow-integration",
       "tags": [
         "workflow",
         "dsl",
@@ -841,7 +835,7 @@
       "contracts": [
         "aboard.tool/2"
       ],
-      "summary": "纯 Go 标准库离线工作流 DSL 转换与可移植模板三方合并参考插件（W-014/P-017），提供上游节点映射预览与凭据/Webhook 密钥剥离，以及自动剔除凭据、授权、工作区标识与运行态的确定性三方模板合并。",
+      "summary": "离线将 Dify、Coze、n8n、Langflow 等外部工作流转换为本机流程草案并自动剥离敏感凭据，同时支持工作区模板的三方差异合并。",
       "license": "Apache-2.0",
       "path": "plugins/workflow/dsl-converter",
       "readme": "plugins/workflow/dsl-converter/README.md",
@@ -860,9 +854,8 @@
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布工作流 DSL 离线转换与模板三方合并参考插件 `aboard.workflow.converter.dsl@1.0.0`（`plugins/workflow/dsl-converter`，许可证 `Apache-2.0`）。",
-            "实现 2 个 `aboard.tool/2` 工作区动作：`workflow.dsl.convert-preview`（Dify/Coze/n8n/Langflow 离线节点 `mapped`/`rewritten`/`unsupported` 分类、凭据与 Webhook 密钥剥离及必需不支持节点发布阻断）和 `template.merge.preview`（确定性 `base`/`local`/`upstream` 三方合并、冲突明示及凭据/授权/工作区标识/运行态字段剔除）。",
-            "仅依赖 Go `1.27.2` 标准库与锁定 `pluginsdk/v2@v2.4.0`（零第三方依赖、零直接网络），支持 `windows-amd64` 与 `linux-amd64` 离线可复现构建。"
+            "首次发布工作流迁移与模板合并工具，支持 Dify、Coze、n8n、Langflow 工作流节点映射预览与敏感凭据自动剥离。",
+            "支持可移植模板的三方合并与冲突标注，自动剔除凭据、授权与运行态信息。"
           ]
         }
       ]
@@ -871,12 +864,11 @@
   "packs": [
     {
       "id": "aboard.pack.agent-workflow-suite",
-      "title": "智能体与工作流核心运行时套装",
-      "summary": "配齐受控多轮智能体运行时（工作流编排内核已内置于 Host workflow/2）。",
+      "title": "智能体核心运行时套装",
+      "summary": "一键配齐受控多轮智能体运行引擎（工作流编排与执行内核已内置于本机服务，无需另装引擎插件）。",
       "category": "agent-runtime",
       "tags": [
         "agent",
-        "workflow",
         "eino",
         "pack"
       ],
@@ -897,7 +889,7 @@
     {
       "id": "aboard.pack.knowledge-local",
       "title": "本地文档知识库标准套装",
-      "summary": "一键配齐文档解析、可复现词项索引与 CJK 精确引用检索闭环。",
+      "summary": "一键配齐常见文档解析、词项索引与中文精确引用检索能力。",
       "category": "knowledge-capability",
       "tags": [
         "knowledge",
@@ -950,7 +942,7 @@
     {
       "id": "aboard.pack.notification-channels",
       "title": "官方外发通知渠道套装",
-      "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持控制台与各工作区双作用域独立绑定。",
+      "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持全局与各工作区独立配置。",
       "category": "notification-channel",
       "tags": [
         "notification",

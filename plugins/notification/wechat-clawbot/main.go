@@ -80,7 +80,7 @@ func (w *clawbotWorker) Describe() notification.DescribeResponse {
 				Label:       "iLink Bot Token",
 				Type:        "string",
 				Required:    true,
-				Description: "由微信扫码绑定下发并由 Host 加密托管的 bot_token。",
+				Description: "由微信扫码绑定下发并由本机服务加密保管的令牌。",
 			},
 		},
 		RedactionLevels: []notification.RedactionLevel{

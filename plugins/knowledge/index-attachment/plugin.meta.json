@@ -1,6 +1,6 @@
 {
   "title": "知识附件索引构建器",
-  "summary": "为已有文本及 TXT、PDF、XLSX、SRT、VTT 解析单元构建可复现词项索引，完整保留原文档精确位置坐标。",
+  "summary": "为工作区文本及 TXT、PDF、XLSX、SRT、VTT 文档构建稳定词项索引，完整保留原文精确位置坐标。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",
