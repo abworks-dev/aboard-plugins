@@ -1,0 +1,26 @@
+{
+  "title": "确定性业务工作台引擎",
+  "summary": "纯 Go 标准库离线确定性业务工作台插件，提供读书会分桌（guest.v1）与闲鱼数码上架台（xianyu.v1/xianyu.v2）的页面定义、字段校验、默认设置与结果核算。",
+  "category": "business",
+  "tags": [
+    "business",
+    "desk",
+    "guest",
+    "resale"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.business.desk",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/business/desk",
+  "license": "Apache-2.0",
+  "actions": [
+    {
+      "id": "business.desk.page",
+      "label": "Resolve Deterministic Business Desk Page Definition",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "templateKey": { "type": "string", "maxLength": 64 }
+        },
+        "required": ["templateKey"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "found": { "type": "boolean" },
+          "pageKey": { "type": "string", "maxLength": 64 },
+          "pageJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": ["found", "pageKey", "pageJson"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "business.desk.evaluate",
+      "label": "Validate and Evaluate Business Desk Action",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "templateKey": { "type": "string", "maxLength": 64 },
+          "actionKey": { "type": "string", "maxLength": 64 },
+          "valuesJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": ["templateKey", "actionKey", "valuesJson"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "valid": { "type": "boolean" },
+          "pageKey": { "type": "string", "maxLength": 64 },
+          "actionKey": { "type": "string", "maxLength": 64 },
+          "status": { "type": "string", "maxLength": 64 },
+          "formal": { "type": "boolean" },
+          "title": { "type": "string", "maxLength": 256 },
+          "subtitle": { "type": "string", "maxLength": 512 },
+          "valuesJson": { "type": "string", "maxLength": 8192 },
+          "outputsJson": { "type": "string", "maxLength": 8192 },
+          "issuesJson": { "type": "string", "maxLength": 8192 }
+        },
+        "required": [
+          "valid",
+          "pageKey",
+          "actionKey",
+          "status",
+          "formal",
+          "title",
+          "subtitle",
+          "valuesJson",
+          "outputsJson",
+          "issuesJson"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

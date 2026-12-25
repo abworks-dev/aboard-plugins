@@ -1,0 +1,26 @@
+{
+  "title": "飞书 / Lark 通知渠道",
+  "summary": "支持飞书自定义群机器人 Webhook（含可选 HMAC-SHA256 签名）与开放平台应用消息 API（tenant_access_token + im/v1/messages）双模式，提供富交互卡片与纯文本模板。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "feishu",
+    "lark"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

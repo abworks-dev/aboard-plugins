@@ -1,0 +1,29 @@
+{
+  "key": "xianyu.v1",
+  "id": "767d67f3-0bc6-4123-9d71-9543eb43fd19",
+  "version": "1",
+  "title": "闲鱼运营",
+  "entries": [
+    {
+      "id": "knowledge",
+      "label": "商品资料检索",
+      "provider": "local.bm25",
+      "contract": "knowledge.sources.v1",
+      "requires": []
+    },
+    {
+      "id": "analyst",
+      "label": "客服资料摘录",
+      "provider": "local.eino",
+      "contract": "analysis.extract.v1",
+      "requires": []
+    },
+    {
+      "id": "workflow",
+      "label": "运营资料统计",
+      "provider": "local.digest",
+      "contract": "workflow.digest.v1",
+      "requires": []
+    }
+  ]
+}

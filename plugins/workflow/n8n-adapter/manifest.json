@@ -1,0 +1,139 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.workflow.adapter.n8n",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/workflow/n8n-adapter",
+  "license": "Apache-2.0",
+  "actions": [
+    {
+      "id": "workflow.n8n.check-publication",
+      "label": "Verify Approved n8n Workflow Publication",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "baseUrl": { "type": "string", "maxLength": 2048 },
+          "workflowId": { "type": "string", "maxLength": 128 },
+          "versionId": { "type": "string", "maxLength": 128 },
+          "webhookPath": { "type": "string", "maxLength": 128 },
+          "resultNode": { "type": "string", "maxLength": 128 },
+          "apiKey": { "type": "string", "maxLength": 4096 },
+          "webhookKey": { "type": "string", "maxLength": 4096 }
+        },
+        "required": [
+          "baseUrl",
+          "workflowId",
+          "versionId",
+          "webhookPath",
+          "resultNode",
+          "apiKey",
+          "webhookKey"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "outcome": { "type": "string", "maxLength": 32 },
+          "active": { "type": "boolean" },
+          "versionMatched": { "type": "boolean" }
+        },
+        "required": ["outcome", "active", "versionMatched"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "workflow.n8n.dispatch-order",
+      "label": "Dispatch Order Input to Approved n8n Production Webhook",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "baseUrl": { "type": "string", "maxLength": 2048 },
+          "workflowId": { "type": "string", "maxLength": 128 },
+          "versionId": { "type": "string", "maxLength": 128 },
+          "webhookPath": { "type": "string", "maxLength": 128 },
+          "resultNode": { "type": "string", "maxLength": 128 },
+          "apiKey": { "type": "string", "maxLength": 4096 },
+          "webhookKey": { "type": "string", "maxLength": 4096 },
+          "operationId": { "type": "string", "maxLength": 64 },
+          "quantity": { "type": "integer" },
+          "unitPriceCents": { "type": "integer" },
+          "discountCents": { "type": "integer" }
+        },
+        "required": [
+          "baseUrl",
+          "workflowId",
+          "versionId",
+          "webhookPath",
+          "resultNode",
+          "apiKey",
+          "webhookKey",
+          "operationId",
+          "quantity",
+          "unitPriceCents",
+          "discountCents"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "outcome": { "type": "string", "maxLength": 32 },
+          "executionId": { "type": "string", "maxLength": 128 }
+        },
+        "required": ["outcome", "executionId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "workflow.n8n.lookup-order",
+      "label": "Lookup Approved n8n Order Execution Result",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "baseUrl": { "type": "string", "maxLength": 2048 },
+          "workflowId": { "type": "string", "maxLength": 128 },
+          "versionId": { "type": "string", "maxLength": 128 },
+          "webhookPath": { "type": "string", "maxLength": 128 },
+          "resultNode": { "type": "string", "maxLength": 128 },
+          "apiKey": { "type": "string", "maxLength": 4096 },
+          "webhookKey": { "type": "string", "maxLength": 4096 },
+          "operationId": { "type": "string", "maxLength": 64 },
+          "executionId": { "type": "string", "maxLength": 128 },
+          "quantity": { "type": "integer" },
+          "unitPriceCents": { "type": "integer" },
+          "discountCents": { "type": "integer" }
+        },
+        "required": [
+          "baseUrl",
+          "workflowId",
+          "versionId",
+          "webhookPath",
+          "resultNode",
+          "apiKey",
+          "webhookKey",
+          "operationId",
+          "executionId",
+          "quantity",
+          "unitPriceCents",
+          "discountCents"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "outcome": { "type": "string", "maxLength": 32 },
+          "operationId": { "type": "string", "maxLength": 64 },
+          "amountCents": { "type": "integer" },
+          "formattedAmount": { "type": "string", "maxLength": 64 }
+        },
+        "required": ["outcome", "operationId", "amountCents", "formattedAmount"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

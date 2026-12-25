@@ -1,0 +1,26 @@
+{
+  "title": "通用 JSON Webhook 通知渠道",
+  "summary": "向自定义 HTTP/HTTPS JSON Webhook 发送经 Host 脱敏的外发通知，支持自定义方法与请求头、HMAC-SHA256 签名、Idempotency-Key 幂等头与 C-07 unknown 语义。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "webhook",
+    "http"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

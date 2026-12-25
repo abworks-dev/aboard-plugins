@@ -1,0 +1,22 @@
+{
+  "key": "research.v1",
+  "id": "e5b366f7-82ad-4790-bf16-4e97c2a613da",
+  "version": "1",
+  "title": "资料研读",
+  "entries": [
+    {
+      "id": "knowledge",
+      "label": "资料检索",
+      "provider": "local.bm25",
+      "contract": "knowledge.sources.v1",
+      "requires": []
+    },
+    {
+      "id": "workflow",
+      "label": "检索与摘录",
+      "provider": "local.research",
+      "contract": "workflow.research.v1",
+      "requires": ["knowledge"]
+    }
+  ]
+}

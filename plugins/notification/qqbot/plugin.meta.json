@@ -1,0 +1,26 @@
+{
+  "title": "QQ 机器人开放平台通知渠道",
+  "summary": "基于腾讯官方 QQ 机器人开放平台的外发通知渠道，支持 OAuth 令牌自动续期、QQ 群/C2C/频道消息外发、文本与 Markdown 格式及配额限流映射。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "qqbot",
+    "tencent"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}

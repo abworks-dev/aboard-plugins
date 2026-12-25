@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Aboard 托管槽位配置</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #1e1e1e; color: #f3f4f6; margin: 0; padding: 12px; font-size: 13px; }
+    .group { display: grid; gap: 6px; margin-bottom: 12px; }
+    label { color: #9ca3af; font-size: 12px; }
+    select { background: #111827; color: #f9fafb; border: 1px solid #374151; border-radius: 6px; padding: 6px 8px; }
+    .hint { color: #9ca3af; font-size: 12px; line-height: 1.5; background: #111827; border: 1px solid #374151; border-radius: 8px; padding: 8px; }
+  </style>
+</head>
+<body>
+  <div class="group">
+    <label for="slotKey">托管槽位编号（由 Aboard 工作区动态填充）</label>
+    <select id="slotKey"></select>
+  </div>
+  <div class="group">
+    <label for="mode">键位角色</label>
+    <select id="mode">
+      <option value="managed_slot">托管槽位（随工作区自动换肤与绑定动作）</option>
+      <option value="context_indicator">工作区上下文指示键</option>
+    </select>
+  </div>
+  <div class="hint">
+    提示：具体绑定的工作流、智能体快捷指令与防误触策略请在 Aboard 工作区「配置 → 接入 → 设备与路由」中设置，无需在此重复维护。
+  </div>
+  <script>
+    const slotEl = document.getElementById('slotKey');
+    const modeEl = document.getElementById('mode');
+    for (let i = 1; i <= 32; i++) {
+      const key = 'key_' + String(i).padStart(2, '0');
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = 'Slot ' + i + ' (' + key + ')';
+      slotEl.appendChild(opt);
+    }
+    for (let i = 1; i <= 8; i++) {
+      const key = 'dial_0' + i;
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = 'Dial ' + i + ' (' + key + ')';
+      slotEl.appendChild(opt);
+    }
+    let ws = null, ctx = '', settings = {};
+    function save() {
+      settings = { slotKey: slotEl.value, mode: modeEl.value };
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ event: 'setSettings', context: ctx, payload: settings }));
+      }
+    }
+    slotEl.addEventListener('change', save);
+    modeEl.addEventListener('change', save);
+    window.connectElgatoStreamDeckSocket = function(port, uuid, registerEvent, _info, actionInfo) {
+      const parsed = JSON.parse(actionInfo || '{}');
+      ctx = parsed.context || uuid;
+      settings = parsed.payload?.settings || {};
+      if (settings.slotKey) slotEl.value = settings.slotKey;
+      if (settings.mode) modeEl.value = settings.mode;
+      ws = new WebSocket('ws://127.0.0.1:' + port);
+      ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
+    };
+  </script>
+</body>
+</html>

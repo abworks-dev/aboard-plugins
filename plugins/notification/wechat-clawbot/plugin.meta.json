@@ -1,0 +1,27 @@
+{
+  "title": "微信 ClawBot (iLink) 通知渠道",
+  "summary": "基于腾讯微信官方 ClawBot iLink 协议的受控外发通知渠道，支持扫码登录绑定（qr_init/qr_status）、4000 字符 UTF-8 安全分片/截断与 C-07 unknown 语义。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "wechat",
+    "clawbot",
+    "ilink"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.4.0"
+  }
+}
