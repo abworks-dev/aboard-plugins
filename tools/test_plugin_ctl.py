@@ -100,6 +100,63 @@ class PluginCtlGuardTests(unittest.TestCase):
                 [{"version": "1.0.0", "date": "2026-12-25", "notes": ["首发版本支持 UTF-8 纯文本分段解析。"]}],
             )
 
+    def test_changelog_preserves_calendar_dates_whitespace_and_notes(self):
+        for release_date in (
+            "0001-01-01", "0004-02-29", "0099-12-31", "0100-02-28", "0400-02-29",
+            "1900-02-28", "2000-02-29", "2026-04-30", "2100-02-28", "2400-02-29", "9999-12-31",
+        ):
+            with self.subTest(release_date=release_date):
+                text = (
+                    "## Overview\r\n"
+                    f"  ##\t [ 1.0.0 ] \t-\t{release_date}  \r\n"
+                    "## Changes\r\n- current\r\n"
+                    "### [Details]\r\n##[not a release]\r\n* extra\r\n"
+                    "## [0.9.0]-0001-01-01\r\n- previous\r\n"
+                )
+                self.assertEqual(
+                    plugin_ctl.parse_changelog(text, "1.0.0", "synthetic"),
+                    [
+                        {"version": "1.0.0", "date": release_date, "notes": ["current", "extra"]},
+                        {"version": "0.9.0", "date": "0001-01-01", "notes": ["previous"]},
+                    ],
+                )
+
+    def test_changelog_rejects_impossible_calendar_dates_after_valid_release(self):
+        for day in (
+            "0000-01-01", "0001-02-29", "0099-02-29", "0100-02-29", "1900-02-29",
+            "2100-02-29", "2026-02-29", "2024-02-30", "2026-04-31", "2026-06-31",
+            "2026-09-31", "2026-11-31", "2026-01-32", "2026-00-01", "2026-13-01", "2026-01-00",
+        ):
+            text = f"## [1.0.0] - 2026-12-25\n- current\n## [0.9.0] - {day}\n- previous\n"
+            with self.subTest(day=day), self.assertRaisesRegex(
+                plugin_ctl.GuardError, "synthetic: invalid CHANGELOG release date.*line 3"
+            ):
+                plugin_ctl.parse_changelog(text, "1.0.0", "synthetic")
+
+    def test_changelog_never_skips_malformed_release_headings(self):
+        valid = "## [1.0.0] - 2026-12-25\n- current\n"
+        for heading in (
+            "## [", "## [] - 2026-01-01", "## [0.9.0]", "## [0.9.0] -", "## [0.9.0 - 2026-01-01",
+            "## [0.9.0] : 2026-01-01", "## [0.9.0] - 2026-01-01 extra", "  ##\t [0.9.0] - 2026-1-1  ",
+            "## [0.9.0] - 2026-01-1", "## [0.9.0] - 001-01-01", "## [0.9.0] - 10000-01-01",
+            "## [0.9.0] - 20260101", "## [0.9.0] - 2026-W01-1", "## [0.9.0] - 2026/01/01",
+            "## [0.9.0] - ２０２６-01-01", "## [0.9.0] - 2026-٠١-01", "## [0.9.0] - 2026-01-０１",
+        ):
+            malformed = f"{heading}\n- must not leak\n"
+            for line, text in ((1, malformed + valid), (3, valid + malformed)):
+                with self.subTest(heading=heading, line=line), self.assertRaisesRegex(
+                    plugin_ctl.GuardError, f"synthetic: invalid CHANGELOG heading on line {line},"
+                ):
+                    plugin_ctl.parse_changelog(text, "1.0.0", "synthetic")
+
+    def test_changelog_rejects_invalid_version_even_with_a_valid_date(self):
+        for version in ("bad", "0.9", "01.0.0"):
+            text = f"## [1.0.0] - 2026-12-25\n## [{version}] - 2026-01-01\n"
+            with self.subTest(version=version), self.assertRaisesRegex(
+                plugin_ctl.GuardError, "invalid CHANGELOG version heading"
+            ):
+                plugin_ctl.parse_changelog(text, "1.0.0", "synthetic")
+
     def test_rejects_mismatched_or_invalid_changelog_entries(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

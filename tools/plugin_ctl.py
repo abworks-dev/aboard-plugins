@@ -46,7 +46,8 @@ MAX_PLUGINS_PER_SLOT_LIST = 16
 ALLOWED_SPDX = {"Apache-2.0", "MIT", "BSD-3-Clause"}
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9]*)*$")
 SEMVER_PATTERN = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
-CHANGELOG_HEADING_PATTERN = re.compile(r"^##\s+\[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
+CHANGELOG_CANDIDATE_PATTERN = re.compile(r"^##\s+\[")
+CHANGELOG_HEADING_PATTERN = re.compile(r"^##\s+\[([^\]]+)\]\s*-\s*([0-9]{4}-[0-9]{2}-[0-9]{2})\s*$")
 TAG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 RELEASE_TAG_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -84,16 +85,19 @@ def parse_changelog(changelog_text: str, current_version: str, rel: str) -> list
     entries: list[dict] = []
     seen_versions: set[str] = set()
     current: dict | None = None
-    for raw_line in changelog_text.replace("\r\n", "\n").splitlines():
+    for line_no, raw_line in enumerate(changelog_text.splitlines(), start=1):
         line = raw_line.strip()
-        heading = CHANGELOG_HEADING_PATTERN.fullmatch(line)
-        if heading:
+        # A broken release header must not attach its notes to the previous release.
+        if CHANGELOG_CANDIDATE_PATTERN.match(line):
+            heading = CHANGELOG_HEADING_PATTERN.fullmatch(line)
+            if heading is None:
+                raise GuardError(f"{rel}: invalid CHANGELOG heading on line {line_no}, expected '## [x.y.z] - YYYY-MM-DD'")
             ver, release_date = heading.group(1).strip(), heading.group(2)
-            require(SEMVER_PATTERN.fullmatch(ver) is not None, f"{rel}: invalid CHANGELOG version heading {ver!r}")
+            require(SEMVER_PATTERN.fullmatch(ver) is not None, f"{rel}: invalid CHANGELOG version heading {ver!r} on line {line_no}")
             try:
                 date.fromisoformat(release_date)
             except ValueError as exc:
-                raise GuardError(f"{rel}: invalid CHANGELOG release date {release_date!r}") from exc
+                raise GuardError(f"{rel}: invalid CHANGELOG release date {release_date!r} on line {line_no}") from exc
             require(ver not in seen_versions, f"{rel}: duplicate CHANGELOG version {ver!r}")
             seen_versions.add(ver)
             require(len(entries) < 16, f"{rel}: CHANGELOG exceeds maximum 16 version entries")
