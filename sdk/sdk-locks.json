@@ -3,10 +3,10 @@
   "sdks": {
     "platform": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/v2",
-      "version": "v2.4.0",
-      "archive": "sdk/pluginsdk-v2.4.0.zip",
-      "sha256": "7cb7bda0fde866f3ffbf72355bcc614a26bb401e60af6483be021831045101f0",
-      "size": 58575
+      "version": "v2.5.0",
+      "archive": "sdk/pluginsdk-v2.5.0.zip",
+      "sha256": "be4b898e676acdbb950d513acc593330dd5588c142a70ea2e23611c7a362be78",
+      "size": 109678
     },
     "agent": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/agent",
@@ -19,8 +19,8 @@
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/knowledge",
       "version": "v1.0.0",
       "archive": "sdk/pluginsdk-knowledge-v1.0.0.zip",
-      "sha256": "b0fa38cae236efc9d68c21f957e2b6057d670ad0ca0393e6e680bca4914fd183",
-      "size": 12342
+      "sha256": "67e031e9a406d77646d1c18276dd96f64b7ff0e5920a88645dc285054bae8b7b",
+      "size": 12649
     },
     "notification": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/notification",
