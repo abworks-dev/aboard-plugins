@@ -1061,6 +1061,36 @@ class PluginCtlGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid platforms"):
                 plugin_ctl.load_and_validate_plugins(root)
 
+    def test_invalid_platforms_raise_guard_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            meta_path = root / "plugins/knowledge/source-txt/plugin.meta.json"
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+
+            invalid_cases = [
+                ["windows-amd64", {"os": "darwin"}],
+                [{"os": "windows"}],
+                ["windows-amd64", ["linux-amd64"]],
+                [["darwin-arm64"]],
+                ["windows-amd64", 123],
+                ["windows-amd64", None],
+                ["windows-amd64", True],
+                "windows-amd64",
+                {"windows-amd64": True},
+                None,
+                [],
+                ["darwin-arm64", "linux-amd64", "darwin-arm64"],
+                [*plugin_ctl.PLATFORMS, "windows-amd64"],
+                ["darwin-ppc64"],
+            ]
+            for bad_platforms in invalid_cases:
+                with self.subTest(platforms=bad_platforms):
+                    meta["platforms"] = bad_platforms
+                    meta_path.write_text(plugin_ctl.format_json(meta), encoding="utf-8")
+                    with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid platforms"):
+                        plugin_ctl.load_and_validate_plugins(root)
+
     def test_ui_app_permissions_and_max_frame_bytes_guards(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

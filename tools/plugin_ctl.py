@@ -377,7 +377,10 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
             require(isinstance(tag, str) and TAG_PATTERN.fullmatch(tag), f"{rel}: invalid tag {tag!r}")
         platforms = meta.get("platforms", [])
         require(
-            isinstance(platforms, list) and 1 <= len(platforms) <= len(PLATFORMS) and len(set(platforms)) == len(platforms) and all(p in PLATFORMS for p in platforms),
+            isinstance(platforms, list)
+            and 1 <= len(platforms) <= len(PLATFORMS)
+            and all(isinstance(p, str) and p in PLATFORMS for p in platforms)
+            and len(set(platforms)) == len(platforms),
             f"{rel}: invalid platforms {platforms!r}",
         )
         compat = meta.get("compatibility", {})
@@ -1105,6 +1108,7 @@ def isolated_go_env(work: Path, goproxy: str = "off", *, goos: str = "", goarch:
         GOMODCACHE=str(work / "gomodcache"),
         GOCACHE=str(work / "gocache"),
         GOTMPDIR=str(tmp),
+        TMPDIR=str(tmp),
         TEMP=str(tmp),
         TMP=str(tmp),
         HOME=str(home),
@@ -1301,6 +1305,54 @@ def build_plugin_round(
     return outputs
 
 
+def _run_go_tests_with_isolated_home(
+    go_bin: str,
+    src_dir: Path,
+    offline_env: dict[str, str],
+    clean_home: Path,
+    probe_dir: Path,
+    extra_env: dict[str, str],
+    ldflags: str = "",
+) -> None:
+    """Compile Go tests under offline_env, then execute binaries with HOME pointed at clean_home.
+
+    Running `go test` directly with HOME=clean_home fails on macOS because Go 1.23+ writes
+    telemetry metadata to $HOME/Library/Application Support/go/telemetry regardless of GOTELEMETRY.
+    """
+    listed = run_cmd(
+        [
+            go_bin,
+            "list",
+            "-mod=readonly",
+            "-f",
+            "{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}\t{{.ImportPath}}{{end}}",
+            "./...",
+        ],
+        src_dir,
+        offline_env,
+    )
+    pkgs = [line.split("\t", 1) for line in listed.splitlines() if "\t" in line]
+    require(bool(pkgs), f"no Go test packages found under {src_dir}")
+    test_env = dict(
+        offline_env,
+        **extra_env,
+        HOME=str(clean_home),
+        USERPROFILE=str(clean_home),
+        APPDATA=str(clean_home),
+        LOCALAPPDATA=str(clean_home),
+        XDG_CONFIG_HOME=str(clean_home),
+    )
+    ext = ".exe" if os.name == "nt" else ""
+    for idx, (pkg_dir, import_path) in enumerate(pkgs):
+        test_bin = probe_dir / f"probe-{idx}.test{ext}"
+        compile_cmd = [go_bin, "test", "-c", "-mod=readonly"]
+        if ldflags:
+            compile_cmd.append(f"-ldflags={ldflags}")
+        compile_cmd.extend(["-o", str(test_bin), import_path])
+        run_cmd(compile_cmd, src_dir, offline_env)
+        run_cmd([str(test_bin)], Path(pkg_dir), test_env)
+
+
 def probe_native_worker(
     go_bin: str,
     record: dict,
@@ -1321,9 +1373,16 @@ def probe_native_worker(
 
     slug = record["slug"]
     if slug == "agent/eino-adk":
-        test_env = dict(offline_env, ABOARD_EINO_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
-        run_cmd([go_bin, "test", "-mod=readonly", "-count=1", "./..."], src_dir, test_env)
-        require(list(clean_home.iterdir()) == [], "agent/eino-adk worker wrote unexpected files to HOME")
+        _run_go_tests_with_isolated_home(
+            go_bin,
+            src_dir,
+            offline_env,
+            clean_home,
+            probe_dir,
+            {"ABOARD_EINO_WORKER": str(isolated_worker)},
+        )
+        leaked = sorted(p.name for p in clean_home.iterdir())
+        require(not leaked, f"agent/eino-adk worker wrote unexpected files to HOME: {leaked}")
     elif slug.startswith("notification/"):
         minimal_env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
         minimal_env.update({"HOME": str(clean_home), "USERPROFILE": str(clean_home), "TEMP": str(clean_home), "TMP": str(clean_home)})
@@ -1336,9 +1395,17 @@ def probe_native_worker(
             timeout=30,
         )
         require(bad_arg.returncode != 0, f"{slug} worker must fail closed on unexpected CLI arguments")
-        test_env = dict(offline_env, ABOARD_NOTIFICATION_TEST_WORKER=str(isolated_worker), HOME=str(clean_home), USERPROFILE=str(clean_home))
-        run_cmd([go_bin, "test", "-mod=readonly", "-count=1", f"-ldflags={ldflags}", "./..."], src_dir, test_env)
-        require(list(clean_home.iterdir()) == [], f"{slug} worker wrote unexpected files to HOME")
+        _run_go_tests_with_isolated_home(
+            go_bin,
+            src_dir,
+            offline_env,
+            clean_home,
+            probe_dir,
+            {"ABOARD_NOTIFICATION_TEST_WORKER": str(isolated_worker)},
+            ldflags=ldflags,
+        )
+        leaked = sorted(p.name for p in clean_home.iterdir())
+        require(not leaked, f"{slug} worker wrote unexpected files to HOME: {leaked}")
 
 
 def _strip_markdown_code(text: str) -> str:
