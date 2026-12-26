@@ -128,7 +128,7 @@ jobs:
           python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out delivery/sbom.spdx.json
           python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public
 
-      - name: Build dual-platform packages reproducibly & record into release/plugins.json
+      - name: Build four-platform packages reproducibly & record into release/plugins.json
         shell: bash
         env:
           RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}

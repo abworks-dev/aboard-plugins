@@ -1,5 +1,14 @@
 # 当前授权记录
 
+## macOS 四平台插件构建、SDK `v2.5.0` 同步与 `macos-15` 真机 CI（`macos-four-platforms-wave4e-20261226`）
+
+- **批准来源**：用户在 2026-12-26 授权推进 Wave 4D + Wave 4E，扩展官方插件仓支持四平台（`windows-amd64`、`linux-amd64`、`darwin-arm64`、`darwin-amd64`）与 Apple Silicon `macos-15` 真机 CI。
+- **实施范围**：
+  1. 经 `tools/sync-sdk.py` 接收并锁定 Host 导出的 `github.com/abworks-dev/aboard-host/pluginsdk/v2@v2.5.0`（`sdk/pluginsdk-v2.5.0.zip`，SHA-256 `65655377aa4b38df37f195085ce039465761ff5dbc7806429d93bfe36ab8cf76`），离线刷新受影响插件 `go.mod`/`go.sum` 与 `templates/plugin-starter/`；
+  2. 扩展 `tools/plugin_ctl.py` 与 `tools/test_plugin_ctl.py` 支持四平台白名单与 `v2.4.0`/`v2.5.0` SDK 版本校验，升级全部 20 个官方插件 `plugin.meta.json` 声明四平台与 `platformSdk: "v2.5.0"` 并重新汇聚 `market.json`（零漂移校验通过）；
+  3. 扩展 `.github/workflows/check.yml` 在 `reproducible-matrix` 新增 `macos-15` 真机矩阵（覆盖 macOS 原生 Mach-O Worker 探针与 7 插件知识库矩阵探针），同步更新 `release.yml` 与 `sign-and-release.yml`。
+- **边界保持**：绝不改写不可变的历史签名账本 `release/plugins.json` 与 `release/plugins.json.sig`（签名账本校验持续通过），保留既有未提交工作，不自行提交、推送或发布。
+
 ## 设备连接中心 Phase 1：桌面控台薄桥接包（`device-connectivity-phase1-20261225`）
 
 - **批准来源**：用户在 2026-12-25 拍板按蓝图全链路实施 Phase 1（手机 PWA 伴侣 + Ulanzi Studio / Elgato Stream Deck / OpenDeck 托管槽位薄桥接）。

@@ -363,7 +363,7 @@ class PluginCtlGuardTests(unittest.TestCase):
         self.assertEqual(bundle["mode"], "all")
         self.assertEqual(len(bundle["buildPlugins"]), len(records))
 
-        single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.0", records, packs=packs)
+        single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.1", records, packs=packs)
         self.assertEqual(single["mode"], "subset")
         self.assertEqual(single["buildPlugins"], ["knowledge/source-pdf"])
 
@@ -980,6 +980,95 @@ class PluginCtlGuardTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("missing required archive", stderr_buf.getvalue())
             self.assertFalse(cli_out.exists())
+
+    def test_four_platforms_and_v250_sdk_accepted_and_unknown_platform_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            meta_path = root / "plugins/knowledge/source-txt/plugin.meta.json"
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta["platforms"] = ["windows-amd64", "linux-amd64", "darwin-arm64", "darwin-amd64"]
+            meta["compatibility"]["platformSdk"] = "v2.5.0"
+            meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+            records = plugin_ctl.load_and_validate_plugins(root)
+            self.assertEqual(len(records), 1)
+            self.assertEqual(
+                records[0]["platforms"],
+                ["windows-amd64", "linux-amd64", "darwin-arm64", "darwin-amd64"],
+            )
+            self.assertEqual(records[0]["compatibility"]["platformSdk"], "v2.5.0")
+
+            meta["platforms"] = ["windows-amd64", "freebsd-amd64"]
+            meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid platforms"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+    def test_ui_app_permissions_and_max_frame_bytes_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            bdir = root / "plugins/business/demo-ui"
+            (bdir / "ui").mkdir(parents=True)
+            (bdir / "go.mod").write_text("module github.com/abworks-dev/aboard-plugins/plugins/business/demo-ui\n\ngo 1.27.2\n", encoding="utf-8")
+            (bdir / "README.md").write_text("# Demo UI Plugin\n", encoding="utf-8")
+            (bdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-26\n\n- 首发版本支持隔离界面面板。\n", encoding="utf-8")
+            (bdir / "ui/index.html").write_text("<main><h1>Briefing</h1></main>\n", encoding="utf-8")
+            manifest_doc = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.business.demo-ui",
+                "version": "1.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/business/demo-ui",
+                "license": "Apache-2.0",
+                "maxFrameBytes": 4194304,
+                "permissions": {"storage": ["kv"], "network": False},
+                "uiApp": {
+                    "title": "Demo Panel",
+                    "entry": "ui/index.html",
+                    "allowedActions": ["demo.list"],
+                    "maxBytes": 262144,
+                    "allowForms": True,
+                },
+                "actions": [
+                    {
+                        "id": "demo.list",
+                        "label": "List",
+                        "scope": "workspace",
+                        "input": {"type": "object", "properties": {}, "additionalProperties": False},
+                        "output": {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False},
+                    }
+                ],
+            }
+            (bdir / "manifest.json").write_text(plugin_ctl.format_json(manifest_doc), encoding="utf-8")
+            (bdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "演示工作台面板",
+                        "summary": "提供隔离界面与托管存储示例。",
+                        "category": "business",
+                        "tags": ["business", "ui"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["platform"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.5.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            records = plugin_ctl.load_and_validate_plugins(root)
+            self.assertEqual(len(records), 2)
+
+            # Forbidden <meta> tag in ui/index.html must fail closed.
+            (bdir / "ui/index.html").write_text('<meta charset="utf-8"><main>bad</main>', encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "forbidden tag"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Undeclared allowedActions must fail closed.
+            (bdir / "ui/index.html").write_text("<main>ok</main>", encoding="utf-8")
+            manifest_doc["uiApp"]["allowedActions"] = ["demo.undeclared"]
+            (bdir / "manifest.json").write_text(plugin_ctl.format_json(manifest_doc), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "allowedActions must reference declared actions"):
+                plugin_ctl.load_and_validate_plugins(root)
 
 
 if __name__ == "__main__":

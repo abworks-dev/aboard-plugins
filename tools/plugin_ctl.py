@@ -26,7 +26,8 @@ if str(REPO_ROOT) not in sys.path:
 from tools.probes import knowledge_matrix  # noqa: E402
 
 OFFICIAL_SOURCE_PREFIX = "github.com/abworks-dev/aboard-plugins/"
-PLATFORMS = ("windows-amd64", "linux-amd64")
+PLATFORMS = ("windows-amd64", "linux-amd64", "darwin-arm64", "darwin-amd64")
+ALLOWED_PLATFORM_SDKS = ("v2.4.0", "v2.5.0")
 ALLOWED_CATEGORIES = {
     "workflow-integration": {"aboard.tool/2"},
     "knowledge-capability": {"aboard.knowledge-runtime/1"},
@@ -56,6 +57,12 @@ DANGEROUS_HTML_TAG_RE = re.compile(
 )
 INLINE_EVENT_HANDLER_RE = re.compile(r"\bon[a-z]{2,24}\s*=", re.IGNORECASE)
 DANGEROUS_URI_RE = re.compile(r"(?:javascript|vbscript)\s*:|data\s*:\s*text/html", re.IGNORECASE)
+UI_APP_MAX_BYTES = 262144
+UI_APP_FORBIDDEN_TAG_RE = re.compile(r"<\s*(?:base|meta|iframe|object|embed)\b", re.IGNORECASE)
+UI_APP_SENSITIVE_RE = re.compile(
+    r"\bBearer\s+[A-Za-z0-9._~+/-]+=*|X-Aboard-(?:Web-Session|CSRF)|aboard\.web-continuation|document\.cookie|localStorage",
+    re.IGNORECASE,
+)
 REMOTE_MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*(?:https?:|//)", re.IGNORECASE)
 INSECURE_HTTP_LINK_RE = re.compile(r"\]\(\s*http://", re.IGNORECASE)
 MD_LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(\s*([^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
@@ -232,10 +239,23 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
         meta = read_json(pdir / "plugin.meta.json")
         require(isinstance(manifest, dict) and isinstance(meta, dict), f"manifest/meta must be objects in {rel}")
 
-        allowed_manifest_keys = {"format", "id", "version", "publisher", "source", "license", "actions", "domains", "dependencies"}
+        allowed_manifest_keys = {
+            "format",
+            "id",
+            "version",
+            "publisher",
+            "source",
+            "license",
+            "actions",
+            "domains",
+            "dependencies",
+            "maxFrameBytes",
+            "permissions",
+            "uiApp",
+        }
         require(
             set(manifest.keys()) <= allowed_manifest_keys,
-            f"{rel}/manifest.json must omit hardcoded platform/workerSha256 and unknown keys: {set(manifest.keys()) - allowed_manifest_keys}",
+            f"{rel}/manifest.json must omit hardcoded platform/workerSha256/uiAppSha256 and unknown keys: {set(manifest.keys()) - allowed_manifest_keys}",
         )
         require(manifest.get("format") == "aboard.plugin.v2", f"{rel}: format must be aboard.plugin.v2")
         pid = str(manifest.get("id", ""))
@@ -283,6 +303,67 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
         if actions and "aboard.tool/2" not in contracts:
             contracts.append("aboard.tool/2")
 
+        if "maxFrameBytes" in manifest:
+            mfb = manifest["maxFrameBytes"]
+            require(
+                isinstance(mfb, int) and not isinstance(mfb, bool) and 4096 <= mfb <= (32 << 20),
+                f"{rel}: manifest.maxFrameBytes must be an integer in [4096, 33554432]",
+            )
+
+        if "permissions" in manifest:
+            perms = manifest["permissions"]
+            require(isinstance(perms, dict) and set(perms.keys()) <= {"storage", "network"}, f"{rel}: invalid manifest.permissions")
+            if "storage" in perms:
+                st = perms["storage"]
+                require(
+                    isinstance(st, list) and len(set(st)) == len(st) and all(x in ("kv", "files") for x in st),
+                    f"{rel}: manifest.permissions.storage must contain unique values from ['kv', 'files']",
+                )
+            if "network" in perms:
+                require(isinstance(perms["network"], bool), f"{rel}: manifest.permissions.network must be a boolean")
+
+        if "uiApp" in manifest:
+            ui = manifest["uiApp"]
+            require(
+                isinstance(ui, dict)
+                and set(ui.keys()) >= {"title", "entry", "allowedActions"}
+                and set(ui.keys()) <= {"title", "entry", "allowedActions", "maxBytes", "allowForms"},
+                f"{rel}: invalid manifest.uiApp keys",
+            )
+            ui_title = ui["title"]
+            require(
+                isinstance(ui_title, str) and 1 <= len(ui_title.strip()) <= 160 and ui_title == ui_title.strip(),
+                f"{rel}: invalid manifest.uiApp.title",
+            )
+            require(ui["entry"] == "ui/index.html", f"{rel}: manifest.uiApp.entry must be 'ui/index.html'")
+            ui_max = ui.get("maxBytes", UI_APP_MAX_BYTES)
+            require(
+                isinstance(ui_max, int) and not isinstance(ui_max, bool) and 1 <= ui_max <= UI_APP_MAX_BYTES,
+                f"{rel}: manifest.uiApp.maxBytes must be in [1, {UI_APP_MAX_BYTES}]",
+            )
+            if "allowForms" in ui:
+                require(isinstance(ui["allowForms"], bool), f"{rel}: manifest.uiApp.allowForms must be boolean")
+            declared_action_ids = {a["id"] for a in actions if isinstance(a, dict) and isinstance(a.get("id"), str)}
+            allowed_ui_actions = ui["allowedActions"]
+            require(
+                isinstance(allowed_ui_actions, list)
+                and 1 <= len(allowed_ui_actions) <= 32
+                and len(set(allowed_ui_actions)) == len(allowed_ui_actions)
+                and all(isinstance(a, str) and a in declared_action_ids for a in allowed_ui_actions),
+                f"{rel}: manifest.uiApp.allowedActions must reference declared actions",
+            )
+            ui_path = pdir / ui["entry"]
+            check_regular_file(ui_path, repo_root)
+            ui_bytes = ui_path.read_bytes()
+            require(0 < len(ui_bytes) <= ui_max, f"{rel}: {ui['entry']} size {len(ui_bytes)} exceeds limit {ui_max}")
+            try:
+                ui_text = ui_bytes.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise GuardError(f"{rel}: {ui['entry']} must be valid UTF-8") from exc
+            require("\x00" not in ui_text, f"{rel}: {ui['entry']} must not contain NUL bytes")
+            require(UI_APP_FORBIDDEN_TAG_RE.search(ui_text) is None, f"{rel}: {ui['entry']} contains forbidden tag (base/meta/iframe/object/embed)")
+            require(UI_APP_SENSITIVE_RE.search(ui_text) is None, f"{rel}: {ui['entry']} contains forbidden sensitive credential pattern")
+
         title = str(meta.get("title", "")).strip()
         summary = str(meta.get("summary", "")).strip()
         require(1 <= len(title) <= 512 and 1 <= len(summary) <= 4096, f"{rel}: missing or oversized title/summary")
@@ -292,13 +373,13 @@ def load_and_validate_plugins(repo_root: Path = REPO_ROOT) -> list[dict]:
             require(isinstance(tag, str) and TAG_PATTERN.fullmatch(tag), f"{rel}: invalid tag {tag!r}")
         platforms = meta.get("platforms", [])
         require(
-            isinstance(platforms, list) and 1 <= len(platforms) <= 2 and len(set(platforms)) == len(platforms) and all(p in PLATFORMS for p in platforms),
+            isinstance(platforms, list) and 1 <= len(platforms) <= len(PLATFORMS) and len(set(platforms)) == len(platforms) and all(p in PLATFORMS for p in platforms),
             f"{rel}: invalid platforms {platforms!r}",
         )
         compat = meta.get("compatibility", {})
         require(
-            isinstance(compat, dict) and compat.get("pluginFormat") == "aboard.plugin.v2" and compat.get("platformSdk") == "v2.4.0",
-            f"{rel}: compatibility must target aboard.plugin.v2 and platformSdk v2.4.0",
+            isinstance(compat, dict) and compat.get("pluginFormat") == "aboard.plugin.v2" and compat.get("platformSdk") in ALLOWED_PLATFORM_SDKS,
+            f"{rel}: compatibility must target aboard.plugin.v2 and supported platformSdk {list(ALLOWED_PLATFORM_SDKS)}",
         )
         build_cfg = meta.get("build", {})
         require(isinstance(build_cfg, dict) and isinstance(build_cfg.get("entry"), str) and isinstance(build_cfg.get("sdks"), list), f"{rel}: missing build config")
@@ -1094,7 +1175,7 @@ def copy_plugin_sources(plugin_dir: Path, dest: Path) -> tuple[dict[str, bytes],
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(raw)
         sources[rel] = raw
-        if rel.endswith((".go", ".mod", ".sum")) or rel == "manifest.json":
+        if rel.endswith((".go", ".mod", ".sum")) or rel in ("manifest.json", "ui/index.html"):
             hasher.update(rel.encode("utf-8") + b"\x00" + sha256(raw).digest())
     return sources, hasher.hexdigest()
 
@@ -1155,11 +1236,27 @@ def build_plugin_round(
         )
         archive_name = f"{record['id']}-{record['version']}-{platform}.zip"
         archive_path = pwork / archive_name
-        packed_sha = run_cmd(
-            [cli, "pack", "-manifest", src_dir / "manifest.json", "-worker", worker_path, "-platform", platform, "-out", archive_path],
-            pwork,
-            offline_env,
-        ).strip()
+        pack_cmd: list[str | Path] = [
+            cli,
+            "pack",
+            "-manifest",
+            src_dir / "manifest.json",
+            "-worker",
+            worker_path,
+            "-platform",
+            platform,
+            "-out",
+            archive_path,
+        ]
+        ui_app = record["manifest"].get("uiApp")
+        ui_entry: str | None = None
+        ui_bytes: bytes | None = None
+        if isinstance(ui_app, dict) and isinstance(ui_app.get("entry"), str):
+            ui_entry = ui_app["entry"]
+            ui_path = src_dir / ui_entry
+            ui_bytes = ui_path.read_bytes()
+            pack_cmd.extend(["-ui", ui_path])
+        packed_sha = run_cmd(pack_cmd, pwork, offline_env).strip()
         archive_bytes = archive_path.read_bytes()
         archive_sha = sha256_bytes(archive_bytes)
         worker_bytes = worker_path.read_bytes()
@@ -1173,9 +1270,16 @@ def build_plugin_round(
             and inspected.get("manifest", {}).get("platform") == platform,
             f"{archive_name}: inspect output mismatch",
         )
+        expected_entries = ["manifest.json", worker_name] + ([ui_entry] if ui_entry is not None else [])
         with ZipFile(BytesIO(archive_bytes)) as zf:
-            require(zf.namelist() == ["manifest.json", worker_name], f"{archive_name}: unexpected ZIP layout {zf.namelist()}")
+            require(zf.namelist() == expected_entries, f"{archive_name}: unexpected ZIP layout {zf.namelist()}")
             require(zf.read(worker_name) == worker_bytes, f"{archive_name}: packaged worker bytes differ")
+            if ui_entry is not None and ui_bytes is not None:
+                require(zf.read(ui_entry) == ui_bytes, f"{archive_name}: packaged uiApp bytes differ")
+                require(
+                    inspected.get("manifest", {}).get("uiAppSha256") == sha256_bytes(ui_bytes),
+                    f"{archive_name}: inspect uiAppSha256 mismatch",
+                )
 
         if run_probes and platform == host_platform:
             probe_native_worker(go_bin, record, src_dir, offline_env, ldflags, worker_path, archive_sha, pwork / "probe")
@@ -2181,9 +2285,11 @@ def cmd_test_template(args: argparse.Namespace) -> int:
 
         for platform in PLATFORMS:
             goos, goarch = platform.split("-")
-            worker = root / ("worker.exe" if goos == "windows" else "worker")
+            pwork = root / f"starter-{platform}"
+            pwork.mkdir(parents=True, exist_ok=True)
+            worker = pwork / ("worker.exe" if goos == "windows" else "worker")
             run_cmd([go_bin, "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -buildid=", "-o", worker, "."], project, dict(env, GOOS=goos, GOARCH=goarch))
-            out_zip = root / f"acme.text-metrics-1.0.0-{platform}.zip"
+            out_zip = pwork / f"acme.text-metrics-1.0.0-{platform}.zip"
             pin = run_cmd([cli, "pack", "-manifest", project / "manifest.json", "-worker", worker, "-platform", platform, "-out", out_zip], project, env).strip()
             run_cmd([cli, "validate", "-package", out_zip, "-sha256", pin], project, env)
             run_cmd([cli, "test", "-package", out_zip, "-sha256", pin, "-vectors", project / "vectors.json"], project, env)

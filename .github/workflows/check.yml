@@ -44,6 +44,26 @@ jobs:
         run: |
           python3 -B tools/plugin_ctl.py check
           python3 -B tools/plugin_ctl.py verify-ledger
+      - name: Emit automated release-readiness summary
+        shell: bash
+        run: |
+          python3 -B -c '
+          import json
+          from pathlib import Path
+          locks = json.loads(Path("sdk/sdk-locks.json").read_text(encoding="utf-8"))["sdks"]
+          market = json.loads(Path("market.json").read_text(encoding="utf-8"))
+          sig = json.loads(Path("release/plugins.json.sig").read_text(encoding="utf-8"))
+          summary = {
+              "marketVersion": market["version"],
+              "plugins": len(market["items"]),
+              "packs": len(market.get("packs", [])),
+              "ledgerSequence": sig["sequence"],
+              "sdks": {k: {"version": v["version"], "sha256": v["sha256"][:12]} for k, v in sorted(locks.items())},
+          }
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          with open(Path("${{ github.step_summary }}"), "a", encoding="utf-8") as fh:
+              fh.write("### Automated Plugin Release Readiness\n```json\n" + json.dumps(summary, ensure_ascii=False, indent=2) + "\n```\n")
+          '
       - name: Verify detached starter template
         run: python3 -B tools/plugin_ctl.py test-template
       - name: Detect incremental build scope
@@ -72,6 +92,8 @@ jobs:
             python: python3
           - os: windows-latest
             python: python
+          - os: macos-15
+            python: python3
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:

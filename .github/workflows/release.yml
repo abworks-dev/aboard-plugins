@@ -57,7 +57,7 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out delivery/sbom.spdx.json
           python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public
-      - name: Build dual-platform packages reproducibly & verify against signed release/plugins.json
+      - name: Build four-platform packages reproducibly & verify against signed release/plugins.json
         shell: bash
         env:
           RELEASE_TAG: ${{ steps.scope.outputs.release_tag }}

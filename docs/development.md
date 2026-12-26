@@ -50,7 +50,7 @@
 
 ## SDK 升级与单插件独立发版
 
-- **SDK 升级**：由 `aboard-host` 运行 `tools/export_plugin_sdk.py` 导出带版本的公开 SDK ZIP 与 SHA-256，拷入本仓 `sdk/` 并更新 `sdk/sdk-locks.json`，绝不直接引用 `../aboard-host`。
+- **SDK 升级**：由 `aboard-host` 运行 `tools/release/export_plugin_sdk.py`（或根目录 `python -B tools/sync-sdk.py --sdk <key>`）导出带版本的公开 SDK ZIP 与 SHA-256，拷入本仓 `sdk/` 并更新 `sdk/sdk-locks.json`，绝不直接引用 `../aboard-host`。
 - **发版流程（Tag 驱动 + Ed25519 签名 + SLSA Build Level 3）**：
   1. 递增变更插件的 `manifest.json` `version`，在对应 `CHANGELOG.md` 补充 `[<version>]` 条目。
   2. 运行 `python -B tools/plugin_ctl.py sync-market`。
