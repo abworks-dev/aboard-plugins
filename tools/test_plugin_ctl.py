@@ -1157,6 +1157,49 @@ class PluginCtlGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(plugin_ctl.GuardError, "allowedActions must reference declared actions"):
                 plugin_ctl.load_and_validate_plugins(root)
 
+    def test_knowledge_matrix_extract_worker_chmods_unix_platforms(self):
+        from hashlib import sha256
+        from unittest import mock
+        from zipfile import ZipFile
+        from tools.probes import knowledge_matrix
+
+        worker_bytes = b"synthetic-worker-binary"
+        worker_sha = sha256(worker_bytes).hexdigest()
+
+        for platform, expect_chmod in (
+            ("darwin-arm64", True),
+            ("darwin-amd64", True),
+            ("linux-amd64", True),
+            ("windows-amd64", False),
+        ):
+            with self.subTest(platform=platform):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    archive_path = tmp_path / f"worker-{platform}.zip"
+                    exe_name = "worker.exe" if platform == "windows-amd64" else "worker"
+                    with ZipFile(archive_path, "w") as zf:
+                        zf.writestr(
+                            "manifest.json",
+                            json.dumps(
+                                {
+                                    "id": "aboard.knowledge.source.srt",
+                                    "platform": platform,
+                                    "workerSha256": worker_sha,
+                                }
+                            ),
+                        )
+                        zf.writestr(exe_name, worker_bytes)
+                    scratch = tmp_path / "scratch"
+                    scratch.mkdir()
+                    with mock.patch.object(Path, "chmod") as chmod_mock:
+                        out_path, _, pkg_id = knowledge_matrix.extract_worker(archive_path, scratch, "srt", platform)
+                    self.assertEqual(pkg_id, "aboard.knowledge.source.srt")
+                    self.assertTrue(out_path.is_file())
+                    if expect_chmod:
+                        chmod_mock.assert_called_once_with(0o700)
+                    else:
+                        chmod_mock.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

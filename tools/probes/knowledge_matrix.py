@@ -160,7 +160,7 @@ def extract_worker(archive_path, scratch, name, platform):
     require(sha256(binary).hexdigest() == manifest['workerSha256'], f'{name}: worker SHA-256 mismatch')
     out_path = scratch / f'{name}{".exe" if platform == "windows-amd64" else ""}'
     out_path.write_bytes(binary)
-    if platform == 'linux-amd64':
+    if not platform.startswith('windows-'):
         out_path.chmod(0o700)
     return out_path, pin, manifest['id']
 
@@ -373,7 +373,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for role in ('srt', 'vtt', 'txt', 'xlsx', 'pdf', 'index', 'retrieval'):
         parser.add_argument(f'--{role}', type=Path, required=True)
-    parser.add_argument('--platform', choices=('windows-amd64', 'linux-amd64'), default='windows-amd64')
+    parser.add_argument(
+        '--platform',
+        choices=('windows-amd64', 'linux-amd64', 'darwin-arm64', 'darwin-amd64'),
+        default='windows-amd64',
+    )
     parser.add_argument('--wsl', action='store_true', help='Run linux-amd64 matrix inside WSL Ubuntu')
     parser.add_argument('--scratch-parent', type=Path, required=True)
     args = parser.parse_args()
