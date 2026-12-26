@@ -11,11 +11,14 @@ import (
 )
 
 type testPDFSpec struct {
-	pageLabels string
-	encrypt    bool
-	flate      bool
-	unicodeCJK bool
-	pages      []string
+	pageLabels  string
+	catalogAttr string
+	pageAttr    string
+	extraObjs   []string
+	encrypt     bool
+	flate       bool
+	unicodeCJK  bool
+	pages       []string
 }
 
 func buildTestPDF(t *testing.T, spec testPDFSpec) []byte {
@@ -63,14 +66,26 @@ func buildTestPDF(t *testing.T, spec testPDFSpec) []byte {
 		} else {
 			contentObj = addObj(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(streamBytes), streamText))
 		}
-		pObj := addObj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>", fontRef, contentObj))
+		pDict := fmt.Sprintf("<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R", fontRef, contentObj)
+		if spec.pageAttr != "" {
+			pDict += " " + spec.pageAttr
+		}
+		pDict += " >>"
+		pObj := addObj(pDict)
 		pageRefs = append(pageRefs, fmt.Sprintf("%d 0 R", pObj))
+	}
+
+	for _, extra := range spec.extraObjs {
+		addObj(extra)
 	}
 
 	offsets[0] = buf.Len()
 	cat := "<< /Type /Catalog /Pages 2 0 R"
 	if spec.pageLabels != "" {
 		cat += " /PageLabels " + spec.pageLabels
+	}
+	if spec.catalogAttr != "" {
+		cat += " " + spec.catalogAttr
 	}
 	cat += " >>"
 	fmt.Fprintf(&buf, "1 0 obj\n%s\nendobj\n", cat)
@@ -226,5 +241,73 @@ func TestParsePDFCalibratedLimitsAndOversizeFailClosed(t *testing.T) {
 	raw1001 := buildTestPDF(t, testPDFSpec{pages: pages1001})
 	if _, err := ParsePDF(context.Background(), raw1001, Budget{MaxBytes: maxInputBytes, MaxPages: maxPages + 100}); !errors.Is(err, ErrBudgetExceeded) {
 		t.Fatalf("expected ErrBudgetExceeded for >%d pages, got %v", maxPages, err)
+	}
+}
+
+func TestParsePDFRejectsEmbeddedScriptsAndActiveActions(t *testing.T) {
+	cases := []struct {
+		name string
+		spec testPDFSpec
+	}{
+		{
+			name: "catalog-openaction-javascript",
+			spec: testPDFSpec{
+				catalogAttr: "/OpenAction << /Type /Action /S /JavaScript /JS (app.alert(1)) >>",
+				pages:       []string{"BT /F1 12 Tf (safe text) Tj ET"},
+			},
+		},
+		{
+			name: "catalog-names-javascript",
+			spec: testPDFSpec{
+				catalogAttr: "/Names << /JavaScript << /Names [ (init) << /S /JavaScript /JS (1+1) >> ] >> >>",
+				pages:       []string{"BT /F1 12 Tf (safe text) Tj ET"},
+			},
+		},
+		{
+			name: "page-annotation-launch-action",
+			spec: testPDFSpec{
+				pageAttr: "/Annots [ << /Type /Annot /Subtype /Link /A << /Type /Action /S /Launch /F (cmd.exe) >> >> ]",
+				pages:    []string{"BT /F1 12 Tf (safe text) Tj ET"},
+			},
+		},
+		{
+			name: "page-additional-actions-aa",
+			spec: testPDFSpec{
+				pageAttr: "/AA << /O << /S /JavaScript /JS (app.alert(2)) >> >>",
+				pages:    []string{"BT /F1 12 Tf (safe text) Tj ET"},
+			},
+		},
+		{
+			name: "hex-escaped-javascript-name",
+			spec: testPDFSpec{
+				pageAttr: "/Annots [ << /Type /Annot /A << /S /Java#53cript /J#53 (evil()) >> >> ]",
+				pages:    []string{"BT /F1 12 Tf (safe text) Tj ET"},
+			},
+		},
+		{
+			name: "indirect-xref-launch-object",
+			spec: testPDFSpec{
+				extraObjs: []string{"<< /Type /Action /S /Launch /F (calc.exe) >>"},
+				pages:     []string{"BT /F1 12 Tf (safe text) Tj ET"},
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := buildTestPDF(t, tc.spec)
+			if _, err := ParsePDF(context.Background(), raw, Budget{MaxBytes: len(raw), MaxPages: 5}); !errors.Is(err, ErrUnsafePDF) {
+				t.Fatalf("%s: expected ErrUnsafePDF, got %v", tc.name, err)
+			}
+		})
+	}
+
+	// Plain text mentioning /JS, /JavaScript, /OpenAction, or /Launch in content stream must NOT false-positive.
+	benign := buildTestPDF(t, testPDFSpec{
+		pages: []string{"BT /F1 12 Tf (Security note: blocks /JS /JavaScript /OpenAction /Launch) Tj ET"},
+	})
+	doc, err := ParsePDF(context.Background(), benign, Budget{MaxBytes: len(benign), MaxPages: 5})
+	if err != nil || len(doc.Units) != 1 || !strings.Contains(doc.Units[0].Text, "/JavaScript") {
+		t.Fatalf("benign PDF mentioning script keywords in text failed: doc=%+v err=%v", doc, err)
 	}
 }

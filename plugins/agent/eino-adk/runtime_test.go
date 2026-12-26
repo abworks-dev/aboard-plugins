@@ -21,6 +21,7 @@ type received struct {
 	kind    string
 	control *protocol.AgentRuntimeControlFrame
 	run     *protocol.AgentRuntimeFrame
+	ext     *AgentRuntimeExtFrame
 	err     error
 }
 
@@ -73,10 +74,22 @@ func startPeer(t *testing.T) *peer {
 				p.out <- received{err: err}
 				return
 			}
-			var tag struct{ Kind string }
+			var tag struct {
+				Kind      string `json:"kind"`
+				Extension string `json:"extension"`
+			}
 			if err := json.Unmarshal(raw, &tag); err != nil {
 				p.out <- received{err: err}
 				return
+			}
+			if tag.Extension == agentRuntimeExtVersion {
+				var f AgentRuntimeExtFrame
+				if err := json.Unmarshal(raw, &f); err != nil {
+					p.out <- received{err: err}
+					return
+				}
+				p.out <- received{kind: tag.Kind, ext: &f}
+				continue
 			}
 			switch tag.Kind {
 			case "runtimeStaged", "runtimePublished", "runtimeChecked", "runtimeCutoff", "runtimeDiscarded", "runtimeRejected":
@@ -148,6 +161,19 @@ func (p *peer) sendControl(f protocol.AgentRuntimeControlFrame) {
 	p.send(f, "AgentRuntimeControlFrame")
 }
 func (p *peer) sendRun(f protocol.AgentRuntimeFrame) { p.send(f, "AgentRuntimeFrame") }
+func (p *peer) sendExt(f AgentRuntimeExtFrame) {
+	p.t.Helper()
+	raw, err := json.Marshal(f)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	if err := binary.Write(p.in, binary.BigEndian, uint32(len(raw))); err != nil {
+		p.t.Fatal(err)
+	}
+	if _, err := p.in.Write(raw); err != nil {
+		p.t.Fatal(err)
+	}
+}
 
 func (p *peer) next(kind string) received {
 	p.t.Helper()
@@ -238,7 +264,7 @@ func (f *hostFixture) published() *hostFixture {
 		r.Sequence != "1" || r.Generation != f.generation || *r.Capabilities != want {
 		f.t.Fatal("stage acknowledgement does not bind the exact request and advertised capabilities")
 	}
-	if !r.Capabilities.WorkspaceBusinessTools || r.Capabilities.StreamingDelivery || r.Capabilities.PhysicalEndObservation {
+	if !r.Capabilities.WorkspaceBusinessTools || !r.Capabilities.StreamingDelivery || r.Capabilities.PhysicalEndObservation {
 		f.t.Fatal("candidate advertised unexpected capabilities")
 	}
 	pub := f.publish()

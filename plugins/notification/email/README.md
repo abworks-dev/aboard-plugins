@@ -1,33 +1,25 @@
 # SMTP 邮件通知渠道 (`aboard.notify.email`)
 
-基于纯 Go 标准库 `net/smtp` 与 `crypto/tls` 构建的零 CGO、零外部依赖外发邮件通知渠道插件，支持 STARTTLS、隐式 TLS (SMTPS)、PLAIN/LOGIN 认证与 UTF-8 多部分邮件模板。
+通过标准 SMTP / SMTPS 协议发送外发通知邮件，支持 STARTTLS、隐式 TLS、PLAIN / LOGIN 身份认证与 UTF-8 富文本/纯文本双格式模板。
 
-## 能力声明与契约
+## 基本信息
 
 | 属性 | 值 |
 | --- | --- |
 | 插件标识 | `aboard.notify.email` |
 | 当前版本 | `1.0.0` |
-| 包格式 | `aboard.plugin.v2` |
-| 领域契约 | `aboard.notification-channel/1` |
-| 支持作用域 | `both`（控制台与各工作区独立绑定） |
+| 能力分类 | 通知渠道 |
+| 支持作用域 | 控制台与各工作区独立配置 |
 | 支持平台 | `windows-amd64`、`linux-amd64` |
 | 开源许可 | `Apache-2.0` |
 
 ## 核心特性
 
-- **安全传输与认证**：支持 `starttls`（默认，常用于 587 端口）、`implicit`（SMTPS，常用于 465 端口），以及 `plain`、`login`、`none` 三种认证模式（默认禁止明文无加密发送）。
-- **MIME UTF-8 富文本模板**：自动对主题与发件人显示名进行 RFC 2047 UTF-8 编码，生成 `multipart/alternative`（`text/plain` + HTML 转义保护的 `text/html`）通知邮件，支持 `to` 与 `cc` 列表。
-- **严格防头注入**：在 `validate_config` 与构建 MIME 阶段双重拦截 `\r`、`\n`、`\x00` 与非规范地址格式，杜绝邮件头注入与收件人走私。
-- **C-07 语义保真**：发送前认证/收件人 5xx 拒收返回 `rejected`，建连/4xx 瞬态返回可重试 `failed`，`DATA` 正文写入后发生超时或连接中断则返回 `unknown`。
+- **安全传输与认证**：支持 `STARTTLS`（常用于 587 端口）、隐式 TLS（SMTPS，常用于 465 端口），以及 `PLAIN`、`LOGIN`、`无认证`三种模式，默认禁止明文无加密传输。
+- **UTF-8 双格式邮件模板**：自动编码中文主题与发件人名称，生成纯文本与防脚本转义的 HTML 双格式邮件，支持收件人（`To`）与抄送（`Cc`）列表。
+- **严格防头注入**：在校验配置与构建邮件阶段双重拦截换行符、控制字符及异常邮箱地址格式。
+- **清晰投递状态反馈**：区分发送前拒收（不自动重试）、建连瞬态失败（可重试）以及正文发出后超时或断连（状态待确认，避免盲目重复发送）。
 
-## 安全与依赖边界
+## 安全边界
 
-- **进程隔离**：纯进程外受控 Worker，密码仅通过 Host 密钥通道注入，不写入明文配置或日志。
-- **零第三方依赖**：纯 Go 标准库实现（`CGO_ENABLED=0`），彻底杜绝外部或传染性开源依赖。
-
-## 离线可复现构建与校验
-
-```bash
-python -B tools/plugin_ctl.py build --plugin notification/email --out .data/logs/build-notify-email
-```
+- **独立进程隔离**：仅处理当次授权脱敏后的通知内容，邮箱密码由本机服务加密保管，不写入明文配置或日志。

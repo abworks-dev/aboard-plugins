@@ -1,10 +1,15 @@
-# Semantic Vector Hybrid Retrieval Plugin (`aboard.knowledge.retrieval.semantic@1.0.0`)
+# 离线轻量混合检索 (`aboard.knowledge.retrieval.semantic`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/knowledge@v1.0.0` v2 `knowledge.retrieval` plugin (zero network access, zero third-party Go dependencies).
+结合词项匹配与离线特征哈希向量相似度，提供无需外部模型服务的混合知识检索与精确原文引用定位。
 
-## Capabilities
+> **算法说明（诚实披露）**：本插件采用**离线词法与特征哈希近似检索**（基于 128 维哈希向量及内置 9 类常见业务同义词簇），**并非神经网络或大模型语义检索引擎**。跨语言与同义词召回仅覆盖内置业务概念与字词形态重叠。如需真实大模型语义检索，请改用 [`aboard.knowledge.embedding.gateway`](../embedding-gateway/README.md) 并配置嵌入模型。
 
-- Supports both `semantic-vec-v1` (decodes and validates precomputed 128-dim L2-normalized `int8` vectors from `entry.Terms[0]`) and `index-v1` (computes identical deterministic vectors on the fly for Host partial-view compatibility).
-- Scores units via hybrid cosine + lexical ranking (`0.65 * cosine + 0.35 * lexical`), enabling cross-lingual EN/CJK, synonym, fuzzy morphology, and CJK sub-word semantic retrieval even with zero exact lexical overlap.
-- Returns exact verifiable UTF-8 byte spans inside `entry.Text` (`unit.Text[start:end] == candidate.Text`) for every semantic or lexical hit.
-- Enforces decoupled outer `frame.Generation` vs inner Knowledge `generation.ID` UUID, strict outer-vs-inner package/config lock separation, canonical index artifact SHA-256 verification, and fail-closed `allowed`-set revocation isolation.
+## 核心能力
+
+- 同时支持读取预计算的离线哈希向量索引以及按需即时计算，兼顾检索速度与兼容性。
+- 结合向量余弦相似度与词项匹配综合排序（权重 65% / 35%），改善模糊表达与中英文片段召回效果。
+- 每条命中结果均返回精确的 UTF-8 原文片段区间，供界面高亮与原文核对。
+
+## 安全与边界
+
+- **完全离线与权限隔离**：无网络访问权限，严格遵循已授权来源范围与内容摘要校验，自动排除已撤销来源。

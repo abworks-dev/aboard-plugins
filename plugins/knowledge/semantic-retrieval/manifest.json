@@ -8,7 +8,7 @@
   "domains": [
     {
       "id": "knowledge.retrieval",
-      "label": "Semantic Vector Hybrid Retrieval",
+      "label": "Offline Hash-Vector Hybrid Retrieval (No-ML Approximation)",
       "contract": "aboard.knowledge-runtime/1"
     }
   ]

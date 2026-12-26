@@ -5,6 +5,11 @@
   "version": "1.0.0",
   "source": "github.com/acme/aboard-plugin-text-metrics",
   "license": "Apache-2.0",
+  "maxFrameBytes": 2097152,
+  "permissions": {
+    "storage": ["kv"],
+    "network": false
+  },
   "actions": [
     {
       "id": "metrics.count",
@@ -25,6 +30,88 @@
           "bytes": { "type": "integer" }
         },
         "required": ["runes", "bytes"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "metrics.analyze-batch",
+      "label": "批量统计嵌套文档片段与加权评分",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "object",
+            "properties": {
+              "trim": { "type": "boolean" }
+            },
+            "required": ["trim"],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string", "maxLength": 128 },
+                "text": { "type": "string", "maxLength": 4096 },
+                "weight": { "type": "number", "minimum": 0, "maximum": 10 }
+              },
+              "required": ["label", "text", "weight"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["options", "items"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer", "minimum": 0 },
+          "totalRunes": { "type": "integer", "minimum": 0 },
+          "weightedAverage": { "type": "number", "minimum": 0 },
+          "items": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string", "maxLength": 128 },
+                "runes": { "type": "integer", "minimum": 0 },
+                "bytes": { "type": "integer", "minimum": 0 }
+              },
+              "required": ["label", "runes", "bytes"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["count", "totalRunes", "weightedAverage", "items"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "metrics.memo-save",
+      "label": "保存统计备忘至宿主托管键值存储",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "maxLength": 64 },
+          "note": { "type": "string", "maxLength": 4096 }
+        },
+        "required": ["key", "note"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "maxLength": 128 },
+          "version": { "type": "integer", "minimum": 1 },
+          "sizeBytes": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["key", "version", "sizeBytes"],
         "additionalProperties": false
       }
     }

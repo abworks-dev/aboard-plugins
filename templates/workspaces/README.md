@@ -4,11 +4,8 @@ Distributable, data-free workspace template definitions migrated from Host into 
 
 ## Files
 
-- `index.json`: Catalog manifest recording frozen canonical SHA-256 digests (`contentDigest`), presentation `purpose`, and `entryLabels`.
-- `guest.v1.json`: 读书会分桌 (`02f12b64-bb94-40e4-8011-8b905ab01b71`, version `1`).
-- `research.v1.json`: 资料研读 (`e5b366f7-82ad-4790-bf16-4e97c2a613da`, version `1`).
-- `xianyu.v1.json`: 闲鱼运营 (`767d67f3-0bc6-4123-9d71-9543eb43fd19`, version `1`).
-- `xianyu.v2.json`: 闲鱼运营 (`767d67f3-0bc6-4123-9d71-9543eb43fd19`, version `2`).
+- `index.json`: Catalog manifest (`aboard.workspace-templates.v1`) recording frozen canonical SHA-256 digests (`contentDigest`), presentation `purpose`, and `entryLabels`. Legacy v1 built-in sample templates (`guest.v1`, `research.v1`, `xianyu.v1`, `xianyu.v2`) have been retired, so `"templates"` is currently `[]`.
+- `catalog.go` / `catalog_test.go`: Pure-Go strict schema, DAG dependency, and canonical `contentDigest` validator retained for future distributable workspace templates.
 
 ## Frozen `contentDigest` Invariant
 

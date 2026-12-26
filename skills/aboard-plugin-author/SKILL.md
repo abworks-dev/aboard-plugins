@@ -19,11 +19,12 @@ description: Author, package, and verify standalone Aboard v2 plugins (aboard.pl
 
 | 能力域 (`domains[].id`) | 契约 (`domains[].contract`) | 对应公开 SDK |
 | --- | --- | --- |
-| `workflow.engine` | `aboard.workflow-runtime/1` | `pluginsdk/workflow@v1.0.0` |
-| `workflow.studio` | `aboard.workflow-studio/1` | `pluginsdk/studio@v1.0.0` |
-| `knowledge.{source,index,retrieval}` | `aboard.knowledge-runtime/1` | `pluginsdk/knowledge@v1.0.0` |
+| `knowledge.{source,index,retrieval,embedding}` | `aboard.knowledge-runtime/1` | `pluginsdk/knowledge@v1.0.0` |
 | `agent.runtime` | `aboard.agent-runtime/1` | `pluginsdk/agent@v1.0.0` |
+| `notification.channel`（须声明 `scope`：`console` / `workspace` / `both`） | `aboard.notification-channel/1` | `pluginsdk/notification@v1.0.0` |
 | 自定义动作 (`actions[]`) | `aboard.tool/2` | `pluginsdk/v2@v2.4.0` |
+
+> 注：旧 `workflow.engine`（`pluginsdk/workflow`）与 `workflow.studio`（`pluginsdk/studio`）插件域已退役，工作流编排与执行内核现已内置于 Host `workflow/2`；工作流外部适配与迁移类插件请使用 `aboard.tool/2`（`pluginsdk/v2@v2.4.0`）。
 
 ## 3. 标准开发与验证命令
 

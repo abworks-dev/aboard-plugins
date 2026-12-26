@@ -5,7 +5,7 @@
     {
       "id": "aboard.agent.runtime.eino-adk",
       "title": "智能体多轮运行引擎（Eino ADK）",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "format": "aboard.plugin.v2",
       "category": "agent-runtime",
       "tags": [
@@ -25,16 +25,26 @@
       "path": "plugins/agent/eino-adk",
       "readme": "plugins/agent/eino-adk/README.md",
       "changelog": "plugins/agent/eino-adk/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-26",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-26",
+          "notes": [
+            "支持模型增量流式输出，实时推送文本、思考过程与工具调用片段。",
+            "支持动态挂载宿主授权的外部 MCP 工具定义并按结构化参数校验后调用。"
+          ]
+        },
         {
           "version": "1.1.0",
           "date": "2026-12-25",
@@ -69,11 +79,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -82,6 +94,50 @@
           "notes": [
             "首次发布业务工作台核算引擎，支持读书会分桌与二手数码上架台的页面配置与结果核算。",
             "支持离线本地运行与严格字段校验，覆盖 Windows 与 Linux 双平台。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.business.research-briefing",
+      "title": "文档研报与知识库工作台",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "business",
+      "tags": [
+        "business",
+        "research",
+        "briefing",
+        "ui-app",
+        "kv"
+      ],
+      "domains": [],
+      "contracts": [
+        "aboard.tool/2"
+      ],
+      "summary": "提供结构化研报汇总、置信度与出处覆盖率核算、工作区快照持久化及隔离式交互看板，适配团队周期研报整理与审阅场景。",
+      "license": "Apache-2.0",
+      "path": "plugins/business/research-briefing",
+      "readme": "plugins/business/research-briefing/README.md",
+      "changelog": "plugins/business/research-briefing/CHANGELOG.md",
+      "updatedAt": "2026-12-26",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.5.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-26",
+          "notes": [
+            "首发版本支持结构化研报汇总、置信度与出处覆盖率核算。",
+            "内置离线隔离式研报工作台面板，并支持在当前工作区持久化与回溯研报快照。"
           ]
         }
       ]
@@ -111,11 +167,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -147,7 +205,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "提供文档切分、经本机服务代理的模型向量化打包与混合检索评分，不直接联网且不接触原始密钥。",
+      "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分（区别于无模型哈希近似插件），不直接联网且不接触原始密钥。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/embedding-gateway",
       "readme": "plugins/knowledge/embedding-gateway/README.md",
@@ -155,19 +213,21 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布模型驱动知识向量插件，支持文档分批向量化、模型维度一致性保护与混合检索评分。",
-            "支持离线本地运行与授权来源过滤，覆盖 Windows 与 Linux 双平台。"
+            "首次发布模型驱动知识向量插件，搭配本机服务代理的外部真实向量模型完成文档分批打包、维度一致性校验与混合检索评分。",
+            "插件进程零直连外网、零密钥接触并执行授权来源过滤，支持 Windows 与 Linux 双平台。"
           ]
         }
       ]
@@ -198,11 +258,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -217,16 +279,16 @@
     },
     {
       "id": "aboard.knowledge.index.semantic",
-      "title": "知识语义向量索引构建器",
+      "title": "轻量离线哈希向量索引构建器（无模型近似）",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
         "knowledge",
         "index",
-        "semantic",
+        "hash-vector",
         "vector",
-        "embedding"
+        "offline"
       ],
       "domains": [
         "knowledge.index"
@@ -234,7 +296,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "离线为工作区文本及 TXT、PDF、XLSX、SRT、VTT 文档构建本地语义向量与兼容词项索引，跨来源数据严格隔离并保留精确引用位置。",
+      "summary": "无需神经网络模型，纯离线通过 128 维特征哈希与内置 9 类常见业务中英同义词表构建轻量近似向量与词项索引；跨来源严格隔离并保留精确引用位置。如需真实大模型语义向量，请选用「模型驱动知识向量插件」。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/semantic-index",
       "readme": "plugins/knowledge/semantic-index/README.md",
@@ -242,35 +304,37 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布本地语义向量索引构建器，支持为文本、PDF、表格与字幕文档离线生成紧凑语义向量。",
-            "保持各来源文档独立隔离并完整保留原文引用定位，支持 Windows 与 Linux 双平台。"
+            "首次发布轻量离线哈希向量索引构建器（无需神经网络模型），基于 128 维特征哈希与内置 9 类常见业务中英同义词表离线生成近似向量与词项索引。",
+            "保持各来源文档独立隔离并完整保留原文引用定位，支持 Windows 与 Linux 双平台；如需真实大模型语义向量请选用模型驱动知识向量插件。"
           ]
         }
       ]
     },
     {
       "id": "aboard.knowledge.retrieval.semantic",
-      "title": "知识语义混合检索器",
+      "title": "轻量离线哈希向量混合检索器（无模型近似）",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
         "knowledge",
         "retrieval",
-        "semantic",
-        "vector",
-        "hybrid"
+        "hash-vector",
+        "hybrid",
+        "offline"
       ],
       "domains": [
         "knowledge.retrieval"
@@ -278,7 +342,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "结合本地语义向量与词项评分执行混合检索，支持中英跨语、同义词与模糊表述匹配，并严格过滤未授权或已移除来源。",
+      "summary": "无需神经网络模型，结合 128 维离线特征哈希近似向量与词项评分执行混合检索，仅针对内置 9 类常见业务词簇提供基础中英同义词匹配，并严格过滤未授权或已移除来源。如需真实大模型语义召回，请选用「模型驱动知识向量插件」。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/semantic-retrieval",
       "readme": "plugins/knowledge/semantic-retrieval/README.md",
@@ -286,19 +350,21 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布语义与词项混合检索器，支持中英跨语与同义词召回并定位精确原文片段。",
-            "强制执行授权范围过滤与完整性校验，支持 Windows 与 Linux 双平台离线安装。"
+            "首次发布轻量离线哈希向量混合检索器（无需神经网络模型），结合 128 维特征哈希近似向量、词项评分与内置 9 类常见业务同义词表定位精确原文片段。",
+            "强制执行授权范围过滤与完整性校验，支持 Windows 与 Linux 双平台离线安装；如需真实大模型语义召回请选用模型驱动知识向量插件。"
           ]
         }
       ]
@@ -329,11 +395,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -349,7 +417,7 @@
     {
       "id": "aboard.knowledge.source.pdf",
       "title": "PDF 文本知识源解析",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -369,21 +437,31 @@
       "path": "plugins/knowledge/source-pdf",
       "readme": "plugins/knowledge/source-pdf/README.md",
       "changelog": "plugins/knowledge/source-pdf/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-26",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-26",
+          "notes": [
+            "补齐 PDF 对象树安全校验，自动拦截含内嵌脚本或自动触发启动动作的 PDF 文件，同时不误拦正文普通文字。",
+            "保留对分页纯文本提取、中文字符映射、页码定位与加密文件拦截的完整支持。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "支持提取 PDF 分页纯文本与页码定位，并拒绝加密或含内嵌脚本文件。",
+            "支持提取 PDF 分页纯文本与页码定位，并拒绝加密 PDF 文件。",
             "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
@@ -415,11 +493,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -458,11 +538,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -501,11 +583,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -544,11 +628,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -587,11 +673,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -630,11 +718,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -673,11 +763,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -716,11 +808,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -760,11 +854,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -801,11 +897,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {
@@ -843,11 +941,13 @@
       "updatedAt": "2026-12-25",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.4.0"
+        "platformSdk": "v2.5.0"
       },
       "platforms": [
         "windows-amd64",
-        "linux-amd64"
+        "linux-amd64",
+        "darwin-arm64",
+        "darwin-amd64"
       ],
       "versions": [
         {

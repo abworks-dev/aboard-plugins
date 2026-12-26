@@ -1,11 +1,13 @@
-# External Knowledge Connector & Offline DSL Converter (`aboard.knowledge.connector.external@1.0.0`)
+# 外部知识连接与离线导入转换 (`aboard.knowledge.connector.external`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/v2@v2.4.0` (`aboard.tool/2`) reference plugin implementing K-011 external knowledge governance and K-015 offline Knowledge DSL conversion (zero direct network access, zero third-party Go dependencies).
+为外部知识系统提供受控查询构建、来源引用校验，以及 Dify / RAGFlow 知识管道的离线转换预览（无直接联网权限）。
 
-## Actions
+## 核心能力
 
-Note: Per `pluginsdk/v2@v2.4.0` `actionIDPattern` (`^[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9]*)*$`), action IDs use hyphenated names:
+- **受控查询构建**：严格按已授权的字段白名单构建查询请求，自动拦截未声明字段、密钥字段及跨工作区参数，并生成请求内容摘要。
+- **结果来源校验**：对照已绑定的实例、资源与预期版本校验返回结果；已锁定版本的命中标记为可核实引用，无版本标记的命中仅作为待核实线索，自动剔除已撤销来源。
+- **知识管道离线转换**：支持离线解析 Dify 与 RAGFlow 的知识管道配置，逐项输出兼容、需改写或暂不支持的步骤差异，自动剥离内嵌凭据；存在不支持的必填步骤时阻止直接上线。
 
-1. `external.knowledge.prepare-query`: Fail-closed outbound query builder. Validates pinned `instanceId`, `resourceId`, `workspaceId`, explicit `allowedFieldsJson`, rejects undeclared, credential/secret, and cross-workspace filter fields, and emits a deterministic canonical outbound request JSON + SHA-256 `requestDigest`.
-2. `external.knowledge.verify-result`: Validates upstream hits against pinned `instanceId`, `resourceId`, `expectedVersion`, and `allowedSourceIdsJson`. Classifies pinned-version hits as `verifiable_citation` and unversioned hits as `unverified_clue` (never upgrading clues to citations), excluding revoked sources and rejecting version drift.
-3. `external.knowledge.convert-dsl`: Offline declarative Knowledge pipeline converter for `dify` and `ragflow` JSON inputs. Emits deterministic per-step diff entries (`mappable`, `rewrite_required`, `vendor_specific`, `unsupported`), strips embedded credentials (`credentialsStripped: true`), and sets `publishBlocked: true` whenever any required step is `unsupported`.
+## 安全与边界
+
+- **离线独立运行**：插件本身不发起外网请求、不保存凭据，所有外发请求与凭据保管均由本机服务统一受控执行。

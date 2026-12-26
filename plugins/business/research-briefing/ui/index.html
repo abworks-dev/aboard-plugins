@@ -1,0 +1,476 @@
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --fg: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --accent: #2563eb;
+    --accent-fg: #ffffff;
+    --destructive: #dc2626;
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-aboard-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #3b82f6;
+    --accent-fg: #ffffff;
+    --destructive: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .shell {
+    display: grid;
+    gap: 14px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .meta {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 680px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 8px 0 4px;
+  }
+  input, textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: var(--radius);
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  .list {
+    display: grid;
+    gap: 8px;
+  }
+  .list-item {
+    text-align: left;
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .list-item-title { font-weight: 600; font-size: 13px; }
+  .list-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .metric {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .metric strong { font-family: var(--font-mono); font-size: 13px; }
+  .status {
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+  }
+  .status.error {
+    color: var(--destructive);
+    border-color: var(--destructive);
+  }
+  pre {
+    margin: 10px 0 0;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    max-height: 260px;
+    overflow: auto;
+  }
+</style>
+
+<main class="shell" id="app-root">
+  <header class="header">
+    <div>
+      <h1>文档研报与知识库工作台</h1>
+      <div class="meta" id="session-meta">正在读取隔离会话信息...</div>
+    </div>
+    <div class="toolbar" style="margin-bottom:0">
+      <button type="button" id="btn-refresh">刷新快照列表</button>
+      <button type="button" id="btn-summarize">核算置信度</button>
+      <button type="button" class="primary" id="btn-save">保存到工作区 KV</button>
+    </div>
+  </header>
+
+  <div class="status" id="status-bar" role="status">隔离视图已就绪，点击「刷新快照列表」或直接编辑并保存研报快照。</div>
+
+  <section class="grid">
+    <aside class="card">
+      <h2>已保存研报快照</h2>
+      <div class="list" id="briefing-list">
+        <div class="meta">暂无已加载快照</div>
+      </div>
+    </aside>
+
+    <section class="card">
+      <h2>研报结构化编辑与评估</h2>
+      <form id="briefing-form">
+        <label for="f-id">快照标识（briefingId）</label>
+        <input id="f-id" type="text" value="q4-rag-weekly" maxlength="64" required />
+
+        <label for="f-topic">研报主题</label>
+        <input id="f-topic" type="text" value="Q4 知识检索增强与插件沙箱安全进展" maxlength="256" required />
+
+        <label for="f-summary">核心结论摘要</label>
+        <textarea id="f-summary">混合检索与并行工作流编排已打通，插件进程与前端隔离应用均完成最小权限校验。</textarea>
+
+        <label for="f-highlights">关键要点（每行一条）</label>
+        <textarea id="f-highlights">词项与向量混合召回首跳引用准确
+并行节点支持有界并发与失败取消传播
+隔离微应用仅允许声明白名单内的动作调用</textarea>
+
+        <label for="f-citations">出处文档（每行格式：文档编号|标题|相关度0~1）</label>
+        <textarea id="f-citations">DOC-ROADMAP-2026Q4|2026 Q4 产品与知识自动化路线图|0.94
+DOC-ARCH-SEC-2026|检索增强与插件沙箱安全架构说明|0.91
+DOC-OPS-SLA-2026|周期研报运营 SLA 规范|0.86</textarea>
+      </form>
+
+      <div class="metrics" id="metrics-row" hidden>
+        <div class="metric">版本 <strong id="m-version">-</strong></div>
+        <div class="metric">平均置信度 <strong id="m-conf">-</strong></div>
+        <div class="metric">出处覆盖率 <strong id="m-cov">-</strong></div>
+        <div class="metric">章节 / 引用 <strong id="m-counts">-</strong></div>
+      </div>
+
+      <pre id="markdown-preview" hidden></pre>
+    </section>
+  </section>
+</main>
+
+<script>
+(function () {
+  var PROTOCOL = 'aboard.isolated-app/1';
+  var ALLOWED_TOKENS = {
+    '--bg': true, '--surface': true, '--fg': true, '--muted': true,
+    '--border': true, '--accent': true, '--accent-fg': true,
+    '--destructive': true, '--radius': true, '--font-sans': true, '--font-mono': true
+  };
+
+  var session = { sessionId: '', generation: '', allowedCapabilities: [], theme: 'light', pluginId: '' };
+  var elSession = document.getElementById('aboard-isolated-session');
+  if (elSession && elSession.textContent) {
+    try { session = JSON.parse(elSession.textContent); } catch (_) {}
+  }
+
+  var reqSeq = 0;
+  var pending = Object.create(null);
+  var loadedVersion = null;
+
+  var metaEl = document.getElementById('session-meta');
+  var statusEl = document.getElementById('status-bar');
+  var listEl = document.getElementById('briefing-list');
+  var metricsEl = document.getElementById('metrics-row');
+  var previewEl = document.getElementById('markdown-preview');
+
+  function setStatus(text, isError) {
+    statusEl.textContent = text;
+    statusEl.className = isError ? 'status error' : 'status';
+    notifyResize();
+  }
+
+  function notifyResize() {
+    if (!session.sessionId || !session.generation || !window.parent) return;
+    var h = Math.ceil(document.documentElement.scrollHeight || document.body.scrollHeight || 360);
+    window.parent.postMessage({
+      protocol: PROTOCOL,
+      kind: 'ui.resize',
+      sessionId: session.sessionId,
+      generation: session.generation,
+      height: Math.max(240, Math.min(2200, h + 16))
+    }, '*');
+  }
+
+  function applyTheme(theme, tokens) {
+    document.documentElement.setAttribute('data-aboard-theme', theme === 'dark' ? 'dark' : 'light');
+    if (tokens && typeof tokens === 'object') {
+      var rootStyle = document.documentElement.style;
+      Object.keys(tokens).forEach(function (k) {
+        if (ALLOWED_TOKENS[k] && typeof tokens[k] === 'string') {
+          rootStyle.setProperty(k, tokens[k]);
+        }
+      });
+    }
+  }
+
+  function callAction(capability, payload) {
+    return new Promise(function (resolve, reject) {
+      if (!session.sessionId || !session.generation) {
+        reject(new Error('隔离会话尚未初始化'));
+        return;
+      }
+      var requestId = 'req-' + (++reqSeq);
+      pending[requestId] = { resolve: resolve, reject: reject };
+      window.parent.postMessage({
+        protocol: PROTOCOL,
+        kind: 'action.request',
+        sessionId: session.sessionId,
+        generation: session.generation,
+        requestId: requestId,
+        capability: capability,
+        payload: payload || {}
+      }, '*');
+    });
+  }
+
+  window.addEventListener('message', function (ev) {
+    var msg = ev.data;
+    if (!msg || typeof msg !== 'object' || msg.protocol !== PROTOCOL) return;
+    if (msg.sessionId !== session.sessionId || msg.generation !== session.generation) return;
+    if (msg.kind === 'theme.sync') {
+      applyTheme(msg.theme, msg.tokens);
+      return;
+    }
+    if (msg.kind === 'action.response' && msg.requestId && pending[msg.requestId]) {
+      var handler = pending[msg.requestId];
+      delete pending[msg.requestId];
+      if (msg.ok) {
+        handler.resolve(msg.data || {});
+      } else {
+        var errMsg = (msg.error && msg.error.message) ? msg.error.message : '动作执行失败';
+        handler.reject(new Error(errMsg));
+      }
+    }
+  });
+
+  function collectBriefingPayload() {
+    var topic = document.getElementById('f-topic').value.trim();
+    var summary = document.getElementById('f-summary').value.trim();
+    var highlights = document.getElementById('f-highlights').value
+      .split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var citations = document.getElementById('f-citations').value
+      .split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean)
+      .map(function (line, idx) {
+        var parts = line.split('|');
+        var score = parseFloat(parts[2]);
+        if (!isFinite(score) || score < 0 || score > 1) score = 0.85;
+        return {
+          docId: (parts[0] || ('DOC-' + (idx + 1))).trim(),
+          title: (parts[1] || '参考资料').trim(),
+          score: score
+        };
+      });
+    return {
+      topic: topic || '未命名研报',
+      summary: summary || '暂无摘要',
+      sections: [{
+        heading: '核心研判与执行要点',
+        highlights: highlights.length ? highlights : ['待补充要点'],
+        confidence: citations.length ? Math.min(0.98, 0.72 + citations.length * 0.06) : 0.65
+      }],
+      citations: citations
+    };
+  }
+
+  function showMetrics(data, version) {
+    metricsEl.hidden = false;
+    document.getElementById('m-version').textContent = version ? ('v' + version) : '草稿';
+    document.getElementById('m-conf').textContent = typeof data.averageConfidence === 'number'
+      ? (Math.round(data.averageConfidence * 100) + '%') : '-';
+    document.getElementById('m-cov').textContent = typeof data.coverageScore === 'number'
+      ? (Math.round(data.coverageScore * 100) + '%') : '-';
+    document.getElementById('m-counts').textContent =
+      String(data.sectionCount || 0) + ' / ' + String(data.citationCount || 0);
+    if (data.markdown) {
+      previewEl.hidden = false;
+      previewEl.textContent = data.markdown;
+    }
+    notifyResize();
+  }
+
+  function renderList(items) {
+    listEl.textContent = '';
+    if (!items || !items.length) {
+      var empty = document.createElement('div');
+      empty.className = 'meta';
+      empty.textContent = '当前工作区尚无已保存快照';
+      listEl.appendChild(empty);
+      notifyResize();
+      return;
+    }
+    items.forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'list-item';
+      var t = document.createElement('div');
+      t.className = 'list-item-title';
+      t.textContent = item.topic || item.briefingId;
+      var sub = document.createElement('div');
+      sub.className = 'list-item-sub';
+      sub.textContent = item.briefingId + ' · v' + item.version + ' · 置信度 ' + Math.round((item.averageConfidence || 0) * 100) + '%';
+      btn.appendChild(t);
+      btn.appendChild(sub);
+      btn.addEventListener('click', function () { loadOne(item.briefingId); });
+      listEl.appendChild(btn);
+    });
+    notifyResize();
+  }
+
+  function refreshList() {
+    setStatus('正在从工作区托管 KV 读取快照列表...', false);
+    return callAction('briefing.list', { limit: 20 }).then(function (data) {
+      renderList(data.items || []);
+      setStatus('已加载 ' + String(data.count || 0) + ' 条研报快照。', false);
+    }, function (err) {
+      setStatus('读取列表失败：' + err.message, true);
+    });
+  }
+
+  function loadOne(briefingId) {
+    setStatus('正在加载快照 ' + briefingId + ' ...', false);
+    callAction('briefing.get', { briefingId: briefingId }).then(function (data) {
+      if (!data.found) {
+        setStatus('未找到快照：' + briefingId, true);
+        return;
+      }
+      loadedVersion = data.version;
+      document.getElementById('f-id').value = data.briefingId;
+      document.getElementById('f-topic').value = data.topic || '';
+      document.getElementById('f-summary').value = data.summary || '';
+      showMetrics({
+        averageConfidence: data.averageConfidence,
+        coverageScore: data.citationCount > 0 ? Math.min(1, data.citationCount / 3) : 0,
+        sectionCount: data.sectionCount,
+        citationCount: data.citationCount,
+        markdown: data.markdown
+      }, data.version);
+      setStatus('已加载快照 ' + data.briefingId + '（版本 v' + data.version + '）。', false);
+    }, function (err) {
+      setStatus('加载快照失败：' + err.message, true);
+    });
+  }
+
+  document.getElementById('btn-refresh').addEventListener('click', refreshList);
+
+  document.getElementById('btn-summarize').addEventListener('click', function () {
+    setStatus('正在核算研报置信度与覆盖率...', false);
+    callAction('briefing.summarize', { briefing: collectBriefingPayload() }).then(function (data) {
+      showMetrics(data, loadedVersion);
+      setStatus('核算完成，内容指纹：' + String(data.digest || '').slice(0, 12), false);
+    }, function (err) {
+      setStatus('核算失败：' + err.message, true);
+    });
+  });
+
+  document.getElementById('btn-save').addEventListener('click', function () {
+    var briefingId = document.getElementById('f-id').value.trim();
+    if (!briefingId) {
+      setStatus('请填写快照标识（briefingId）。', true);
+      return;
+    }
+    setStatus('正在保存快照至工作区托管 KV...', false);
+    var req = { briefingId: briefingId, briefing: collectBriefingPayload() };
+    callAction('briefing.save', req).then(function (data) {
+      loadedVersion = data.version;
+      setStatus('已保存快照 ' + data.briefingId + '（版本 v' + data.version + '，' + data.sizeBytes + ' B）。', false);
+      return refreshList();
+    }, function (err) {
+      setStatus('保存失败：' + err.message, true);
+    });
+  });
+
+  applyTheme(session.theme || 'light');
+  metaEl.textContent = (session.pluginId || 'aboard.business.research-briefing') +
+    ' · 已授权动作：' + ((session.allowedCapabilities || []).join(', ') || '无');
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(notifyResize).observe(document.body);
+  }
+  notifyResize();
+  if (session.sessionId && (session.allowedCapabilities || []).indexOf('briefing.list') >= 0) {
+    refreshList();
+  }
+})();
+</script>

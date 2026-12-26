@@ -1,17 +1,19 @@
 {
-  "title": "知识语义混合检索器",
-  "summary": "结合本地语义向量与词项评分执行混合检索，支持中英跨语、同义词与模糊表述匹配，并严格过滤未授权或已移除来源。",
+  "title": "轻量离线哈希向量混合检索器（无模型近似）",
+  "summary": "无需神经网络模型，结合 128 维离线特征哈希近似向量与词项评分执行混合检索，仅针对内置 9 类常见业务词簇提供基础中英同义词匹配，并严格过滤未授权或已移除来源。如需真实大模型语义召回，请选用「模型驱动知识向量插件」。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",
     "retrieval",
-    "semantic",
-    "vector",
-    "hybrid"
+    "hash-vector",
+    "hybrid",
+    "offline"
   ],
   "platforms": [
     "windows-amd64",
-    "linux-amd64"
+    "linux-amd64",
+    "darwin-arm64",
+    "darwin-amd64"
   ],
   "build": {
     "entry": ".",
@@ -22,6 +24,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.4.0"
+    "platformSdk": "v2.5.0"
   }
 }

@@ -34,6 +34,7 @@ const (
 var (
 	ErrInvalidPDF     = errors.New("invalid PDF document")
 	ErrEncryptedPDF   = errors.New("encrypted PDF is not supported")
+	ErrUnsafePDF      = errors.New("PDF contains embedded script or active action")
 	ErrUnsupportedPDF = errors.New("unsupported PDF stream filter or font encoding")
 	ErrNoTextLayer    = errors.New("PDF page text layer unavailable")
 	ErrInvalidBudget  = errors.New("invalid PDF parse budget")
@@ -64,8 +65,9 @@ type Unit struct {
 
 // ParsePDF extracts plain text and ISO 32000-1 PageLabels from unencrypted PDF
 // documents using only the Go standard library. It fails closed on encryption,
-// image-only pages without text layers, invalid display labels, unsupported
-// stream filters, and Type0/CIDFonts lacking a ToUnicode CMap.
+// embedded JavaScript/OpenAction/Launch/AA objects, image-only pages without
+// text layers, invalid display labels, unsupported stream filters, and
+// Type0/CIDFonts lacking a ToUnicode CMap.
 func ParsePDF(ctx context.Context, raw []byte, budget Budget) (Document, error) {
 	if ctx == nil {
 		return Document{}, ErrInvalidPDF
@@ -100,6 +102,9 @@ func ParsePDF(ctx context.Context, raw []byte, budget Budget) (Document, error) 
 	rootDict, ok := rootObj.(pdfDict)
 	if !ok {
 		return Document{}, ErrInvalidPDF
+	}
+	if err := doc.rejectUnsafeObjects(ctx, rootDict); err != nil {
+		return Document{}, err
 	}
 	pagesObj, err := doc.resolve(rootDict["Pages"], 0)
 	if err != nil {
@@ -556,6 +561,97 @@ func (pr *pdfReader) loadFromObjStm(stmNum, targetNum, depth int) (any, error) {
 	}
 	pr.objStmData[stmNum] = parsed
 	return parsed[targetNum], nil
+}
+
+// --- Active script / launch action rejection ---
+
+func (pr *pdfReader) rejectUnsafeObjects(ctx context.Context, rootDict pdfDict) error {
+	visitedRefs := make(map[int]bool, len(pr.xref))
+	if err := pr.scanUnsafeValue(ctx, pr.trailer, visitedRefs, 0); err != nil {
+		return err
+	}
+	if err := pr.scanUnsafeValue(ctx, rootDict, visitedRefs, 0); err != nil {
+		return err
+	}
+	objNums := make([]int, 0, len(pr.xref))
+	for num, entry := range pr.xref {
+		if entry.kind == 1 || entry.kind == 2 {
+			objNums = append(objNums, num)
+		}
+	}
+	sort.Ints(objNums)
+	for _, num := range objNums {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if visitedRefs[num] {
+			continue
+		}
+		if err := pr.scanUnsafeValue(ctx, pdfRef{num: num, gen: 0}, visitedRefs, 0); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (pr *pdfReader) scanUnsafeValue(ctx context.Context, v any, visitedRefs map[int]bool, depth int) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if depth > maxObjDepth {
+		return ErrInvalidPDF
+	}
+	switch x := v.(type) {
+	case pdfRef:
+		if visitedRefs[x.num] {
+			return nil
+		}
+		visitedRefs[x.num] = true
+		resolved, err := pr.resolve(x, 0)
+		if err != nil {
+			return err
+		}
+		return pr.scanUnsafeValue(ctx, resolved, visitedRefs, depth+1)
+	case pdfStream:
+		// Inspect only the stream dictionary metadata; never match plain page text bytes.
+		return pr.scanUnsafeValue(ctx, x.dict, visitedRefs, depth+1)
+	case pdfArray:
+		for _, elem := range x {
+			if err := pr.scanUnsafeValue(ctx, elem, visitedRefs, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
+	case pdfDict:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			switch k {
+			case "JS", "JavaScript", "OpenAction", "Launch", "AA":
+				return fmt.Errorf("%w: forbidden PDF key /%s", ErrUnsafePDF, k)
+			}
+		}
+		if sRaw, hasS := x["S"]; hasS {
+			sResolved, err := pr.resolve(sRaw, 0)
+			if err != nil {
+				return err
+			}
+			if nm, ok := sResolved.(pdfName); ok && (nm == "JavaScript" || nm == "Launch") {
+				return fmt.Errorf("%w: forbidden PDF action /%s", ErrUnsafePDF, nm)
+			}
+		}
+		for _, k := range keys {
+			if err := pr.scanUnsafeValue(ctx, x[k], visitedRefs, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
+		return nil
+	}
 }
 
 // --- Stream decompression ---

@@ -1,10 +1,12 @@
-# Workflow DSL Converter & 3-Way Template Merge (`aboard.workflow.converter.dsl@1.0.0`)
+# 工作流配置离线转换与模板合并 (`aboard.workflow.converter.dsl`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/v2@v2.4.0` (`aboard.tool/2`) reference plugin implementing W-014 offline workflow DSL conversion preview and P-017 deterministic portable template 3-way merge (zero direct network access, zero third-party Go dependencies).
+提供 Dify、Coze、n8n、LangFlow 工作流定义的离线转换预览，以及工作区可移植模板的三方差异合并（无直接联网权限）。
 
-## Actions
+## 核心能力
 
-Note: Per `pluginsdk/v2@v2.4.0` `actionIDPattern` (`^[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9]*)*$`), action IDs use hyphenated names:
+- **外部工作流离线转换预览**：支持离线解析 `Dify`、`Coze`、`n8n`、`LangFlow` 的流程文件，逐节点标出可直接映射、需改写或暂不支持的节点差异，自动剥离内嵌密钥与 Webhook 凭据；存在不支持的必填节点时阻止直接发布。
+- **模板三方合并预览**：对照基础版本、本地修改与上游更新生成合并结果与冲突明细，自动剔除并报告敏感字段（凭据、密钥、授权信息、工作区标识与运行状态等），防止模板导入携带隐私数据。
 
-1. `workflow.dsl.convert-preview`: Offline declarative workflow DSL converter for `dify`, `coze`, `n8n`, and `langflow`. Produces deterministic per-node mappings (`mapped`, `rewritten`, `unsupported`), strips embedded credentials and webhook secrets (`credentialsStripped: true`), validates graph edge integrity, and sets `publishBlocked: true` whenever any required node is `unsupported`.
-2. `template.merge.preview`: Deterministic 3-way merge over `baseJson`, `localJson`, and `upstreamJson` template snapshots. Emits canonical `mergedJson` and explicit `conflictsJson`, while stripping and reporting forbidden carry-over fields (`credentials`, `secrets`, `authorizations`, `workspaceId`, `openEpoch`, `runtimeState`, and related auth/run-state keys) so templates never leak credentials, grants, workspace identity, or live run state.
+## 安全与边界
+
+- **完全离线运行**：无网络访问权限，不修改原文件、不自动发布工作流，所有转换与合并结果均需用户在工作台预览确认后方可应用。

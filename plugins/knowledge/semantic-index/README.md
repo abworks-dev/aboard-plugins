@@ -1,11 +1,15 @@
-# Semantic Vector Index Plugin (`aboard.knowledge.index.semantic@1.0.0`)
+# 离线轻量语义向量索引 (`aboard.knowledge.index.semantic`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/knowledge@v1.0.0` v2 `knowledge.index` plugin (zero network access, zero third-party Go dependencies).
+在完全离线、无需外部模型服务的环境下，为工作区知识文本与附件解析单元构建轻量级向量索引。
 
-## Capabilities
+> **算法说明（诚实披露）**：本插件采用**离线词法与特征哈希近似算法**（128 维归一化哈希向量，结合中英文分词、字词片段及内置 9 类常见业务同义词簇：退款、账单、质保、定价、物流、取消、政策、安全、库存），**并非神经网络或大模型语义嵌入**。如需真实大模型语义向量检索，请改用 [`aboard.knowledge.embedding.gateway`](../embedding-gateway/README.md) 并配置嵌入模型。
 
-- Accepts `existing`, `srt`, `vtt`, `txt`, `xlsx`, and `pdf-text` parsed source documents over `aboard.knowledge-runtime/1`.
-- Supports two index formats:
-  - `semantic-vec-v1`: computes a deterministic 128-dimensional L2-normalized `int8`-quantized dense vector (`vec1:<base64>`) strictly from each unit's own bytes (sublinear TF over char n-grams, normalized Latin stems, CJK unigrams/bigrams/trigrams, and bilingual EN/CJK concept clusters via signed 2-projection FNV-1a feature hashing — **zero cross-source IDF leakage**), stored in `entry.Terms[0]` alongside lexical tokens.
-  - `index-v1`: emits strictly verbatim substrings from `entry.Text` in `entry.Terms` for full compatibility with Host partial-view substring verification.
-- Validates outer platform binding `frame.Generation` independently from inner Knowledge index `generation.ID` UUID, rejects mismatched bindings/digests fail-closed, and produces byte-identical artifacts across repeated builds.
+## 核心能力
+
+- 支持普通文本以及 TXT、PDF、XLSX、SRT、VTT 等附件解析结果。
+- 仅基于每条知识单元自身内容生成稳定向量，不跨来源泄露词频统计，同一内容多次构建结果一致。
+- 与标准片段引用坐标兼容，检索命中可直接定位到原文位置。
+
+## 安全与边界
+
+- **完全离线运行**：无网络访问权限，不调用任何外部模型或第三方服务，不落盘用户原文。

@@ -1,15 +1,15 @@
-# n8n External Workflow Adapter (`aboard.workflow.adapter.n8n@1.0.0`)
+# n8n 外部工作流适配器 (`aboard.workflow.adapter.n8n`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/v2@v2.4.0` (`aboard.tool/2`) plugin adapting a Host-approved n8n production workflow publication. Host remains sole owner of DPAPI secret storage, workspace binding records, authorization re-checks, and single-consumption guards.
+在已授权绑定外部 n8n 实例的前提下，提供流程版本检查、受控单次触发与执行结果只读查询。凭据加密保管、权限复核与防重复触发均由本机服务统一负责。
 
-## Actions
+## 核心能力
 
-1. `workflow.n8n.check-publication`: Verifies the pinned `workflowId`, `versionId`, active status, POST `webhookPath` auth mode, and `resultNode` against `/api/v1/workflows/{workflowId}`. Returns `{ outcome: "ok" | "version_drift" | "unavailable", active, versionMatched }`.
-2. `workflow.n8n.dispatch-order`: Re-verifies the publication and dispatches `{ operationId, quantity, unitPriceCents, discountCents }` once to `/webhook/{webhookPath}`. Returns `{ outcome: "dispatched" | "version_drift" | "unknown" | "unavailable", executionId }`.
-3. `workflow.n8n.lookup-order`: Read-only verification of `/api/v1/executions/{executionId}?includeData=true` checking execution/workflow/version identity, status mapping, strict 4096-byte allowlisted result JSON (`operationId`, `amountCents`), and exact arithmetic match. Returns `{ outcome: "ready" | "pending" | "failed" | "unknown", operationId, amountCents, formattedAmount }`.
+- **发布版本检查**：核对绑定的流程标识、版本标识、启用状态、Webhook 路径鉴权方式与结果节点，及时发现上游流程版本漂移。
+- **受控单次触发**：重新确认流程版本一致后向绑定的 Webhook 路径发起一次受控触发并返回执行编号。
+- **执行结果只读查询**：按执行编号只读查询流程状态与白名单结果字段，校验返回数据大小与数值一致性。
 
-## Security Guarantees
+## 安全保障
 
-- Accepts only `https://` prefixes (with mandatory non-empty `webhookKey`) or literal loopback IP prefixes (`127.0.0.1` / `::1`); rejects userinfo, query, fragment, opaque URLs, encoded/traversal path segments, whitespace/CRLF, and `apiKey == webhookKey`.
-- Disables HTTP redirects (`http.ErrUseLastResponse`) and keep-alives; enforces bounded responses (64 KiB webhook, 1 MiB API) with strict duplicate-key, BOM, NUL, and unpaired-surrogate JSON rejection.
-- Sends `X-N8N-API-KEY` exclusively to `/api/v1/*` GET endpoints and `X-Aboard-Webhook-Key` exclusively to `/webhook/*` POST endpoints when configured.
+- 仅允许 `https://`（须配置非空 Webhook 密钥）或本机回环地址（`127.0.0.1` / `::1`）；拒绝 URL 内嵌账号密码、查询参数、路径穿越与非法控制字符。
+- 禁用 HTTP 自动重定向与长连接复用；严格限制响应体积（Webhook 64 KiB、API 1 MiB）与 JSON 结构合法性。
+- API 密钥与 Webhook 密钥按端点严格隔离发送，绝不混用或落入日志。

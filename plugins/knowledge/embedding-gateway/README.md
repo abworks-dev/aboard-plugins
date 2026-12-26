@@ -2,10 +2,13 @@
 
 Pure Go `1.27.2` standard-library + locked `pluginsdk/knowledge@v1.0.0` v2 `knowledge.embedding` plugin (zero direct network access, zero secret access, zero third-party Go dependencies, bounded `32 MiB` stdio NDJSON framing).
 
-## Security Boundary
+> **Distinct from Hash-Vector Approximation**: Unlike [`aboard.knowledge.index.semantic`](../semantic-index/README.md) and [`aboard.knowledge.retrieval.semantic`](../semantic-retrieval/README.md) (which compute zero-ML 128-dim FNV-64a feature-hash approximations locally), this plugin pairs with **real external neural Embedding models** executed by Aboard Host (`OpenAICompatEmbeddingGateway` + `HostMediatedEmbeddingExecutor`).
+
+## Security & Host Integration Boundary
 
 - The worker **never** holds provider API keys, **never** reads environment secrets, and **never** opens network sockets.
-- Host executes external/model embedding calls via its controlled `OpenAICompatEmbeddingGateway` and passes only normalized vectors and authorized units to this worker over framed stdio.
+- Host executes external neural embedding calls via its controlled `OpenAICompatEmbeddingGateway` + `HostMediatedEmbeddingExecutor` and bridges this worker through `NewPlatformEmbeddingWorker` (`BuildEmbeddingIndexWithPlugin` / `RetrieveWithEmbeddingPlugin`), passing only normalized vectors and authorized units over framed stdio.
+- **Current Host API boundary**: The Host runtime bridge (`internal/knowledge` + `pluginplatform`) is wired for this 3-operation contract (`prepare-batches`, `pack-embeddings`, `score-query`, `embedding-vec-v1`); self-service HTTP/OpenAPI v1 endpoints for configuring external embedding providers remain deferred beyond frozen OpenAPI v1.
 
 ## Operations (`aboard.knowledge-runtime/1`)
 

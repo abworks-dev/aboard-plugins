@@ -8,7 +8,7 @@
   "domains": [
     {
       "id": "knowledge.index",
-      "label": "Semantic Vector Knowledge Index",
+      "label": "Offline Hash-Vector Knowledge Index (No-ML Approximation)",
       "contract": "aboard.knowledge-runtime/1"
     }
   ]

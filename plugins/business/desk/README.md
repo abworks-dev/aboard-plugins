@@ -1,13 +1,13 @@
-# Deterministic Business Desk (`aboard.business.desk@1.0.0`)
+# 业务工作台计算引擎 (`aboard.business.desk`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/v2@v2.4.0` (`aboard.tool/2`) plugin providing deterministic business desk page definitions, strict field validation, default settings handling, and result evaluation without touching Host SQLite storage, authorization, or workspace files.
+为工作区内置业务表单提供页面结构定义、字段校验、默认参数管理与确定性结果计算，不直接访问本机数据库或工作区文件。
 
-## Supported Templates
+## 支持场景
 
-1. `guest.v1` (`pageKey: "guest.v1"`): 读书会分桌 — round-robin regular assignment, least-loaded newcomer seating, utilization calculation, and printable seating sheet (`draft` / `seat`).
-2. `xianyu.v1` / `xianyu.v2` (`pageKey: "market.listing.v1"`): 数码上架台 — exact integer-cent cost/shipping/fees/profit pricing, below-target/loss warnings, disclosure consistency checks, public buyer copy without leaking private cost or profit, and default settings (`draft` / `approve` / `settings`).
+- **读书会分桌**：按新人与熟客自动生成混坐方案，计算桌位利用率并输出可打印座位表。
+- **闲鱼数码上架台**：精确到分的成本、运费、平台费用与利润核算，自动提示低于目标利润或亏损项，并生成不含隐私成本数据的公开商品文案。
 
-## Actions
+## 安全与边界
 
-1. `business.desk.page`: Looks up the `DeskPage` schema for `templateKey`. Returns `{ found, pageKey, pageJson }` (`found: false` with empty strings if no desk module matches).
-2. `business.desk.evaluate`: Validates and evaluates `actionKey` against `valuesJson` (`[{"key":"...","value":"..."}]`) for `templateKey`. Domain validation issues are returned inside `{ valid: false, issuesJson, valuesJson, ... }`; malformed JSON, unknown template/action, duplicate keys, or unknown keys fail closed via protocol reject.
+- **独立进程运行**：仅接收当次表单输入并返回计算结果，不持久化状态、不修改工作区文件、不发起网络请求。
+- **输入校验**：非法结构、未知模板或重复字段均按拒绝处理，不生成猜测结果。

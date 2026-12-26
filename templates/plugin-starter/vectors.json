@@ -3,5 +3,24 @@
     "action": "metrics.count",
     "input": { "text": "Aboard 插件模板" },
     "output": { "runes": 11, "bytes": 19 }
+  },
+  {
+    "action": "metrics.analyze-batch",
+    "input": {
+      "options": { "trim": true },
+      "items": [
+        { "label": "title", "text": "  Aboard  ", "weight": 2.5 },
+        { "label": "body", "text": "插件模板", "weight": 1.5 }
+      ]
+    },
+    "output": {
+      "count": 2,
+      "totalRunes": 10,
+      "weightedAverage": 5.25,
+      "items": [
+        { "label": "title", "runes": 6, "bytes": 6 },
+        { "label": "body", "runes": 4, "bytes": 12 }
+      ]
+    }
   }
 ]

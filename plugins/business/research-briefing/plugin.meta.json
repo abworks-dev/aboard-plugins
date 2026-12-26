@@ -1,0 +1,29 @@
+{
+  "title": "文档研报与知识库工作台",
+  "summary": "提供结构化研报汇总、置信度与出处覆盖率核算、工作区快照持久化及隔离式交互看板，适配团队周期研报整理与审阅场景。",
+  "category": "business",
+  "tags": [
+    "business",
+    "research",
+    "briefing",
+    "ui-app",
+    "kv"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.5.0"
+  }
+}

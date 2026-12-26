@@ -10,7 +10,9 @@
   ],
   "platforms": [
     "windows-amd64",
-    "linux-amd64"
+    "linux-amd64",
+    "darwin-arm64",
+    "darwin-amd64"
   ],
   "build": {
     "entry": "./cmd/source",
@@ -21,6 +23,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.4.0"
+    "platformSdk": "v2.5.0"
   }
 }
