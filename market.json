@@ -56,93 +56,6 @@
       ]
     },
     {
-      "id": "aboard.business.desk",
-      "title": "业务工作台核算引擎",
-      "version": "1.0.0",
-      "format": "aboard.plugin.v2",
-      "category": "business",
-      "tags": [
-        "business",
-        "desk",
-        "guest",
-        "resale"
-      ],
-      "domains": [],
-      "contracts": [
-        "aboard.tool/2"
-      ],
-      "summary": "提供离线业务工作台页面定义、字段校验、默认参数与确定性费用/利润核算，适用于读书会分桌与二手数码上架等场景。",
-      "license": "Apache-2.0",
-      "path": "plugins/business/desk",
-      "readme": "plugins/business/desk/README.md",
-      "changelog": "plugins/business/desk/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
-      "compatibility": {
-        "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
-      },
-      "platforms": [
-        "windows-amd64",
-        "linux-amd64",
-        "darwin-arm64",
-        "darwin-amd64"
-      ],
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-25",
-          "notes": [
-            "首次发布业务工作台核算引擎，支持读书会分桌与二手数码上架台的页面配置与结果核算。",
-            "支持离线本地运行与严格字段校验，覆盖 Windows 与 Linux 双平台。"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "aboard.business.research-briefing",
-      "title": "文档研报与知识库工作台",
-      "version": "1.0.0",
-      "format": "aboard.plugin.v2",
-      "category": "business",
-      "tags": [
-        "business",
-        "research",
-        "briefing",
-        "ui-app",
-        "kv"
-      ],
-      "domains": [],
-      "contracts": [
-        "aboard.tool/2"
-      ],
-      "summary": "提供结构化研报汇总、置信度与出处覆盖率核算、工作区快照持久化及隔离式交互看板，适配团队周期研报整理与审阅场景。",
-      "license": "Apache-2.0",
-      "path": "plugins/business/research-briefing",
-      "readme": "plugins/business/research-briefing/README.md",
-      "changelog": "plugins/business/research-briefing/CHANGELOG.md",
-      "updatedAt": "2026-12-26",
-      "compatibility": {
-        "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
-      },
-      "platforms": [
-        "windows-amd64",
-        "linux-amd64",
-        "darwin-arm64",
-        "darwin-amd64"
-      ],
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-26",
-          "notes": [
-            "首发版本支持结构化研报汇总、置信度与出处覆盖率核算。",
-            "内置离线隔离式研报工作台面板，并支持在当前工作区持久化与回溯研报快照。"
-          ]
-        }
-      ]
-    },
-    {
       "id": "aboard.knowledge.connector.external",
       "title": "外部知识库连接与迁移工具",
       "version": "1.0.0",
@@ -205,7 +118,7 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分（区别于无模型哈希近似插件），不直接联网且不接触原始密钥。",
+      "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分，不直接联网且不接触原始密钥。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/embedding-gateway",
       "readme": "plugins/knowledge/embedding-gateway/README.md",
@@ -273,98 +186,6 @@
           "notes": [
             "支持为工作区文本及常见文档、表格与字幕文件构建词项索引并保留精确原文定位。",
             "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "aboard.knowledge.index.semantic",
-      "title": "轻量离线哈希向量索引构建器（无模型近似）",
-      "version": "1.0.0",
-      "format": "aboard.plugin.v2",
-      "category": "knowledge-capability",
-      "tags": [
-        "knowledge",
-        "index",
-        "hash-vector",
-        "vector",
-        "offline"
-      ],
-      "domains": [
-        "knowledge.index"
-      ],
-      "contracts": [
-        "aboard.knowledge-runtime/1"
-      ],
-      "summary": "无需神经网络模型，纯离线通过 128 维特征哈希与内置 9 类常见业务中英同义词表构建轻量近似向量与词项索引；跨来源严格隔离并保留精确引用位置。如需真实大模型语义向量，请选用「模型驱动知识向量插件」。",
-      "license": "Apache-2.0",
-      "path": "plugins/knowledge/semantic-index",
-      "readme": "plugins/knowledge/semantic-index/README.md",
-      "changelog": "plugins/knowledge/semantic-index/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
-      "compatibility": {
-        "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
-      },
-      "platforms": [
-        "windows-amd64",
-        "linux-amd64",
-        "darwin-arm64",
-        "darwin-amd64"
-      ],
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-25",
-          "notes": [
-            "首次发布轻量离线哈希向量索引构建器（无需神经网络模型），基于 128 维特征哈希与内置 9 类常见业务中英同义词表离线生成近似向量与词项索引。",
-            "保持各来源文档独立隔离并完整保留原文引用定位，支持 Windows 与 Linux 双平台；如需真实大模型语义向量请选用模型驱动知识向量插件。"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "aboard.knowledge.retrieval.semantic",
-      "title": "轻量离线哈希向量混合检索器（无模型近似）",
-      "version": "1.0.0",
-      "format": "aboard.plugin.v2",
-      "category": "knowledge-capability",
-      "tags": [
-        "knowledge",
-        "retrieval",
-        "hash-vector",
-        "hybrid",
-        "offline"
-      ],
-      "domains": [
-        "knowledge.retrieval"
-      ],
-      "contracts": [
-        "aboard.knowledge-runtime/1"
-      ],
-      "summary": "无需神经网络模型，结合 128 维离线特征哈希近似向量与词项评分执行混合检索，仅针对内置 9 类常见业务词簇提供基础中英同义词匹配，并严格过滤未授权或已移除来源。如需真实大模型语义召回，请选用「模型驱动知识向量插件」。",
-      "license": "Apache-2.0",
-      "path": "plugins/knowledge/semantic-retrieval",
-      "readme": "plugins/knowledge/semantic-retrieval/README.md",
-      "changelog": "plugins/knowledge/semantic-retrieval/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
-      "compatibility": {
-        "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
-      },
-      "platforms": [
-        "windows-amd64",
-        "linux-amd64",
-        "darwin-arm64",
-        "darwin-amd64"
-      ],
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-25",
-          "notes": [
-            "首次发布轻量离线哈希向量混合检索器（无需神经网络模型），结合 128 维特征哈希近似向量、词项评分与内置 9 类常见业务同义词表定位精确原文片段。",
-            "强制执行授权范围过滤与完整性校验，支持 Windows 与 Linux 双平台离线安装；如需真实大模型语义召回请选用模型驱动知识向量插件。"
           ]
         }
       ]

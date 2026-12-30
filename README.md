@@ -13,7 +13,6 @@
 | 分类 | 插件标识 (`id`) | 版本 | 源码目录 | 能力域 / 契约 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | 智能体运行时 | `aboard.agent.runtime.eino-adk` | `1.1.0` | [`plugins/agent/eino-adk`](plugins/agent/eino-adk) | `agent.runtime` · `aboard.agent-runtime/1` | Eino ADK 多轮会话、Host 模型网关调用、受控取消与工作区业务工具运行时 |
-| 业务核算 | `aboard.business.desk` | `1.0.0` | [`plugins/business/desk`](plugins/business/desk) | `actions[]` · `aboard.tool/2` | 离线业务工作台页面定义、字段校验、默认参数与确定性费用/利润核算 |
 | 知识解析与检索 | `aboard.knowledge.source.txt` | `1.0.0` | [`plugins/knowledge/source-txt`](plugins/knowledge/source-txt) | `knowledge.source` · `aboard.knowledge-runtime/1` | UTF-8 纯文本按空行分段解析与起止行号定位 |
 | 知识解析与检索 | `aboard.knowledge.source.pdf` | `1.0.1` | [`plugins/knowledge/source-pdf`](plugins/knowledge/source-pdf) | `knowledge.source` · `aboard.knowledge-runtime/1` | 受控 PDF 分页纯文本、ToUnicode CJK 映射与页码标签提取，自动拦截加密及含 `/JS`/`/JavaScript`/`/OpenAction`/`/Launch`/`/AA` 的文件 |
 | 知识解析与检索 | `aboard.knowledge.source.xlsx` | `1.0.0` | [`plugins/knowledge/source-xlsx`](plugins/knowledge/source-xlsx) | `knowledge.source` · `aboard.knowledge-runtime/1` | 受控 OOXML `.xlsx` 工作表、共享字符串、公式缓存值与单元格区间定位 |
@@ -21,8 +20,6 @@
 | 知识解析与检索 | `aboard.knowledge.source.vtt` | `1.0.0` | [`plugins/knowledge/source-vtt`](plugins/knowledge/source-vtt) | `knowledge.source` · `aboard.knowledge-runtime/1` | WebVTT (`.vtt`) 字幕解析、样式块过滤与毫秒级 Cue 定位 |
 | 知识解析与检索 | `aboard.knowledge.index.attachment` | `1.0.0` | [`plugins/knowledge/index-attachment`](plugins/knowledge/index-attachment) | `knowledge.index` · `aboard.knowledge-runtime/1` | 跨源知识单元可复现词项索引构建器（支持 `terms-v1` 与保留坐标的 `index-v1`） |
 | 知识解析与检索 | `aboard.knowledge.retrieval.terms` | `1.0.0` | [`plugins/knowledge/retrieval-terms`](plugins/knowledge/retrieval-terms) | `knowledge.retrieval` · `aboard.knowledge-runtime/1` | 中日韩单字切分（配合短语精确区间匹配）与拉丁词项检索器，严格执行授权可见源过滤与快照摘要绑定 |
-| 知识解析与检索 | `aboard.knowledge.index.semantic` | `1.0.0` | [`plugins/knowledge/semantic-index`](plugins/knowledge/semantic-index) | `knowledge.index` · `aboard.knowledge-runtime/1` | 轻量离线 128 维 FNV-64a 特征哈希与内置 9 类业务同义词近似向量索引构建器（零神经网络模型依赖） |
-| 知识解析与检索 | `aboard.knowledge.retrieval.semantic` | `1.0.0` | [`plugins/knowledge/semantic-retrieval`](plugins/knowledge/semantic-retrieval) | `knowledge.retrieval` · `aboard.knowledge-runtime/1` | 轻量离线哈希向量与词项混合检索器（零神经网络模型依赖，同义词召回限于内置 9 类常见业务词簇） |
 | 知识解析与检索 | `aboard.knowledge.embedding.gateway` | `1.0.0` | [`plugins/knowledge/embedding-gateway`](plugins/knowledge/embedding-gateway) | `knowledge.embedding` · `aboard.knowledge-runtime/1` | 模型驱动知识向量插件，配合 Host 外部真实 Embedding 模型执行分批打包、维度校验与混合检索评分（无直连外网/零密钥接触） |
 | 知识解析与检索 | `aboard.knowledge.connector.external` | `1.0.0` | [`plugins/knowledge/external-connector`](plugins/knowledge/external-connector) | `actions[]` · `aboard.tool/2` | 外部知识库最小化查询、来源版本一致性校验、引用分级与 Dify / RAGFlow 离线迁移工具 |
 | 工作流集成 | `aboard.workflow.adapter.n8n` | `1.0.0` | [`plugins/workflow/n8n-adapter`](plugins/workflow/n8n-adapter) | `actions[]` · `aboard.tool/2` | n8n 外部工作流受控适配、发布校验与只读执行状态查询 |
@@ -57,11 +54,10 @@ aboard-plugins/
 ├── market.json               # 自动生成的市场目录索引 (version: 2，含 items 与 packs)
 ├── packs/                    # 声明式纯清单官方插件套装描述符 (*.pack.json)
 ├── sdk/                      # 按 SHA-256 锁定的公开 Host SDK 导出包与 sdk-locks.json
-├── plugins/                  # 唯一官方核心插件源码树 (plugins/<domain>/<slug>，共 20 个)
+├── plugins/                  # 唯一官方核心插件源码树 (plugins/<domain>/<slug>，共 17 个)
 │   ├── agent/eino-adk/
-│   ├── business/desk/
 │   ├── workflow/{n8n-adapter,dsl-converter}/
-│   ├── knowledge/{source-*,index-attachment,retrieval-terms,external-connector,embedding-gateway,semantic-*}/
+│   ├── knowledge/{source-*,index-attachment,retrieval-terms,external-connector,embedding-gateway}/
 │   └── notification/{webhook,wechat-clawbot,qqbot,feishu,email}/
 ├── release/                  # 不可变发布账本、Ed25519 分离签名与根公钥说明
 │   ├── plugins.json          # (id, version, platform) -> releaseTag + SHA-256 (+ 可选 yanked 熔断)
@@ -99,7 +95,7 @@ python -B tools/plugin_ctl.py test-template
 # 5. 双隔离缓存离线可复现构建单个插件（同时产出 windows-amd64 与 linux-amd64 并执行真进程握手探针）
 python -B tools/plugin_ctl.py build --plugin agent/eino-adk --out .data/logs/build-eino
 
-# 6. 全量构建 20 个插件 × 双平台（40 个安装包）并运行 7 包知识链路端到端矩阵探针
+# 6. 全量构建 17 个插件 × 双平台（34 个安装包）并运行 7 包知识链路端到端矩阵探针
 python -B tools/plugin_ctl.py build --all --out .data/logs/release-v2
 
 # 7. 从 plugins/*/* 与 packs/*.pack.json 重新汇聚生成 market.json
