@@ -11,7 +11,7 @@
 
 ## 当前交付范围
 
-- [市场目录](market.json)登记 31 个插件和 5 个套装。五个平台合计 155 个安装包目标。正式分发前仍须核实每一份归档的版本、字节摘要、签名覆盖与 Host 准入。
+- [市场目录](market.json)登记 36 个插件和 6 个套装。五个平台合计 180 个安装包目标。正式分发前仍须核实每一份归档的版本、字节摘要、签名覆盖与 Host 准入。
 - [SDK 锁](sdk/sdk-locks.json)固定各公开构建输入。官方 Worker 使用 `aboard.plugin.v2` 与标准输入输出协议。
 - [空间目录](templates/workspaces/index.json)提供五份 v1 空间模板定义（AI 开发空间、CRM 客户与商机跟进空间、项目任务看板与周报空间、企业知识库运营与解析质检空间、外部工作流平台联动与治理中心空间）。导入模板不会自动安装或启用插件。
 - 两个空间构建器通过 `aboard.workspace-builder/1` 产生待审查的蓝图。使用构建器、采纳蓝图和批准执行是独立操作。
@@ -43,6 +43,11 @@
 | 知识解析与检索 | `aboard.knowledge.provider.ragflow` | `1.0.0` | [`plugins/knowledge/provider-ragflow`](plugins/knowledge/provider-ragflow) | `knowledge.provider` · `aboard.knowledge-provider/1` (+ `uiApp`) | RAGFlow 标准知识库引擎提供方，支持 16 项目录/检索/受控写与 DSL 脱敏导出、PDF 视觉坐标溯源及隔离式解析视图 |
 | 知识解析与检索 | `aboard.knowledge.provider.dify` | `1.0.0` | [`plugins/knowledge/provider-dify`](plugins/knowledge/provider-dify) | `knowledge.provider` · `aboard.knowledge-provider/1` + `workflow.provider` · `aboard.workflow-provider/1` | 单包双域 Dify 知识库与工作流提供方，支持空间内按域独立启停及密钥分槽隔离 |
 | 知识解析与检索 | `aboard.knowledge.provider.maxkb` | `1.0.0` | [`plugins/knowledge/provider-maxkb`](plugins/knowledge/provider-maxkb) | `knowledge.provider` · `aboard.knowledge-provider/1` (+ `uiApp`) | 自托管 MaxKB 知识库引擎提供方，提供数据集目录浏览、文档与段落检索、混合命中测试及隔离式检索视图 |
+| 知识解析与检索 | `aboard.knowledge.provider.qdrant-local` | `1.0.0` | [`plugins/knowledge/provider-qdrant-local`](plugins/knowledge/provider-qdrant-local) | `knowledge.provider` · `aboard.knowledge-provider/1` (`managed-runtime/1`) | 本地托管 Qdrant 向量知识库引擎提供方（127.0.0.1 回环令牌隔离），验证 Host 零引擎特化扩展能力 |
+| 知识解析与检索 | `aboard.knowledge.provider.sag-wiki` | `1.0.0` | [`plugins/knowledge/provider-sag-wiki`](plugins/knowledge/provider-sag-wiki) | `knowledge.provider` · `aboard.knowledge-provider/1` (+ `uiApp`, `managed-runtime/1`) | 本地托管 SAG Wiki 检索服务提供方（127.0.0.1 回环令牌隔离），内置离线段落与大纲阅读视图 |
+| 知识解析与检索 | `aboard.knowledge.chunker.semantic` | `1.0.0` | [`plugins/knowledge/chunker-semantic`](plugins/knowledge/chunker-semantic) | `knowledge.chunker` · `aboard.knowledge-runtime/1` | 纯离线知识分块插件，支持递归滑动窗口、Markdown 标题层级与父子分块策略并返回精确 UTF-8 字节区间 |
+| 知识解析与检索 | `aboard.knowledge.rerank.gateway` | `1.0.0` | [`plugins/knowledge/rerank-gateway`](plugins/knowledge/rerank-gateway) | `knowledge.rerank` · `aboard.knowledge-runtime/1` | 本地 BM25+短语+标题混合重排与受控外部 Rerank API 网关（SSRF/零密钥回显保护，绝不改写源坐标） |
+| 知识解析与检索 | `aboard.knowledge.index.wiki-tree` | `1.0.0` | [`plugins/knowledge/index-wiki-tree`](plugins/knowledge/index-wiki-tree) | `knowledge.index` · `aboard.knowledge-runtime/1` (+ `uiApp`) | 纯离线非分块派生索引插件，构建 `wiki-v1`/`tree-v1`/`graph-v1` 大纲视图与 `host_verified` 精确字节锚点 |
 | 工作流集成 | `aboard.workflow.adapter.comfyui` | `1.0.0` | [`plugins/workflow/comfyui-adapter`](plugins/workflow/comfyui-adapter) | `workflow.provider` · `aboard.workflow-provider/1` (+ `uiApp`) | 连接 ComfyUI 服务，支持节点图模板校验、参数内省、队列提交/取消与队列画廊面板 |
 | 工作流集成 | `aboard.workflow.adapter.coze` | `1.0.0` | [`plugins/workflow/coze-adapter`](plugins/workflow/coze-adapter) | `workflow.provider` · `aboard.workflow-provider/1` | 连接 Coze 开放平台或 Coze Studio，支持目录发现、参数表单转换、流式执行与人工中断恢复 |
 | 工作流集成 | `aboard.workflow.adapter.dify` | `2.0.0` | [`plugins/workflow/dify-adapter`](plugins/workflow/dify-adapter) | `workflow.provider` · `aboard.workflow-provider/1` | 连接已发布的 Dify 工作流应用，支持表单自动转换、流式进度推送、历史查询与任务停止 |
@@ -69,6 +74,7 @@
 | `aboard.pack.knowledge-local` | 本地文档知识库标准套装 | `knowledge-capability` | `source`（推荐多选：TXT/PDF/XLSX，可选：SRT/VTT）→ `index`（推荐）→ `retrieval`（推荐） | [`packs/knowledge-local.pack.json`](packs/knowledge-local.pack.json) |
 | `aboard.pack.knowledge-providers` | 外部知识库引擎与双域联动套装 | `knowledge-capability` | `providers`（推荐多选：RAGFlow / Dify 双域 / MaxKB 提供方） | [`packs/knowledge-providers.pack.json`](packs/knowledge-providers.pack.json) |
 | `aboard.pack.workflow-adapters` | 外部工作流平台适配器套装 | `workflow-integration` | `providers`（推荐多选：Dify / n8n / Coze / ComfyUI 外部工作流提供方） | [`packs/workflow-adapters.pack.json`](packs/workflow-adapters.pack.json) |
+| `aboard.pack.workflow-ecosystem-starters` | 工作流生态联动起步套装 | `workflow-integration` | `providers`（推荐：n8n / Dify / Coze / ComfyUI）· `builder` / `knowledge` / `notification`（可选） | [`packs/workflow-ecosystem-starters.pack.json`](packs/workflow-ecosystem-starters.pack.json) |
 | `aboard.pack.agent-workflow-suite` | 智能体核心运行时套装 | `agent-runtime` | `agent-runtime`（推荐，工作流编排内核已内置于 Host `workflow/2`） | [`packs/agent-workflow-suite.pack.json`](packs/agent-workflow-suite.pack.json) |
 | `aboard.pack.notification-channels` | 官方外发通知渠道套装 | `notification-channel` | `general-channels`（推荐：Webhook/Email）· `im-channels`（可选：飞书/微信 ClawBot/QQ 机器人） | [`packs/notification-channels.pack.json`](packs/notification-channels.pack.json) |
 
@@ -84,7 +90,7 @@ aboard-plugins/
 ├── market.json               # 自动生成的市场目录索引 (version: 2，含 items 与 packs)
 ├── packs/                    # 声明式纯清单官方插件套装描述符 (*.pack.json)
 ├── sdk/                      # 按 SHA-256 锁定的公开 Host SDK 导出包与 sdk-locks.json
-├── plugins/                  # 唯一官方核心插件源码树 (plugins/<domain>/<slug>，共 31 个)
+├── plugins/                  # 唯一官方核心插件源码树 (plugins/<domain>/<slug>，共 36 个)
 │   ├── agent/eino-adk/
 │   ├── builder/{dsl-migrator,mcp-reverse}/
 │   ├── business/compute-rollup/

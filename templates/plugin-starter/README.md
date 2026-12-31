@@ -11,9 +11,9 @@
 
 ## 快速构建与离线自检
 
-### 独立作者使用平台 SDK v2.11.0
+### 独立作者使用平台 SDK v2.12.0
 
-准备本机 Go 1.27.5、Python 3.11 和一个空目录。在目录内放入本模板的副本 `plugin-starter/` 和上游提供的 `pluginsdk-v2.11.0.zip`。以下示例面向 Windows amd64。脚本中的摘要取自本版 `sdk/sdk-locks.json` 的 `sdks.platform.sha256`，使用其他版本时须先向上游核对锁定材料。
+准备本机 Go 1.27.5、Python 3.11 和一个空目录。在目录内放入本模板的副本 `plugin-starter/` 和上游提供的 `pluginsdk-v2.12.0.zip`。以下示例面向 Windows amd64。脚本中的摘要取自本版 `sdk/sdk-locks.json` 的 `sdks.platform.sha256`，使用其他版本时须先向上游核对锁定材料。
 
 模板附带新版本的 `go.sum`。空模块缓存仍需从本地导入对应的 SDK 归档。将以下代码保存为与 ZIP 同级的 `build.py`，在该目录执行 `python -B build.py`。脚本只使用本地文件代理导入已核对的 SDK，核对项目的 `go.sum`，再离线构建官方 CLI、测试处理函数并打包。每次构建使用新的输出目录，保留原有制品。
 
@@ -23,9 +23,9 @@ from zipfile import ZipFile
 import hashlib, io, json, os, subprocess
 
 module = "github.com/abworks-dev/aboard-host/pluginsdk/v2"
-v = "v2.11.0"
+v = "v2.12.0"
 raw = Path(f"pluginsdk-{v}.zip").read_bytes()
-if hashlib.sha256(raw).hexdigest() != "39c066c61f0ccbe8fe36ede51acd2bf9cabae46443b3d46f807ce78f2c2a3563":
+if hashlib.sha256(raw).hexdigest() != "64b2c6dd715d73607f90994b424b18d1c5635860573eb5ce552a742543db5d48":
     raise SystemExit("SDK SHA-256 mismatch")
 out = Path("out").resolve()
 out.mkdir()

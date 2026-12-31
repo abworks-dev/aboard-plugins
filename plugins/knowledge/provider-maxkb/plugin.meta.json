@@ -26,7 +26,7 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.11.0"
+    "platformSdk": "v2.12.0"
   },
   "upstreamWatch": {
     "sourceUrl": "https://github.com/1Panel-dev/MaxKB",

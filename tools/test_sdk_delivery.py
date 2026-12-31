@@ -74,7 +74,7 @@ class SDKDeliveryTest(unittest.TestCase):
         locks = ctl.load_sdk_locks(ROOT)
         self.assertEqual(
             set(locks),
-            {"platform", "agent", "knowledge", "notification", "builder", "workflow-provider", "knowledge-provider"},
+            {"platform", "agent", "knowledge", "notification", "builder", "workflow-provider", "knowledge-provider", "connector"},
         )
         for name, lock in locks.items():
             with self.subTest(name=name):
