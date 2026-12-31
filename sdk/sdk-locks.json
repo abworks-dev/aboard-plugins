@@ -3,31 +3,59 @@
   "sdks": {
     "platform": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/v2",
-      "version": "v2.5.0",
-      "archive": "sdk/pluginsdk-v2.5.0.zip",
-      "sha256": "be4b898e676acdbb950d513acc593330dd5588c142a70ea2e23611c7a362be78",
-      "size": 109678
+      "version": "v2.12.0",
+      "archive": "sdk/pluginsdk-v2.12.0.zip",
+      "sha256": "64b2c6dd715d73607f90994b424b18d1c5635860573eb5ce552a742543db5d48",
+      "size": 172704
     },
     "agent": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/agent",
-      "version": "v1.0.0",
-      "archive": "sdk/pluginsdk-agent-v1.0.0.zip",
-      "sha256": "e081b6eb4b483f166eb6912b2152ef082bc4d654ce0340bb421e83916aac65f9",
-      "size": 141062
+      "version": "v1.0.1",
+      "archive": "sdk/pluginsdk-agent-v1.0.1.zip",
+      "sha256": "2f4b68f9d0747599e9c76b52f87050daa4cd8e3d699cee0bfe14356b4da46bea",
+      "size": 153111
     },
     "knowledge": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/knowledge",
-      "version": "v1.0.0",
-      "archive": "sdk/pluginsdk-knowledge-v1.0.0.zip",
-      "sha256": "67e031e9a406d77646d1c18276dd96f64b7ff0e5920a88645dc285054bae8b7b",
-      "size": 12649
+      "version": "v1.1.0",
+      "archive": "sdk/pluginsdk-knowledge-v1.1.0.zip",
+      "sha256": "5335167ebbead9b266626cd2ef90c7a20d758f3b5592abc706563538cae43ae9",
+      "size": 32917
     },
     "notification": {
       "module": "github.com/abworks-dev/aboard-host/pluginsdk/notification",
+      "version": "v1.0.1",
+      "archive": "sdk/pluginsdk-notification-v1.0.1.zip",
+      "sha256": "b3d001727c6276a24183549a685e67feca7441c768b66e44ad76faacafc55f2b",
+      "size": 111217
+    },
+    "builder": {
+      "module": "github.com/abworks-dev/aboard-host/pluginsdk/builder",
       "version": "v1.0.0",
-      "archive": "sdk/pluginsdk-notification-v1.0.0.zip",
-      "sha256": "1f475743e1eb76578d1d037c650393b63b6c1a55700c6763815186e448498daf",
-      "size": 99206
+      "archive": "sdk/pluginsdk-builder-v1.0.0.zip",
+      "sha256": "feab0404acb00917c03a9643f430f66ce629badb70e402666573df63c26573fa",
+      "size": 178315
+    },
+    "workflow-provider": {
+      "module": "github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider",
+      "version": "v1.1.0",
+      "archive": "sdk/pluginsdk-workflowprovider-v1.1.0.zip",
+      "sha256": "712b8cb788ffaed21c8793d63432d6018ac4cac44530ff5c94f770e235039f19",
+      "size": 304323
+    },
+    "knowledge-provider": {
+      "module": "github.com/abworks-dev/aboard-host/pluginsdk/knowledgeprovider",
+      "version": "v1.0.0",
+      "archive": "sdk/pluginsdk-knowledgeprovider-v1.0.0.zip",
+      "sha256": "7af73f8659796c13ceab369e96ba93a8aa57b60eacbce636f2dc32a112ca12bd",
+      "size": 269126
+    },
+    "connector": {
+      "module": "github.com/abworks-dev/aboard-host/pluginsdk/connector",
+      "version": "v1.1.0",
+      "archive": "sdk/pluginsdk-connector-v1.1.0.zip",
+      "sha256": "1282e3740f045a33989815c4974e6e6c0c1d39b3ad95e4401bf9854f6b7266b8",
+      "size": 89134
     }
   }
 }
