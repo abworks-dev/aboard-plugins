@@ -1,0 +1,31 @@
+{
+  "title": "通用 MCP 逆向与洁净室复刻引擎",
+  "summary": "通过宿主受控只读 MCP 探针与模型代理编排多步逆向取证、洁净室行为级复刻、候选蓝图合成与覆盖率核验；内置 REA、Craft-Anything 与通用 MCP 预设 Profile，并支持自定义只读探测工具白名单。",
+  "category": "workspace-builder",
+  "tags": [
+    "builder",
+    "mcp",
+    "reverse",
+    "clean-room",
+    "rea",
+    "craft-anything"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "builder"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.7.0"
+  }
+}

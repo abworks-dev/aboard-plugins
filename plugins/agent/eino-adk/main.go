@@ -17,7 +17,7 @@ import (
 
 var runtimeSelection = protocol.AgentRuntimeSelection{
 	RuntimeId:       "eino-adk",
-	RuntimeVersion:  "1.2.0",
+	RuntimeVersion:  "1.2.1",
 	ContractVersion: protocol.AgentRuntimeSelectionContractVersionAboardAgentRuntime1,
 }
 

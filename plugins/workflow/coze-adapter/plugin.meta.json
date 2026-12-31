@@ -1,0 +1,38 @@
+{
+  "title": "Coze 工作流适配器",
+  "summary": "连接 Coze 开放平台或自托管 Coze Studio 工作流，支持目录发现、参数表单自动转换、同步/异步/流式执行、历史记录查询与人工中断恢复。",
+  "category": "workflow-integration",
+  "tags": [
+    "workflow",
+    "coze",
+    "adapter",
+    "external",
+    "streaming",
+    "hitl"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "workflow-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/coze-dev/coze-studio",
+    "upstreamLicense": "Apache-2.0",
+    "pinnedVersion": "v0.1.0",
+    "schedule": "weekly",
+    "apiSpecRef": "Coze Workflow API (/v1/workflow/run, /stream_run, /stream_resume)"
+  }
+}

@@ -9,9 +9,11 @@ import (
 )
 
 var handlers = map[string]sdk.Handler{
-	"external.knowledge.prepare-query": handlePrepareQuery,
-	"external.knowledge.verify-result": handleVerifyResult,
-	"external.knowledge.convert-dsl":   handleConvertDSL,
+	"external.knowledge.prepare-query":    handlePrepareQuery,
+	"external.knowledge.verify-result":    handleVerifyResult,
+	"external.knowledge.convert-dsl":      handleConvertDSL,
+	"external.knowledge.dify.retrieve":    handleRetrieval(difyRecords),
+	"external.knowledge.ragflow.retrieve": handleRetrieval(ragflowChunks),
 }
 
 func main() {

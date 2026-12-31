@@ -7,265 +7,696 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"regexp"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	sdk "github.com/abworks-dev/aboard-host/pluginsdk/v2"
+	wp "github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider"
+	"github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider/egress"
 )
 
 var (
-	ErrInvalidInput = errors.New("invalid external workflow input")
-	ErrUnavailable  = errors.New("external workflow unavailable")
-	ErrVersion      = errors.New("external workflow publication changed")
-	ErrUnknown      = errors.New("external workflow outcome unknown")
-	ErrPending      = errors.New("external workflow still running")
-	ErrFailed       = errors.New("external workflow execution failed")
+	identifierRe     = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+	idempotencyKeyRe = regexp.MustCompile(`^[A-Za-z0-9._:-]{8,128}$`)
+	headerNameRe     = regexp.MustCompile(`^[A-Za-z0-9-]{1,128}$`)
+	pathSegmentRe    = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+
+	allowedExactHeadersList = []string{
+		"X-Correlation-Id",
+		"X-Event-Id",
+		"X-Event-Type",
+		"X-Request-Id",
+		"X-Source-System",
+		"X-Tenant-Id",
+		"X-Trace-Id",
+		"X-Workspace-Id",
+		"traceparent",
+		"tracestate",
+	}
+	allowedHeaderPrefixesList = []string{
+		"X-Custom-",
+		"X-Webhook-",
+		"X-Aboard-",
+	}
+
+	allowedExactHeaders = map[string]bool{
+		"x-request-id":     true,
+		"x-correlation-id": true,
+		"x-trace-id":       true,
+		"x-tenant-id":      true,
+		"x-workspace-id":   true,
+		"x-source-system":  true,
+		"x-event-type":     true,
+		"x-event-id":       true,
+		"traceparent":      true,
+		"tracestate":       true,
+	}
+	allowedHeaderPrefixesLower = []string{
+		"x-custom-",
+		"x-webhook-",
+		"x-aboard-",
+	}
+	reservedHeaders = map[string]bool{
+		"x-n8n-api-key":        true,
+		"x-aboard-webhook-key": true,
+		"idempotency-key":      true,
+		"authorization":        true,
+		"proxy-authorization":  true,
+		"cookie":               true,
+		"set-cookie":           true,
+		"host":                 true,
+		"content-type":         true,
+		"content-length":       true,
+		"transfer-encoding":    true,
+		"connection":           true,
+		"accept":               true,
+	}
 )
 
-var (
-	identifierRe  = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
-	operationIDRe = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
-)
-
-// N8nPublication identifies a Host-approved n8n workflow publication.
-type N8nPublication struct {
-	BaseURL     string
-	WorkflowID  string
-	VersionID   string
-	WebhookPath string
-	ResultNode  string
+type n8nClient struct {
+	egress     *egress.Client
+	apiKey     string
+	webhookKey string
+	secrets    map[string]string
 }
 
-type OrderInput struct {
-	Quantity       int64 `json:"quantity"`
-	UnitPriceCents int64 `json:"unitPriceCents"`
-	DiscountCents  int64 `json:"discountCents"`
-}
+func (p *n8nProvider) newClient(rawConfig json.RawMessage, secrets map[string]string, proxyURL string, requireWebhookKey bool) (*n8nClient, error) {
+	var cfg n8nConfig
+	if err := wp.DecodeStrictWithLimit(rawConfig, &cfg, maxAdapterFrameBytes); err != nil {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "invalid n8n connection config")
+	}
+	apiKey := secrets["apiKey"]
+	webhookKey := secrets["webhookKey"]
+	if !validSecretValue(apiKey) {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "invalid or missing n8n apiKey")
+	}
+	if webhookKey != "" && !validSecretValue(webhookKey) {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "invalid n8n webhookKey")
+	}
+	if webhookKey != "" && apiKey == webhookKey {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "apiKey and webhookKey must be distinct")
+	}
 
-func (in OrderInput) Valid() bool {
-	return in.Quantity > 0 && in.Quantity <= 10000 &&
-		in.UnitPriceCents > 0 && in.UnitPriceCents <= 100000000 &&
-		in.DiscountCents >= 0 && in.DiscountCents <= in.Quantity*in.UnitPriceCents
-}
-
-type OrderDraft struct {
-	OperationID string `json:"operationId"`
-	AmountCents int64  `json:"amountCents"`
-}
-
-type publicationStatus struct {
-	Active         bool
-	VersionMatched bool
-	Valid          bool
-}
-
-type N8n struct {
-	publication N8nPublication
-	base        *url.URL
-	key         string
-	webhookKey  string
-	client      *http.Client
-}
-
-// NewProtectedN8n validates coordinates and origin security boundaries.
-// Non-loopback deployments require HTTPS and a non-empty webhookKey distinct
-// from apiKey; literal loopback IPs (127.0.0.1 / ::1) may use HTTP and may
-// omit webhookKey for local testing compatibility.
-func NewProtectedN8n(pub N8nPublication, key, webhookKey string) (*N8n, error) {
-	if len(pub.BaseURL) > 2048 || strings.ContainsAny(pub.BaseURL, "\r\n\t #") {
-		return nil, ErrInvalidInput
-	}
-	if key == "" || len(key) > 4096 || strings.ContainsAny(key, "\r\n") {
-		return nil, ErrInvalidInput
-	}
-	if len(webhookKey) > 4096 || strings.ContainsAny(webhookKey, "\r\n") || key == webhookKey {
-		return nil, ErrInvalidInput
-	}
-	if webhookKey != "" && strings.TrimSpace(webhookKey) == "" {
-		return nil, ErrInvalidInput
-	}
-	u, err := url.Parse(pub.BaseURL)
-	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Opaque != "" || u.RawPath != "" {
-		return nil, ErrInvalidInput
-	}
-	ip := net.ParseIP(u.Hostname())
-	isLoopback := ip != nil && ip.IsLoopback()
-	if u.Scheme != "https" && (u.Scheme != "http" || !isLoopback) {
-		return nil, ErrInvalidInput
-	}
-	if !isLoopback && strings.TrimSpace(webhookKey) == "" {
-		return nil, ErrInvalidInput
-	}
-	if strings.Contains(u.Path, "//") {
-		return nil, ErrInvalidInput
-	}
-	for _, part := range strings.Split(strings.Trim(u.Path, "/"), "/") {
-		if part != "" && !identifierRe.MatchString(part) {
-			return nil, ErrInvalidInput
+	baseURL := strings.TrimSpace(cfg.BaseURL)
+	parsed, isLoopback, err := egress.ParseEndpointURL(baseURL, cfg.AllowLoopbackHTTP)
+	if err != nil {
+		if errors.Is(err, egress.ErrSSRFBlocked) {
+			return nil, wp.NewProviderError(wp.CodeSSRFBlocked, "target n8n endpoint is blocked by SSRF boundary")
 		}
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "invalid n8n baseUrl")
 	}
-	if !identifierRe.MatchString(pub.WorkflowID) || !identifierRe.MatchString(pub.VersionID) || !identifierRe.MatchString(pub.WebhookPath) {
-		return nil, ErrInvalidInput
+	if hasAPIV1Suffix(parsed.Path) {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "n8n baseUrl must not end with /api/v1")
 	}
-	if strings.TrimSpace(pub.ResultNode) == "" || len(pub.ResultNode) > 128 || strings.ContainsAny(pub.ResultNode, "\r\n\x00") {
-		return nil, ErrInvalidInput
+	if requireWebhookKey && !isLoopback && strings.TrimSpace(webhookKey) == "" {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "non-loopback webhook trigger requires a non-empty webhookKey distinct from apiKey")
 	}
-	tr := &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
-		TLSHandshakeTimeout:   5 * time.Second,
-		ResponseHeaderTimeout: 15 * time.Second,
-		DisableKeepAlives:     true,
+
+	ec, err := egress.NewClient(egress.Config{
+		BaseURL:           baseURL,
+		AllowLoopbackHTTP: cfg.AllowLoopbackHTTP,
+		ProxyURL:          proxyURL,
+		Timeout:           25 * time.Second,
+		Secrets:           secrets,
+		LookupNetIP:       p.lookupNetIP,
+		DialRaw:           p.dialRaw,
+	})
+	if err != nil {
+		if errors.Is(err, egress.ErrSSRFBlocked) {
+			return nil, wp.NewProviderError(wp.CodeSSRFBlocked, "target n8n endpoint is blocked by SSRF boundary")
+		}
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "cannot initialize n8n egress client")
 	}
-	return &N8n{
-		publication: pub,
-		base:        u,
-		key:         key,
-		webhookKey:  webhookKey,
-		client: &http.Client{
-			Transport: tr,
-			Timeout:   20 * time.Second,
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
+
+	return &n8nClient{
+		egress:     ec,
+		apiKey:     apiKey,
+		webhookKey: webhookKey,
+		secrets:    secrets,
 	}, nil
 }
 
-func (n *N8n) request(ctx context.Context, method, route string, body io.Reader, api bool, out any) error {
-	u := *n.base
-	u.Path = strings.TrimRight(u.Path, "/") + route
-	maxBytes := 64 << 10
-	if api {
-		maxBytes = 1 << 20
-		if strings.HasPrefix(route, "/api/v1/executions/") {
-			u.RawQuery = "includeData=true"
-		}
+func (c *n8nClient) redactText(raw string) string {
+	return c.egress.RedactText(raw, wp.MaxErrorMsgBytes)
+}
+
+func (c *n8nClient) doRequest(
+	ctx context.Context,
+	method string,
+	route string,
+	rawQuery string,
+	body []byte,
+	api bool,
+	extraHeaders []wp.HeaderKV,
+	maxRespBytes int64,
+) (int, http.Header, []byte, error) {
+	var q url.Values
+	if rawQuery != "" {
+		q, _ = url.ParseQuery(rawQuery)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
+	endpoint := c.egress.EndpointURL(route, q)
+
+	var reader io.Reader
+	if body != nil {
+		reader = bytes.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, reader)
 	if err != nil {
-		return ErrUnavailable
+		return 0, nil, nil, err
 	}
 	req.Header.Set("Accept", "application/json")
 	if api {
-		req.Header.Set("X-N8N-API-KEY", n.key)
-	} else if n.webhookKey != "" {
-		req.Header.Set("X-Aboard-Webhook-Key", n.webhookKey)
+		req.Header.Set("X-N8N-API-KEY", c.apiKey)
+	} else if c.webhookKey != "" {
+		req.Header.Set("X-Aboard-Webhook-Key", c.webhookKey)
 	}
 	if body != nil {
-		req.GetBody = nil
+		req.GetBody = nil // Never allow automatic replay of mutating requests.
 		req.Header.Set("Content-Type", "application/json")
 	}
-	resp, err := n.client.Do(req)
+	for _, h := range extraHeaders {
+		req.Header.Set(h.Name, h.Value)
+	}
+
+	resp, err := c.egress.Do(req)
 	if err != nil {
-		return ErrUnavailable
+		return 0, nil, nil, err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return ErrUnavailable
+	raw, readErr := c.egress.ReadBody(resp, maxRespBytes)
+	if readErr != nil {
+		return resp.StatusCode, resp.Header, nil, readErr
 	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, int64(maxBytes)+1))
-	if err != nil || validateBoundedJSON(raw, maxBytes, nil) != nil || json.Unmarshal(raw, out) != nil {
-		return ErrUnavailable
-	}
-	return nil
+	return resp.StatusCode, resp.Header, raw, nil
 }
 
-func (n *N8n) inspectPublication(ctx context.Context) (publicationStatus, error) {
+type n8nWorkflowNodeWire struct {
+	Name       string `json:"name"`
+	Type       string `json:"type"`
+	Disabled   bool   `json:"disabled"`
+	Parameters struct {
+		Path           any `json:"path"`
+		HTTPMethod     any `json:"httpMethod"`
+		Authentication any `json:"authentication"`
+	} `json:"parameters"`
+}
+
+func (p *n8nProvider) GetWorkflow(ctx context.Context, req wp.GetWorkflowRequest) (wp.WorkflowDetail, error) {
+	c, err := p.newClient(req.Config, req.Secrets, req.ProxyURL, false)
+	if err != nil {
+		return wp.WorkflowDetail{}, err
+	}
+	return c.getWorkflow(ctx, req.WorkflowRef, req.ExpectedVersion)
+}
+
+func (c *n8nClient) getWorkflow(ctx context.Context, workflowID, expectedVersion string) (wp.WorkflowDetail, error) {
+	if !validRemoteID(workflowID) {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeInvalidInput, "invalid n8n workflowRef")
+	}
+	if expectedVersion != "" && !validRemoteID(expectedVersion) {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeInvalidInput, "invalid expectedVersion")
+	}
+
+	status, _, raw, err := c.doRequest(ctx, http.MethodGet, "/api/v1/workflows/"+workflowID, "", nil, true, nil, maxAPIResponseBytes)
+	if err != nil {
+		if errors.Is(err, egress.ErrSSRFBlocked) {
+			return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeSSRFBlocked, "target n8n endpoint is blocked by SSRF boundary")
+		}
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeUnavailable, "n8n workflow inspection request failed")
+	}
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeAuthFailed, c.redactText(fmt.Sprintf("n8n rejected authentication (HTTP %d)", status)))
+	}
+	if status == http.StatusNotFound {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeNotFound, "n8n workflow not found")
+	}
+	if status < 200 || status >= 300 {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeUnavailable, c.redactText(fmt.Sprintf("n8n workflow API returned HTTP %d: %s", status, extractErrorSnippet(raw))))
+	}
+	if err := validateCanonicalJSON(raw, maxAPIResponseBytes); err != nil {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeUnavailable, "n8n workflow API returned invalid or non-canonical JSON")
+	}
+
 	var record struct {
-		ID              string `json:"id"`
-		Active          bool   `json:"active"`
-		ActiveVersionID string `json:"activeVersionId"`
-		ActiveVersion   struct {
-			Version string `json:"versionId"`
-			Nodes   []struct {
-				Name       string
-				Type       string
-				Disabled   bool
-				Parameters struct {
-					Path           any
-					HTTPMethod     any
-					Authentication any
-				}
-			} `json:"nodes"`
+		ID              string                `json:"id"`
+		Name            string                `json:"name"`
+		Active          bool                  `json:"active"`
+		VersionID       string                `json:"versionId"`
+		ActiveVersionID string                `json:"activeVersionId"`
+		UpdatedAt       string                `json:"updatedAt"`
+		Nodes           []n8nWorkflowNodeWire `json:"nodes"`
+		ActiveVersion   *struct {
+			VersionID string                `json:"versionId"`
+			Nodes     []n8nWorkflowNodeWire `json:"nodes"`
 		} `json:"activeVersion"`
 	}
-	if err := n.request(ctx, http.MethodGet, "/api/v1/workflows/"+n.publication.WorkflowID, nil, true, &record); err != nil {
-		return publicationStatus{}, err
+	if err := json.Unmarshal(raw, &record); err != nil || record.ID != workflowID {
+		return wp.WorkflowDetail{}, wp.NewProviderError(wp.CodeUnavailable, "n8n workflow API response did not match requested workflowRef")
 	}
-	versionMatched := record.ID == n.publication.WorkflowID &&
-		record.ActiveVersionID == n.publication.VersionID &&
-		record.ActiveVersion.Version == record.ActiveVersionID
 
-	var hook, result bool
-	for _, node := range record.ActiveVersion.Nodes {
-		if node.Disabled {
+	effectiveVersion := record.ActiveVersionID
+	if effectiveVersion == "" && record.ActiveVersion != nil {
+		effectiveVersion = record.ActiveVersion.VersionID
+	}
+	if effectiveVersion == "" {
+		effectiveVersion = record.VersionID
+	}
+	if record.ActiveVersion != nil && record.ActiveVersionID != "" && record.ActiveVersion.VersionID != "" &&
+		record.ActiveVersion.VersionID != record.ActiveVersionID {
+		// Conflicting published version metadata -> treat as drift.
+		effectiveVersion = ""
+	}
+
+	nodes := record.Nodes
+	if record.ActiveVersion != nil && len(record.ActiveVersion.Nodes) > 0 {
+		nodes = record.ActiveVersion.Nodes
+	}
+
+	triggers := make([]wp.WorkflowTrigger, 0)
+	for _, node := range nodes {
+		if node.Disabled || node.Type != "n8n-nodes-base.webhook" {
 			continue
 		}
-		if node.Name == n.publication.ResultNode {
-			result = true
+		pathStr, _ := node.Parameters.Path.(string)
+		pathStr = strings.TrimPrefix(strings.TrimSpace(pathStr), "/")
+		if pathStr == "" {
+			continue
 		}
-		if node.Type == "n8n-nodes-base.webhook" && node.Parameters.Path == n.publication.WebhookPath && node.Parameters.HTTPMethod == "POST" {
-			auth := node.Parameters.Authentication
-			if n.webhookKey != "" {
-				hook = auth == "headerAuth"
-			} else {
-				hook = auth == nil || auth == "none"
-			}
+		methodStr, _ := node.Parameters.HTTPMethod.(string)
+		methodStr = strings.ToUpper(strings.TrimSpace(methodStr))
+		switch methodStr {
+		case "GET", "POST", "PUT", "PATCH", "DELETE":
+		default:
+			methodStr = http.MethodGet
 		}
+		authStr, _ := node.Parameters.Authentication.(string)
+		authStr = sanitizeSingleLine(authStr, 64)
+		if authStr == "" {
+			authStr = "none"
+		}
+		nodeName := sanitizeSingleLine(node.Name, 160)
+		if nodeName == "" {
+			nodeName = "Webhook"
+		}
+		triggers = append(triggers, wp.WorkflowTrigger{
+			Name:       nodeName,
+			Kind:       "webhook",
+			Path:       sanitizeSingleLine(pathStr, 256),
+			HTTPMethod: methodStr,
+			AuthMode:   authStr,
+		})
 	}
-	status := publicationStatus{
-		Active:         record.Active,
+	slices.SortFunc(triggers, func(a, b wp.WorkflowTrigger) int {
+		if a.Path != b.Path {
+			return strings.Compare(a.Path, b.Path)
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+	if len(triggers) > wp.MaxTriggersPerWorkflow {
+		triggers = triggers[:wp.MaxTriggersPerWorkflow]
+	}
+
+	name := sanitizeSingleLine(record.Name, 256)
+	if name == "" {
+		name = record.ID
+	}
+	active := record.Active
+	versionMatched := true
+	if expectedVersion != "" {
+		versionMatched = record.Active && effectiveVersion != "" && effectiveVersion == expectedVersion
+	}
+
+	return wp.WorkflowDetail{
+		WorkflowRef:    record.ID,
+		Name:           name,
+		Version:        sanitizeSingleLine(effectiveVersion, 128),
 		VersionMatched: versionMatched,
-		Valid:          record.Active && versionMatched && hook && result,
-	}
-	if !status.Valid {
-		return status, ErrVersion
-	}
-	return status, nil
+		Active:         &active,
+		NodeCount:      len(nodes),
+		UpdatedAt:      normalizeRFC3339(record.UpdatedAt),
+		Triggers:       triggers,
+	}, nil
 }
 
-func (n *N8n) Dispatch(ctx context.Context, operation string, input OrderInput) (string, error) {
-	if !operationIDRe.MatchString(operation) || !input.Valid() {
-		return "", ErrInvalidInput
-	}
-	if _, err := n.inspectPublication(ctx); err != nil {
-		return "", err
-	}
-	payload, err := json.Marshal(struct {
-		OperationID string `json:"operationId"`
-		OrderInput
-	}{operation, input})
+func (p *n8nProvider) GetInputSchema(ctx context.Context, req wp.GetInputSchemaRequest) (wp.InputSchemaResult, error) {
+	c, err := p.newClient(req.Config, req.Secrets, req.ProxyURL, false)
 	if err != nil {
-		return "", ErrUnavailable
+		return wp.InputSchemaResult{}, err
 	}
-	var reply struct {
-		OperationID string `json:"operationId"`
-		ExecutionID string `json:"executionId"`
+	wf, err := c.getWorkflow(ctx, req.WorkflowRef, req.VersionPin)
+	if err != nil {
+		return wp.InputSchemaResult{}, err
 	}
-	if err := n.request(ctx, http.MethodPost, "/webhook/"+n.publication.WebhookPath, bytes.NewReader(payload), false, &reply); err != nil || reply.OperationID != operation || !identifierRe.MatchString(reply.ExecutionID) {
-		return "", ErrUnknown
-	}
-	return reply.ExecutionID, nil
+	return wp.InputSchemaResult{
+		WorkflowRef: wf.WorkflowRef,
+		Version:     wf.Version,
+		Mode:        wp.InputSchemaFreeform,
+		FreeformHint: &wp.FreeformHint{
+			Description:           "向选定的 n8n 生产 Webhook 提交 JSON 对象载荷，可按需附带白名单请求头。",
+			SamplePayload:         json.RawMessage(`{"event":"aboard.trigger","data":{}}`),
+			AllowedHeaders:        slices.Clone(allowedExactHeadersList),
+			AllowedHeaderPrefixes: slices.Clone(allowedHeaderPrefixesList),
+			Triggers:              wf.Triggers,
+		},
+		DispatchModes: []wp.DispatchMode{wp.DispatchAsync},
+	}, nil
 }
 
-func (n *N8n) Lookup(ctx context.Context, operation, execution string, input OrderInput) (OrderDraft, error) {
-	if !operationIDRe.MatchString(operation) || !identifierRe.MatchString(execution) || !input.Valid() {
-		return OrderDraft{}, ErrInvalidInput
+func (p *n8nProvider) StartRun(ctx context.Context, req wp.StartRunRequest) (wp.RunReceipt, error) {
+	if req.Mode != wp.DispatchAsync {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "n8n supports async webhook dispatch mode only")
 	}
+	c, err := p.newClient(req.Config, req.Secrets, req.ProxyURL, true)
+	if err != nil {
+		return wp.RunReceipt{}, err
+	}
+	if !idempotencyKeyRe.MatchString(req.IdempotencyKey) {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "idempotencyKey must be 8..128 safe identifier characters")
+	}
+	cleanHeaders, err := validateCustomHeaders(req.Headers)
+	if err != nil {
+		return wp.RunReceipt{}, err
+	}
+
+	var payloadObj map[string]any
+	if err := wp.DecodeStrictWithLimit(req.Inputs, &payloadObj, maxPayloadBytes); err != nil || payloadObj == nil {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "inputs must be a valid JSON object")
+	}
+	payloadBytes, err := json.Marshal(payloadObj)
+	if err != nil || len(payloadBytes) > maxPayloadBytes {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "encoded webhook payload exceeds size limit")
+	}
+
+	method := strings.ToUpper(strings.TrimSpace(req.HTTPMethod))
+	if method != "" && method != http.MethodPost && method != http.MethodPut {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "httpMethod must be POST or PUT")
+	}
+
+	// Pre-dispatch workflow inspection verifies active state, versionPin, and webhook binding.
+	wf, err := c.getWorkflow(ctx, req.WorkflowRef, req.VersionPin)
+	if err != nil {
+		return wp.RunReceipt{}, err
+	}
+
+	triggerPath := strings.TrimSpace(req.TriggerPath)
+	if triggerPath == "" {
+		var candidates []wp.WorkflowTrigger
+		for _, tr := range wf.Triggers {
+			if tr.HTTPMethod != http.MethodPost && tr.HTTPMethod != http.MethodPut {
+				continue
+			}
+			if method != "" && tr.HTTPMethod != method {
+				continue
+			}
+			candidates = append(candidates, tr)
+		}
+		if len(candidates) != 1 {
+			return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "triggerPath is required when workflow does not have a single POST/PUT webhook trigger")
+		}
+		triggerPath = candidates[0].Path
+		if method == "" {
+			method = candidates[0].HTTPMethod
+		}
+	}
+	if method == "" {
+		method = http.MethodPost
+	}
+
+	cleanPath, err := validateWebhookPath(triggerPath)
+	if err != nil {
+		return wp.RunReceipt{}, err
+	}
+
+	hookMatched := false
+	for _, tr := range wf.Triggers {
+		if tr.Path != cleanPath || tr.HTTPMethod != method {
+			continue
+		}
+		if c.webhookKey != "" {
+			if tr.AuthMode == "headerAuth" {
+				hookMatched = true
+				break
+			}
+		} else if tr.AuthMode == "none" || tr.AuthMode == "" {
+			hookMatched = true
+			break
+		}
+	}
+	isActive := wf.Active != nil && *wf.Active
+	if !wf.VersionMatched || !isActive || !hookMatched {
+		msg := "workflow version, active state, or webhook authentication drifted before dispatch"
+		return wp.RunReceipt{
+			Status:       wp.StatusFailed,
+			WorkflowRef:  wf.WorkflowRef,
+			Version:      wf.Version,
+			ErrorCode:    wp.CodeVersionDrift,
+			ErrorSummary: msg,
+			Retryable:    false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:    req.OperationID,
+				IdempotencyKey: req.IdempotencyKey,
+				Outcome:        "version_drift",
+				Summary:        msg,
+				CheckedAt:      p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+
+	reqHeaders := make([]wp.HeaderKV, 0, len(cleanHeaders)+1)
+	reqHeaders = append(reqHeaders, wp.HeaderKV{Name: "Idempotency-Key", Value: req.IdempotencyKey})
+	reqHeaders = append(reqHeaders, cleanHeaders...)
+
+	status, respHeader, raw, reqErr := c.doRequest(ctx, method, "/webhook/"+cleanPath, "", payloadBytes, false, reqHeaders, maxWebhookResponseBytes)
+	if reqErr != nil {
+		if errors.Is(reqErr, egress.ErrSSRFBlocked) {
+			return wp.RunReceipt{}, wp.NewProviderError(wp.CodeSSRFBlocked, "target n8n endpoint is blocked by SSRF boundary")
+		}
+		// C-07: Transport/timeout/oversize failure after dispatch -> strictly unknown.
+		msg := c.redactText("webhook dispatch outcome unknown after transport or response-bound failure")
+		return wp.RunReceipt{
+			Status:       wp.StatusUnknown,
+			WorkflowRef:  wf.WorkflowRef,
+			Version:      wf.Version,
+			ErrorCode:    wp.CodeUnavailable,
+			ErrorSummary: msg,
+			Retryable:    false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:    req.OperationID,
+				IdempotencyKey: req.IdempotencyKey,
+				HTTPStatus:     status,
+				Outcome:        "unknown",
+				Summary:        msg,
+				CheckedAt:      p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+
+	// C-07: Redirects (3xx), 408, 429, and 5xx are ambiguous after side-effect dispatch -> unknown.
+	if status >= 300 && status < 400 {
+		msg := fmt.Sprintf("webhook redirect HTTP %d blocked; remote execution outcome unknown", status)
+		return wp.RunReceipt{
+			Status:       wp.StatusUnknown,
+			WorkflowRef:  wf.WorkflowRef,
+			Version:      wf.Version,
+			ErrorCode:    wp.CodeUnavailable,
+			ErrorSummary: msg,
+			Retryable:    false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:    req.OperationID,
+				IdempotencyKey: req.IdempotencyKey,
+				HTTPStatus:     status,
+				Outcome:        "redirect_blocked",
+				Summary:        msg,
+				CheckedAt:      p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+	if status == http.StatusRequestTimeout || status == http.StatusTooManyRequests || status >= 500 {
+		code := wp.CodeUnavailable
+		if status == http.StatusTooManyRequests {
+			code = wp.CodeRateLimited
+		}
+		msg := c.redactText(fmt.Sprintf("webhook returned ambiguous HTTP %d: %s", status, extractErrorSnippet(raw)))
+		return wp.RunReceipt{
+			Status:       wp.StatusUnknown,
+			WorkflowRef:  wf.WorkflowRef,
+			Version:      wf.Version,
+			ErrorCode:    code,
+			ErrorSummary: msg,
+			Retryable:    false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:    req.OperationID,
+				IdempotencyKey: req.IdempotencyKey,
+				HTTPStatus:     status,
+				Outcome:        "unknown",
+				Summary:        msg,
+				CheckedAt:      p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+	if status >= 400 && status < 500 {
+		code := wp.CodeInvalidInput
+		if status == http.StatusUnauthorized || status == http.StatusForbidden {
+			code = wp.CodeAuthFailed
+		} else if status == http.StatusNotFound {
+			code = wp.CodeNotFound
+		}
+		msg := c.redactText(fmt.Sprintf("webhook rejected request with HTTP %d: %s", status, extractErrorSnippet(raw)))
+		return wp.RunReceipt{
+			Status:       wp.StatusFailed,
+			WorkflowRef:  wf.WorkflowRef,
+			Version:      wf.Version,
+			ErrorCode:    code,
+			ErrorSummary: msg,
+			Retryable:    false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:    req.OperationID,
+				IdempotencyKey: req.IdempotencyKey,
+				HTTPStatus:     status,
+				Outcome:        "rejected",
+				Summary:        msg,
+				CheckedAt:      p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+	if status < 200 || status >= 300 {
+		msg := fmt.Sprintf("unexpected webhook HTTP status %d", status)
+		return wp.RunReceipt{
+			Status:       wp.StatusUnknown,
+			WorkflowRef:  wf.WorkflowRef,
+			Version:      wf.Version,
+			ErrorCode:    wp.CodeUnavailable,
+			ErrorSummary: msg,
+			Retryable:    false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:    req.OperationID,
+				IdempotencyKey: req.IdempotencyKey,
+				HTTPStatus:     status,
+				Outcome:        "unknown",
+				Summary:        msg,
+				CheckedAt:      p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+
+	contentType := strings.ToLower(strings.TrimSpace(respHeader.Get("Content-Type")))
+	trimmedRaw := bytes.TrimSpace(raw)
+	var parsedObj map[string]any
+	var outputObj map[string]any
+
+	if len(trimmedRaw) == 0 {
+		outputObj = map[string]any{}
+	} else if err := validateCanonicalJSON(trimmedRaw, maxWebhookResponseBytes); err == nil {
+		var anyVal any
+		dec := json.NewDecoder(bytes.NewReader(trimmedRaw))
+		dec.UseNumber()
+		if err := dec.Decode(&anyVal); err != nil {
+			msg := "webhook returned undecodable JSON body; execution outcome unknown"
+			return c.unknownStartReceipt(wf, req, status, msg, p.nowUTC()), nil
+		}
+		scrubbed := stripSensitiveWebhookFields(c.egress.ScrubValue(anyVal))
+		if objMap, ok := scrubbed.(map[string]any); ok {
+			parsedObj = objMap
+			outputObj = objMap
+		} else {
+			outputObj = map[string]any{"value": scrubbed}
+		}
+	} else {
+		if strings.Contains(contentType, "json") || bytes.HasPrefix(trimmedRaw, []byte("{")) || bytes.HasPrefix(trimmedRaw, []byte("[")) {
+			msg := "webhook returned malformed or non-canonical JSON body; execution outcome unknown"
+			return c.unknownStartReceipt(wf, req, status, msg, p.nowUTC()), nil
+		}
+		outputObj = map[string]any{"text": c.redactText(string(trimmedRaw))}
+	}
+
+	execID := extractExecutionID(parsedObj, respHeader)
+	rawOut, _ := json.Marshal(outputObj)
+	if len(rawOut) > wp.MaxOutputsBytes {
+		rawOut = json.RawMessage(`{"truncated":true}`)
+	}
+
+	return wp.RunReceipt{
+		Status:        wp.StatusQueued,
+		ExternalRunID: execID,
+		WorkflowRef:   wf.WorkflowRef,
+		Version:       wf.Version,
+		StartedAt:     p.nowUTC().Format(time.RFC3339),
+		Outputs:       rawOut,
+	}, nil
+}
+
+func (c *n8nClient) unknownStartReceipt(wf wp.WorkflowDetail, req wp.StartRunRequest, status int, msg string, now time.Time) wp.RunReceipt {
+	return wp.RunReceipt{
+		Status:       wp.StatusUnknown,
+		WorkflowRef:  wf.WorkflowRef,
+		Version:      wf.Version,
+		ErrorCode:    wp.CodeUnavailable,
+		ErrorSummary: msg,
+		Retryable:    false,
+		Investigation: &wp.InvestigationReceipt{
+			OperationID:    req.OperationID,
+			IdempotencyKey: req.IdempotencyKey,
+			HTTPStatus:     status,
+			Outcome:        "unknown",
+			Summary:        msg,
+			CheckedAt:      now.Format(time.RFC3339),
+		},
+	}
+}
+
+func (p *n8nProvider) GetRun(ctx context.Context, req wp.GetRunRequest) (wp.RunReceipt, error) {
+	c, err := p.newClient(req.Config, req.Secrets, req.ProxyURL, false)
+	if err != nil {
+		return wp.RunReceipt{}, err
+	}
+	if !validRemoteID(req.ExternalRunID) {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeInvalidInput, "invalid n8n externalRunId")
+	}
+
+	status, _, raw, reqErr := c.doRequest(ctx, http.MethodGet, "/api/v1/executions/"+req.ExternalRunID, "includeData=true", nil, true, nil, maxAPIResponseBytes)
+	if reqErr != nil {
+		if errors.Is(reqErr, egress.ErrSSRFBlocked) {
+			return wp.RunReceipt{}, wp.NewProviderError(wp.CodeSSRFBlocked, "target n8n endpoint is blocked by SSRF boundary")
+		}
+		return p.unknownGetReceipt(req, status, c.redactText("n8n execution query failed")), nil
+	}
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeAuthFailed, c.redactText(fmt.Sprintf("n8n rejected authentication (HTTP %d)", status)))
+	}
+	if status == http.StatusNotFound {
+		return wp.RunReceipt{}, wp.NewProviderError(wp.CodeNotFound, "n8n execution not found")
+	}
+	if status < 200 || status >= 300 {
+		msg := c.redactText(fmt.Sprintf("n8n execution API returned HTTP %d: %s", status, extractErrorSnippet(raw)))
+		return p.unknownGetReceipt(req, status, msg), nil
+	}
+	if err := validateCanonicalJSON(raw, maxAPIResponseBytes); err != nil {
+		return p.unknownGetReceipt(req, status, "n8n execution API returned invalid or duplicate-key JSON"), nil
+	}
+
 	var record struct {
 		ID                string `json:"id"`
 		WorkflowID        string `json:"workflowId"`
-		Status            string `json:"status"`
 		WorkflowVersionID string `json:"workflowVersionId"`
+		Status            string `json:"status"`
+		Finished          bool   `json:"finished"`
+		StartedAt         string `json:"startedAt"`
+		StoppedAt         string `json:"stoppedAt"`
 		Data              struct {
 			ResultData struct {
+				LastNodeExecuted string `json:"lastNodeExecuted"`
+				Error            *struct {
+					Message string `json:"message"`
+					Name    string `json:"name"`
+				} `json:"error"`
 				RunData map[string][]struct {
+					ExecutionStatus string `json:"executionStatus"`
+					Error           *struct {
+						Message string `json:"message"`
+					} `json:"error"`
 					Data struct {
 						Main [][]struct {
 							JSON json.RawMessage `json:"json"`
@@ -275,313 +706,475 @@ func (n *N8n) Lookup(ctx context.Context, operation, execution string, input Ord
 			} `json:"resultData"`
 		} `json:"data"`
 	}
-	if err := n.request(ctx, http.MethodGet, "/api/v1/executions/"+execution, nil, true, &record); err != nil {
-		return OrderDraft{}, ErrUnknown
+	if err := json.Unmarshal(raw, &record); err != nil || record.ID != req.ExternalRunID {
+		return p.unknownGetReceipt(req, status, "n8n execution response ID mismatch"), nil
 	}
-	if record.ID != execution || record.WorkflowID != n.publication.WorkflowID || record.WorkflowVersionID != n.publication.VersionID {
-		return OrderDraft{}, ErrUnknown
+	if req.WorkflowRef != "" && record.WorkflowID != "" && record.WorkflowID != req.WorkflowRef {
+		return p.unknownGetReceipt(req, status, "execution workflowId did not match requested workflowRef"), nil
 	}
-	switch record.Status {
-	case "new", "running", "waiting":
-		return OrderDraft{}, ErrPending
-	case "error", "canceled", "crashed":
-		return OrderDraft{}, ErrFailed
-	case "success":
+
+	canonical := n8nToCanonicalStatus(record.Status)
+	startedAt := normalizeRFC3339(record.StartedAt)
+	finishedAt := normalizeRFC3339(record.StoppedAt)
+	durationMS := computeDurationMS(startedAt, finishedAt)
+
+	// Extract consistent top-level redacted ErrorSummary when execution failed or is unknown.
+	var errSummary string
+	if record.Data.ResultData.Error != nil && strings.TrimSpace(record.Data.ResultData.Error.Message) != "" {
+		msg := record.Data.ResultData.Error.Message
+		if record.Data.ResultData.Error.Name != "" {
+			msg = record.Data.ResultData.Error.Name + ": " + msg
+		}
+		errSummary = c.redactText(msg)
+	}
+
+	// Build deterministic stepEvents from runData.
+	nodeNames := make([]string, 0, len(record.Data.ResultData.RunData))
+	for name := range record.Data.ResultData.RunData {
+		nodeNames = append(nodeNames, name)
+	}
+	slices.Sort(nodeNames)
+
+	stepEvents := make([]wp.StepEvent, 0, min(len(nodeNames), wp.MaxStepEvents))
+	for _, name := range nodeNames {
+		runs := record.Data.ResultData.RunData[name]
+		nodeStatus := "completed"
+		var nodeErrSummary string
+		for _, r := range runs {
+			if r.ExecutionStatus != "" {
+				nodeStatus = sanitizeSingleLine(r.ExecutionStatus, 64)
+			}
+			if r.Error != nil && strings.TrimSpace(r.Error.Message) != "" {
+				nodeStatus = "error"
+				nodeErrSummary = c.redactText(r.Error.Message)
+				if errSummary == "" {
+					errSummary = c.redactText(name + ": " + r.Error.Message)
+				}
+			}
+		}
+		if len(stepEvents) < wp.MaxStepEvents {
+			stepEvents = append(stepEvents, wp.StepEvent{
+				Event:   "node_executed",
+				NodeID:  sanitizeSingleLine(name, 128),
+				Title:   sanitizeSingleLine(name, 256),
+				Status:  nodeStatus,
+				Summary: nodeErrSummary,
+			})
+		}
+	}
+
+	var outputsRaw json.RawMessage
+	if canonical == wp.StatusSucceeded {
+		outputsRaw = c.extractScrubbedExecutionOutputs(record.Data.ResultData.LastNodeExecuted, nodeNames, record.Data.ResultData.RunData)
+	}
+
+	receipt := wp.RunReceipt{
+		Status:        canonical,
+		ExternalRunID: record.ID,
+		WorkflowRef:   sanitizeSingleLine(record.WorkflowID, 128),
+		Version:       sanitizeSingleLine(record.WorkflowVersionID, 128),
+		StartedAt:     startedAt,
+		FinishedAt:    finishedAt,
+		Outputs:       outputsRaw,
+		StepEvents:    stepEvents,
+		Retryable:     false,
+	}
+	if len(nodeNames) > 0 || durationMS > 0 {
+		receipt.Metrics = &wp.RunMetrics{
+			TotalSteps: int64(len(nodeNames)),
+			DurationMS: durationMS,
+		}
+	}
+
+	switch canonical {
+	case wp.StatusSucceeded, wp.StatusCanceled, wp.StatusQueued, wp.StatusRunning:
+		receipt.ErrorSummary = ""
+		receipt.ErrorCode = ""
+	case wp.StatusWaitingInput:
+		receipt.ErrorSummary = ""
+		receipt.ErrorCode = ""
+		receipt.PendingInput = &wp.PendingInput{
+			InterruptID:   record.ID,
+			InterruptType: "n8n_wait",
+			Title:         "n8n 执行处于等待状态",
+			Instructions:  "该执行在 n8n 端处于等待恢复状态，请在 n8n 端完成相应触发或表单后再回查执行状态。",
+		}
+	case wp.StatusFailed:
+		receipt.ErrorCode = wp.CodePluginError
+		if errSummary == "" {
+			errSummary = "n8n execution failed"
+		}
+		receipt.ErrorSummary = errSummary
 	default:
-		return OrderDraft{}, ErrUnknown
+		receipt.Status = wp.StatusUnknown
+		receipt.ErrorCode = wp.CodeUnavailable
+		if errSummary == "" {
+			errSummary = "unrecognized n8n execution status"
+		}
+		receipt.ErrorSummary = errSummary
+		receipt.Investigation = &wp.InvestigationReceipt{
+			OperationID:   req.OperationID,
+			ExternalRunID: record.ID,
+			HTTPStatus:    status,
+			Outcome:       "unknown",
+			Summary:       errSummary,
+			CheckedAt:     p.nowUTC().Format(time.RFC3339),
+		}
 	}
-	nodes := record.Data.ResultData.RunData[n.publication.ResultNode]
-	if len(nodes) != 1 || len(nodes[0].Data.Main) != 1 || len(nodes[0].Data.Main[0]) != 1 {
-		return OrderDraft{}, ErrUnknown
-	}
-	var result struct {
-		OperationID string `json:"operationId"`
-		AmountCents *int64 `json:"amountCents"`
-	}
-	data := nodes[0].Data.Main[0][0].JSON
-	expectedAmount := input.Quantity*input.UnitPriceCents - input.DiscountCents
-	if validateBoundedJSON(data, 4096, func(key string) bool { return key == "operationId" || key == "amountCents" }) != nil ||
-		json.Unmarshal(data, &result) != nil ||
-		result.OperationID != operation ||
-		result.AmountCents == nil ||
-		*result.AmountCents != expectedAmount {
-		return OrderDraft{}, ErrUnknown
-	}
-	return OrderDraft{OperationID: operation, AmountCents: *result.AmountCents}, nil
+	return receipt, nil
 }
 
-// validateBoundedJSON mirrors Host's strict JSON boundary: enforces UTF-8
-// without BOM, rejects NUL and unpaired UTF-16 surrogates, enforces depth and
-// byte limits, rejects duplicate decoded keys at every nesting level, rejects
-// trailing tokens, and optionally allowlists root object keys.
-func validateBoundedJSON(data []byte, maxBytes int, acceptField func(string) bool) error {
-	if len(data) == 0 || len(data) > maxBytes {
-		return errors.New("JSON exceeds byte limit")
+func (c *n8nClient) extractScrubbedExecutionOutputs(
+	lastNode string,
+	sortedNodeNames []string,
+	runData map[string][]struct {
+		ExecutionStatus string `json:"executionStatus"`
+		Error           *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+		Data struct {
+			Main [][]struct {
+				JSON json.RawMessage `json:"json"`
+			} `json:"main"`
+		} `json:"data"`
+	},
+) json.RawMessage {
+	decodeClean := func(raw json.RawMessage) (any, bool) {
+		if len(bytes.TrimSpace(raw)) == 0 {
+			return nil, false
+		}
+		var v any
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		if err := dec.Decode(&v); err != nil {
+			return nil, false
+		}
+		return stripSensitiveWebhookFields(c.egress.ScrubValue(v)), true
 	}
-	if !utf8.Valid(data) || bytes.HasPrefix(data, []byte{0xef, 0xbb, 0xbf}) {
-		return errors.New("JSON must be UTF-8 without BOM")
-	}
-	if err := checkJSONEscapes(data); err != nil {
-		return err
-	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	if err := walkJSONValue(dec, 0, acceptField); err != nil {
-		return err
-	}
-	if _, err := dec.Token(); err != io.EOF {
-		return errors.New("trailing JSON data")
-	}
-	return nil
-}
 
-func checkJSONEscapes(p []byte) error {
-	inside := false
-	for i := 0; i < len(p); i++ {
-		if p[i] == 0 {
-			return errors.New("NUL rejected")
-		}
-		if p[i] == '"' {
-			inside = !inside
-			continue
-		}
-		if !inside || p[i] != '\\' {
-			continue
-		}
-		i++
-		if i >= len(p) {
-			return errors.New("incomplete escape")
-		}
-		if p[i] != 'u' {
-			continue
-		}
-		if i+4 >= len(p) {
-			return errors.New("incomplete unicode escape")
-		}
-		u, err := strconv.ParseUint(string(p[i+1:i+5]), 16, 16)
-		if err != nil || u == 0 || (u >= 0xdc00 && u <= 0xdfff) {
-			return errors.New("invalid unicode escape")
-		}
-		i += 4
-		if u >= 0xd800 && u <= 0xdbff {
-			if i+6 >= len(p) || p[i+1] != '\\' || p[i+2] != 'u' {
-				return errors.New("unpaired high surrogate")
+	targetNode := strings.TrimSpace(lastNode)
+	var outObj map[string]any
+	if targetNode != "" {
+		if runs, ok := runData[targetNode]; ok && len(runs) > 0 {
+			lastRun := runs[len(runs)-1]
+			items := make([]any, 0)
+			for _, branch := range lastRun.Data.Main {
+				for _, item := range branch {
+					if cleaned, ok := decodeClean(item.JSON); ok {
+						items = append(items, cleaned)
+					}
+				}
 			}
-			lo, err := strconv.ParseUint(string(p[i+3:i+7]), 16, 16)
-			if err != nil || lo < 0xdc00 || lo > 0xdfff {
-				return errors.New("unpaired high surrogate")
+			if len(items) == 1 {
+				if m, ok := items[0].(map[string]any); ok {
+					outObj = m
+				} else {
+					outObj = map[string]any{"value": items[0]}
+				}
+			} else if len(items) > 1 {
+				outObj = map[string]any{"items": items}
 			}
-			i += 6
 		}
 	}
-	return nil
-}
-
-func walkJSONValue(dec *json.Decoder, depth int, acceptField func(string) bool) error {
-	if depth > 128 {
-		return errors.New("JSON nesting too deep")
+	if outObj == nil && len(sortedNodeNames) > 0 {
+		outObj = make(map[string]any, len(sortedNodeNames))
+		for _, name := range sortedNodeNames {
+			runs := runData[name]
+			if len(runs) == 0 {
+				continue
+			}
+			lastRun := runs[len(runs)-1]
+			if len(lastRun.Data.Main) > 0 && len(lastRun.Data.Main[0]) > 0 {
+				if cleaned, ok := decodeClean(lastRun.Data.Main[0][0].JSON); ok {
+					outObj[name] = cleaned
+				}
+			}
+		}
 	}
-	tok, err := dec.Token()
-	if err != nil {
-		return err
-	}
-	delim, ok := tok.(json.Delim)
-	if acceptField != nil && (!ok || delim != '{') {
-		return errors.New("JSON root must be an object")
-	}
-	if !ok {
+	if outObj == nil {
 		return nil
 	}
-	switch delim {
-	case '{':
-		seen := map[string]struct{}{}
-		for dec.More() {
-			kt, err := dec.Token()
-			if err != nil {
-				return err
+	encoded, err := json.Marshal(outObj)
+	if err != nil || len(encoded) > wp.MaxOutputsBytes {
+		return json.RawMessage(`{"truncated":true}`)
+	}
+	return encoded
+}
+
+// stripSensitiveWebhookFields removes residual webhook header maps (such as
+// requestHeaders/webhookHeaders/params.headers) so inbound transport secrets
+// echoed by n8n Webhook nodes never escape GetRun/StartRun outputs.
+func stripSensitiveWebhookFields(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			low := strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(k))
+			if low == "headers" || low == "rawheaders" || low == "requestheaders" || low == "webhookheaders" {
+				continue
 			}
-			key, ok := kt.(string)
-			if !ok {
-				return errors.New("invalid object key")
-			}
-			if acceptField != nil && !acceptField(key) {
-				return errors.New("unexpected JSON field")
-			}
-			if _, dup := seen[key]; dup {
-				return errors.New("duplicate decoded JSON key")
-			}
-			seen[key] = struct{}{}
-			if err := walkJSONValue(dec, depth+1, nil); err != nil {
-				return err
-			}
+			out[k] = stripSensitiveWebhookFields(val)
 		}
-		end, err := dec.Token()
-		if err != nil || end != json.Delim('}') {
-			return errors.New("invalid object end")
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, elem := range x {
+			out[i] = stripSensitiveWebhookFields(elem)
 		}
-	case '[':
-		for dec.More() {
-			if err := walkJSONValue(dec, depth+1, nil); err != nil {
-				return err
-			}
-		}
-		end, err := dec.Token()
-		if err != nil || end != json.Delim(']') {
-			return errors.New("invalid array end")
-		}
+		return out
 	default:
-		return errors.New("unexpected JSON delimiter")
+		return v
 	}
-	return nil
 }
 
-type coordinateInput struct {
-	BaseURL     *string `json:"baseUrl"`
-	WorkflowID  *string `json:"workflowId"`
-	VersionID   *string `json:"versionId"`
-	WebhookPath *string `json:"webhookPath"`
-	ResultNode  *string `json:"resultNode"`
-	APIKey      *string `json:"apiKey"`
-	WebhookKey  *string `json:"webhookKey"`
-}
-
-func (c coordinateInput) buildClient() (*N8n, error) {
-	if c.BaseURL == nil || c.WorkflowID == nil || c.VersionID == nil || c.WebhookPath == nil || c.ResultNode == nil || c.APIKey == nil || c.WebhookKey == nil {
-		return nil, ErrInvalidInput
-	}
-	return NewProtectedN8n(N8nPublication{
-		BaseURL:     *c.BaseURL,
-		WorkflowID:  *c.WorkflowID,
-		VersionID:   *c.VersionID,
-		WebhookPath: *c.WebhookPath,
-		ResultNode:  *c.ResultNode,
-	}, *c.APIKey, *c.WebhookKey)
-}
-
-type checkPublicationOutput struct {
-	Outcome        string `json:"outcome"`
-	Active         bool   `json:"active"`
-	VersionMatched bool   `json:"versionMatched"`
-}
-
-func handleCheckPublication(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
-	var req coordinateInput
-	if err := sdk.DecodeStrict(input, &req); err != nil {
-		return nil, ErrInvalidInput
-	}
-	client, err := req.buildClient()
+func (p *n8nProvider) CancelRun(ctx context.Context, req wp.CancelRunRequest) (wp.CancelResult, error) {
+	c, err := p.newClient(req.Config, req.Secrets, req.ProxyURL, false)
 	if err != nil {
-		return nil, err
+		return wp.CancelResult{}, err
 	}
-	status, err := client.inspectPublication(ctx)
-	switch {
-	case err == nil:
-		return json.Marshal(checkPublicationOutput{
-			Outcome:        "ok",
-			Active:         status.Active,
-			VersionMatched: status.VersionMatched,
-		})
-	case errors.Is(err, ErrVersion):
-		return json.Marshal(checkPublicationOutput{
-			Outcome:        "version_drift",
-			Active:         status.Active,
-			VersionMatched: status.VersionMatched,
-		})
-	default:
-		return json.Marshal(checkPublicationOutput{
-			Outcome:        "unavailable",
-			Active:         false,
-			VersionMatched: false,
-		})
+	if !validRemoteID(req.ExternalRunID) {
+		return wp.CancelResult{}, wp.NewProviderError(wp.CodeInvalidInput, "invalid n8n externalRunId")
+	}
+
+	status, _, raw, reqErr := c.doRequest(ctx, http.MethodPost, "/api/v1/executions/"+req.ExternalRunID+"/cancel", "", []byte("{}"), true, nil, maxAPIResponseBytes)
+	if reqErr != nil {
+		if errors.Is(reqErr, egress.ErrSSRFBlocked) {
+			return wp.CancelResult{}, wp.NewProviderError(wp.CodeSSRFBlocked, "target n8n endpoint is blocked by SSRF boundary")
+		}
+		return p.unknownCancelResult(req, status, c.redactText("n8n cancel request outcome unknown after transport failure")), nil
+	}
+	if status >= 300 && status < 400 {
+		return p.unknownCancelResult(req, status, fmt.Sprintf("n8n cancel redirect HTTP %d blocked; outcome unknown", status)), nil
+	}
+	if status == http.StatusRequestTimeout || status == http.StatusTooManyRequests || status >= 500 {
+		return p.unknownCancelResult(req, status, c.redactText(fmt.Sprintf("n8n cancel returned ambiguous HTTP %d: %s", status, extractErrorSnippet(raw)))), nil
+	}
+	if status >= 400 && status < 500 {
+		code := wp.CodeInvalidInput
+		if status == http.StatusUnauthorized || status == http.StatusForbidden {
+			code = wp.CodeAuthFailed
+		} else if status == http.StatusNotFound {
+			code = wp.CodeNotFound
+		}
+		msg := c.redactText(fmt.Sprintf("n8n rejected cancel request (HTTP %d): %s", status, extractErrorSnippet(raw)))
+		return wp.CancelResult{
+			Status:        wp.StatusFailed,
+			Canceled:      false,
+			ExternalRunID: req.ExternalRunID,
+			ErrorCode:     code,
+			ErrorSummary:  msg,
+			Retryable:     false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:   req.OperationID,
+				ExternalRunID: req.ExternalRunID,
+				HTTPStatus:    status,
+				Outcome:       "rejected",
+				Summary:       msg,
+				CheckedAt:     p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+	if status < 200 || status >= 300 {
+		return p.unknownCancelResult(req, status, fmt.Sprintf("unexpected n8n cancel HTTP status %d", status)), nil
+	}
+
+	if err := validateCanonicalJSON(raw, maxAPIResponseBytes); err != nil {
+		return p.unknownCancelResult(req, status, "n8n cancel returned malformed or non-canonical JSON"), nil
+	}
+	var rec struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		return p.unknownCancelResult(req, status, "n8n cancel response could not be decoded"), nil
+	}
+	if rec.ID != "" && rec.ID != req.ExternalRunID {
+		return p.unknownCancelResult(req, status, "n8n cancel response execution id conflicted with requested externalRunId"), nil
+	}
+	canonical := n8nToCanonicalStatus(rec.Status)
+	if canonical == wp.StatusCanceled {
+		return wp.CancelResult{
+			Status:        wp.StatusCanceled,
+			Canceled:      true,
+			ExternalRunID: req.ExternalRunID,
+		}, nil
+	}
+	if canonical == wp.StatusSucceeded || canonical == wp.StatusFailed {
+		msg := fmt.Sprintf("n8n execution had already reached terminal status %s", canonical)
+		return wp.CancelResult{
+			Status:        canonical,
+			Canceled:      false,
+			ExternalRunID: req.ExternalRunID,
+			ErrorCode:     wp.CodeInvalidInput,
+			ErrorSummary:  msg,
+			Retryable:     false,
+			Investigation: &wp.InvestigationReceipt{
+				OperationID:   req.OperationID,
+				ExternalRunID: req.ExternalRunID,
+				HTTPStatus:    status,
+				Outcome:       "already_terminal",
+				Summary:       msg,
+				CheckedAt:     p.nowUTC().Format(time.RFC3339),
+			},
+		}, nil
+	}
+	return p.unknownCancelResult(req, status, "n8n did not confirm execution cancellation"), nil
+}
+
+func (p *n8nProvider) unknownGetReceipt(req wp.GetRunRequest, status int, msg string) wp.RunReceipt {
+	return wp.RunReceipt{
+		Status:        wp.StatusUnknown,
+		ExternalRunID: req.ExternalRunID,
+		WorkflowRef:   req.WorkflowRef,
+		ErrorCode:     wp.CodeUnavailable,
+		ErrorSummary:  msg,
+		Retryable:     false,
+		Investigation: &wp.InvestigationReceipt{
+			OperationID:   req.OperationID,
+			ExternalRunID: req.ExternalRunID,
+			HTTPStatus:    status,
+			Outcome:       "unknown",
+			Summary:       msg,
+			CheckedAt:     p.nowUTC().Format(time.RFC3339),
+		},
 	}
 }
 
-type dispatchOrderOutput struct {
-	Outcome     string `json:"outcome"`
-	ExecutionID string `json:"executionId"`
-}
-
-func handleDispatchOrder(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
-	var req struct {
-		coordinateInput
-		OperationID    *string `json:"operationId"`
-		Quantity       *int64  `json:"quantity"`
-		UnitPriceCents *int64  `json:"unitPriceCents"`
-		DiscountCents  *int64  `json:"discountCents"`
-	}
-	if err := sdk.DecodeStrict(input, &req); err != nil || req.OperationID == nil || req.Quantity == nil || req.UnitPriceCents == nil || req.DiscountCents == nil {
-		return nil, ErrInvalidInput
-	}
-	client, err := req.buildClient()
-	if err != nil {
-		return nil, err
-	}
-	order := OrderInput{
-		Quantity:       *req.Quantity,
-		UnitPriceCents: *req.UnitPriceCents,
-		DiscountCents:  *req.DiscountCents,
-	}
-	if !operationIDRe.MatchString(*req.OperationID) || !order.Valid() {
-		return nil, ErrInvalidInput
-	}
-	execID, err := client.Dispatch(ctx, *req.OperationID, order)
-	switch {
-	case err == nil:
-		return json.Marshal(dispatchOrderOutput{Outcome: "dispatched", ExecutionID: execID})
-	case errors.Is(err, ErrVersion):
-		return json.Marshal(dispatchOrderOutput{Outcome: "version_drift", ExecutionID: ""})
-	case errors.Is(err, ErrUnavailable):
-		return json.Marshal(dispatchOrderOutput{Outcome: "unavailable", ExecutionID: ""})
-	default:
-		return json.Marshal(dispatchOrderOutput{Outcome: "unknown", ExecutionID: ""})
+func (p *n8nProvider) unknownCancelResult(req wp.CancelRunRequest, status int, msg string) wp.CancelResult {
+	return wp.CancelResult{
+		Status:        wp.StatusUnknown,
+		Canceled:      false,
+		ExternalRunID: req.ExternalRunID,
+		ErrorCode:     wp.CodeUnavailable,
+		ErrorSummary:  msg,
+		Retryable:     false,
+		Investigation: &wp.InvestigationReceipt{
+			OperationID:   req.OperationID,
+			ExternalRunID: req.ExternalRunID,
+			HTTPStatus:    status,
+			Outcome:       "unknown",
+			Summary:       msg,
+			CheckedAt:     p.nowUTC().Format(time.RFC3339),
+		},
 	}
 }
 
-type lookupOrderOutput struct {
-	Outcome         string `json:"outcome"`
-	OperationID     string `json:"operationId"`
-	AmountCents     int64  `json:"amountCents"`
-	FormattedAmount string `json:"formattedAmount"`
+func validateWebhookPath(raw string) (string, error) {
+	trimmed := strings.TrimPrefix(strings.TrimSpace(raw), "/")
+	if trimmed == "" || len(trimmed) > 256 || strings.ContainsAny(trimmed, "\r\n\t ?#\\") || strings.Contains(trimmed, "//") {
+		return "", wp.NewProviderError(wp.CodeInvalidInput, "invalid webhook triggerPath")
+	}
+	segs := strings.Split(trimmed, "/")
+	if len(segs) > 8 {
+		return "", wp.NewProviderError(wp.CodeInvalidInput, "webhook triggerPath exceeds maximum segment depth")
+	}
+	for _, seg := range segs {
+		if seg == "" || seg == "." || seg == ".." || !pathSegmentRe.MatchString(seg) {
+			return "", wp.NewProviderError(wp.CodeInvalidInput, "webhook triggerPath contains disallowed segment")
+		}
+	}
+	return trimmed, nil
 }
 
-func handleLookupOrder(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
-	var req struct {
-		coordinateInput
-		OperationID    *string `json:"operationId"`
-		ExecutionID    *string `json:"executionId"`
-		Quantity       *int64  `json:"quantity"`
-		UnitPriceCents *int64  `json:"unitPriceCents"`
-		DiscountCents  *int64  `json:"discountCents"`
+func validateCustomHeaders(headers []wp.HeaderKV) ([]wp.HeaderKV, error) {
+	if len(headers) > wp.MaxHeaders {
+		return nil, wp.NewProviderError(wp.CodeInvalidInput, "headers exceed maximum count of 16")
 	}
-	if err := sdk.DecodeStrict(input, &req); err != nil || req.OperationID == nil || req.ExecutionID == nil || req.Quantity == nil || req.UnitPriceCents == nil || req.DiscountCents == nil {
-		return nil, ErrInvalidInput
+	seen := make(map[string]bool, len(headers))
+	clean := make([]wp.HeaderKV, 0, len(headers))
+	for _, h := range headers {
+		name := strings.TrimSpace(h.Name)
+		if !headerNameRe.MatchString(name) {
+			return nil, wp.NewProviderError(wp.CodeInvalidInput, "invalid header name")
+		}
+		lower := strings.ToLower(name)
+		if reservedHeaders[lower] || strings.HasPrefix(lower, "x-forwarded-") {
+			return nil, wp.NewProviderError(wp.CodeInvalidInput, "header name is reserved and cannot be overridden")
+		}
+		allowed := allowedExactHeaders[lower]
+		if !allowed {
+			for _, prefix := range allowedHeaderPrefixesLower {
+				if strings.HasPrefix(lower, prefix) {
+					allowed = true
+					break
+				}
+			}
+		}
+		if !allowed {
+			return nil, wp.NewProviderError(wp.CodeInvalidInput, "header name is not in the allowed custom header allowlist")
+		}
+		if seen[lower] {
+			return nil, wp.NewProviderError(wp.CodeInvalidInput, "duplicate custom header name")
+		}
+		seen[lower] = true
+		if len(h.Value) > wp.MaxHeaderValueBytes || !utf8.ValidString(h.Value) || strings.ContainsAny(h.Value, "\r\n\x00") {
+			return nil, wp.NewProviderError(wp.CodeInvalidInput, "invalid header value")
+		}
+		clean = append(clean, wp.HeaderKV{Name: name, Value: h.Value})
 	}
-	client, err := req.buildClient()
-	if err != nil {
-		return nil, err
+	return clean, nil
+}
+
+func validRemoteID(id string) bool {
+	return id != "." && id != ".." && identifierRe.MatchString(id)
+}
+
+// extractExecutionID accepts only explicitly labelled, unambiguous execution
+// identifiers from headers or response body (ignoring generic business IDs).
+func extractExecutionID(obj map[string]any, hdr http.Header) string {
+	var id string
+	accept := func(v string) bool {
+		if !validRemoteID(v) || (id != "" && id != v) {
+			return false
+		}
+		id = v
+		return true
 	}
-	order := OrderInput{
-		Quantity:       *req.Quantity,
-		UnitPriceCents: *req.UnitPriceCents,
-		DiscountCents:  *req.DiscountCents,
+	for _, name := range []string{"X-N8N-Execution-Id", "X-Execution-Id"} {
+		for _, value := range hdr.Values(name) {
+			if !accept(strings.TrimSpace(value)) {
+				return ""
+			}
+		}
 	}
-	if !operationIDRe.MatchString(*req.OperationID) || !identifierRe.MatchString(*req.ExecutionID) || !order.Valid() {
-		return nil, ErrInvalidInput
+	for _, key := range []string{"executionId", "execution_id"} {
+		switch v := obj[key].(type) {
+		case nil:
+		case string:
+			if !accept(v) {
+				return ""
+			}
+		case json.Number:
+			if !accept(v.String()) {
+				return ""
+			}
+		default:
+			return ""
+		}
 	}
-	draft, err := client.Lookup(ctx, *req.OperationID, *req.ExecutionID, order)
-	switch {
-	case err == nil:
-		return json.Marshal(lookupOrderOutput{
-			Outcome:         "ready",
-			OperationID:     draft.OperationID,
-			AmountCents:     draft.AmountCents,
-			FormattedAmount: fmt.Sprintf("应付金额 %d.%02d 元", draft.AmountCents/100, draft.AmountCents%100),
-		})
-	case errors.Is(err, ErrPending):
-		return json.Marshal(lookupOrderOutput{Outcome: "pending"})
-	case errors.Is(err, ErrFailed):
-		return json.Marshal(lookupOrderOutput{Outcome: "failed"})
-	default:
-		return json.Marshal(lookupOrderOutput{Outcome: "unknown"})
+	return id
+}
+
+func extractErrorSnippet(raw []byte) string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return "empty response"
 	}
+	var obj map[string]any
+	if json.Unmarshal(trimmed, &obj) == nil {
+		for _, k := range []string{"message", "error", "detail"} {
+			if v, ok := obj[k].(string); ok && strings.TrimSpace(v) != "" {
+				return v
+			}
+		}
+	}
+	return sanitizeSingleLine(string(trimmed), 256)
+}
+
+func validateCanonicalJSON(raw []byte, maxBytes int) error {
+	if len(raw) == 0 || len(raw) > maxBytes || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) {
+		return errors.New("invalid JSON size or BOM")
+	}
+	var anyVal any
+	return wp.DecodeStrictWithLimit(raw, &anyVal, maxBytes)
 }

@@ -1,0 +1,31 @@
+{
+  "title": "语义与标题层级分块插件",
+  "summary": "纯离线知识分块插件，支持递归滑动窗口、Markdown 标题层级感知与父子分块策略，严格返回精确 UTF-8 字节区间与标题路径，零联网且不篡改源文本。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "chunker",
+    "semantic",
+    "markdown",
+    "parent-child",
+    "offline"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.12.0"
+  }
+}

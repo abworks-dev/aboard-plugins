@@ -1,0 +1,26 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.provider.maxkb",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-maxkb",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": true
+  },
+  "domains": [
+    {
+      "id": "knowledge.provider",
+      "label": "MaxKB 知识库引擎",
+      "contract": "aboard.knowledge-provider/1"
+    }
+  ],
+  "uiApp": {
+    "title": "MaxKB 知识库命中与段落视图",
+    "entry": "ui/index.html",
+    "allowedActions": [],
+    "maxBytes": 65536,
+    "allowForms": false
+  }
+}

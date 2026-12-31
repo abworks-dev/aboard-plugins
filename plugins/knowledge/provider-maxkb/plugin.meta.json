@@ -1,0 +1,39 @@
+{
+  "title": "MaxKB 知识库引擎提供方",
+  "summary": "通过标准公开 HTTP REST API Clean-Room 适配自托管 MaxKB 知识库服务，提供数据集目录浏览、文档与段落检索、混合命中测试及隔离式检索视图，零 GPL-3.0 代码耦合。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "provider",
+    "maxkb",
+    "rag",
+    "ui-app"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform",
+      "knowledge-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/1Panel-dev/MaxKB",
+    "upstreamLicense": "GPL-3.0-only",
+    "pinnedVersion": "v1.10.0",
+    "schedule": "weekly",
+    "apiSpecRef": "MaxKB Public REST API (/api/dataset, /document, /paragraph, /hit_test)",
+    "notes": "Clean-room Apache-2.0 HTTP adapter only; zero upstream GPL-3.0 code copied or linked."
+  }
+}

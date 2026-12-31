@@ -1,0 +1,30 @@
+{
+  "title": "跨表汇总与回写引擎",
+  "summary": "对任意关联明细表执行精确十进制汇总（求和、均值、计数、最小值、最大值，支持行内字段相乘与条件筛选），通过乐观并发重试安全回写主表数值字段，并在数值未变化时自动跳过写入。",
+  "category": "business",
+  "tags": [
+    "business",
+    "rollup",
+    "aggregate",
+    "decimal",
+    "declarative-data"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  }
+}

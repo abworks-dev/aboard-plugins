@@ -1,0 +1,20 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.builder.mcp-reverse",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/builder/mcp-reverse",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": false
+  },
+  "domains": [
+    {
+      "id": "workspace.builder",
+      "label": "MCP 只读分析与空间构建器",
+      "contract": "aboard.workspace-builder/1",
+      "scope": "console"
+    }
+  ]
+}

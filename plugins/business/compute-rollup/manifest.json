@@ -1,0 +1,201 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.compute.rollup",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/business/compute-rollup",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 2097152,
+  "permissions": {
+    "declarativeData": {
+      "read": true,
+      "writeCas": true
+    }
+  },
+  "actions": [
+    {
+      "id": "rollup.recompute",
+      "label": "单条主记录跨表汇总回写",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "appId": { "type": "string", "maxLength": 64 },
+          "sourceAppId": { "type": "string", "maxLength": 64 },
+          "parentTable": { "type": "string", "maxLength": 64 },
+          "parentKey": { "type": "string", "maxLength": 128 },
+          "targetField": { "type": "string", "maxLength": 64 },
+          "childTable": { "type": "string", "maxLength": 64 },
+          "relationField": { "type": "string", "maxLength": 64 },
+          "op": { "type": "string", "maxLength": 16 },
+          "sourceField": { "type": "string", "maxLength": 64 },
+          "multiplyField": { "type": "string", "maxLength": 64 },
+          "filterField": { "type": "string", "maxLength": 64 },
+          "filterValue": { "type": "string", "maxLength": 256 },
+          "targetKind": { "type": "string", "maxLength": 16 },
+          "scale": { "type": "integer", "minimum": 0, "maximum": 6 },
+          "emptyValue": { "type": "string", "maxLength": 64 },
+          "maxRetries": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "operationId": { "type": "string", "maxLength": 64 }
+        },
+        "required": [
+          "appId",
+          "parentTable",
+          "parentKey",
+          "targetField",
+          "childTable",
+          "relationField",
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "appId": { "type": "string", "maxLength": 64 },
+          "sourceAppId": { "type": "string", "maxLength": 64 },
+          "parentTable": { "type": "string", "maxLength": 64 },
+          "parentKey": { "type": "string", "maxLength": 128 },
+          "targetField": { "type": "string", "maxLength": 64 },
+          "targetKind": { "type": "string", "maxLength": 16 },
+          "op": { "type": "string", "maxLength": 16 },
+          "value": { "type": "string", "maxLength": 64 },
+          "previousValue": { "type": "string", "maxLength": 64 },
+          "updated": { "type": "boolean" },
+          "parentVersion": { "type": "integer", "minimum": 1 },
+          "attempts": { "type": "integer", "minimum": 0, "maximum": 8 },
+          "matchedRows": { "type": "integer", "minimum": 0 },
+          "scannedRows": { "type": "integer", "minimum": 0 },
+          "pagesScanned": { "type": "integer", "minimum": 0 },
+          "operationId": { "type": "string", "maxLength": 128 }
+        },
+        "required": [
+          "appId",
+          "sourceAppId",
+          "parentTable",
+          "parentKey",
+          "targetField",
+          "targetKind",
+          "op",
+          "value",
+          "previousValue",
+          "updated",
+          "parentVersion",
+          "attempts",
+          "matchedRows",
+          "scannedRows",
+          "pagesScanned",
+          "operationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "rollup.recompute-batch",
+      "label": "批量主记录跨表汇总回写",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "appId": { "type": "string", "maxLength": 64 },
+          "sourceAppId": { "type": "string", "maxLength": 64 },
+          "parentTable": { "type": "string", "maxLength": 64 },
+          "parentKeys": {
+            "type": "array",
+            "maxItems": 50,
+            "items": { "type": "string", "maxLength": 128 }
+          },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "offset": { "type": "integer", "minimum": 0 },
+          "targetField": { "type": "string", "maxLength": 64 },
+          "childTable": { "type": "string", "maxLength": 64 },
+          "relationField": { "type": "string", "maxLength": 64 },
+          "op": { "type": "string", "maxLength": 16 },
+          "sourceField": { "type": "string", "maxLength": 64 },
+          "multiplyField": { "type": "string", "maxLength": 64 },
+          "filterField": { "type": "string", "maxLength": 64 },
+          "filterValue": { "type": "string", "maxLength": 256 },
+          "targetKind": { "type": "string", "maxLength": 16 },
+          "scale": { "type": "integer", "minimum": 0, "maximum": 6 },
+          "emptyValue": { "type": "string", "maxLength": 64 },
+          "maxRetries": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "operationId": { "type": "string", "maxLength": 64 }
+        },
+        "required": [
+          "appId",
+          "parentTable",
+          "targetField",
+          "childTable",
+          "relationField",
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "appId": { "type": "string", "maxLength": 64 },
+          "sourceAppId": { "type": "string", "maxLength": 64 },
+          "parentTable": { "type": "string", "maxLength": 64 },
+          "targetField": { "type": "string", "maxLength": 64 },
+          "targetKind": { "type": "string", "maxLength": 16 },
+          "op": { "type": "string", "maxLength": 16 },
+          "totalParents": { "type": "integer", "minimum": 0 },
+          "updatedCount": { "type": "integer", "minimum": 0 },
+          "unchangedCount": { "type": "integer", "minimum": 0 },
+          "failedCount": { "type": "integer", "minimum": 0 },
+          "hostCallsUsed": { "type": "integer", "minimum": 0 },
+          "hasMoreParents": { "type": "boolean" },
+          "results": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "parentKey": { "type": "string", "maxLength": 128 },
+                "status": { "type": "string", "maxLength": 16 },
+                "value": { "type": "string", "maxLength": 64 },
+                "previousValue": { "type": "string", "maxLength": 64 },
+                "parentVersion": { "type": "integer", "minimum": 0 },
+                "attempts": { "type": "integer", "minimum": 0, "maximum": 8 },
+                "matchedRows": { "type": "integer", "minimum": 0 },
+                "scannedRows": { "type": "integer", "minimum": 0 },
+                "errorCode": { "type": "string", "maxLength": 64 },
+                "errorMessage": { "type": "string", "maxLength": 512 }
+              },
+              "required": [
+                "parentKey",
+                "status",
+                "value",
+                "previousValue",
+                "parentVersion",
+                "attempts",
+                "matchedRows",
+                "scannedRows",
+                "errorCode",
+                "errorMessage"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "appId",
+          "sourceAppId",
+          "parentTable",
+          "targetField",
+          "targetKind",
+          "op",
+          "totalParents",
+          "updatedCount",
+          "unchangedCount",
+          "failedCount",
+          "hostCallsUsed",
+          "hasMoreParents",
+          "results"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

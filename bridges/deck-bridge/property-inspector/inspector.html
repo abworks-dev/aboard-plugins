@@ -4,54 +4,507 @@
   <meta charset="utf-8" />
   <title>Aboard 托管槽位配置</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #1e1e1e; color: #f3f4f6; margin: 0; padding: 12px; font-size: 13px; }
+    :root {
+      color-scheme: dark;
+      --bg: #1e1e1e;
+      --surface: #111827;
+      --surface-hover: #1f2937;
+      --surface-selected: rgba(59, 130, 246, 0.16);
+      --border: #374151;
+      --border-hover: #4b5563;
+      --accent: #60a5fa;
+      --text: #f3f4f6;
+      --text-strong: #f9fafb;
+      --muted: #9ca3af;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px;
+      font-size: 13px;
+    }
     .group { display: grid; gap: 6px; margin-bottom: 12px; }
-    label { color: #9ca3af; font-size: 12px; }
-    select { background: #111827; color: #f9fafb; border: 1px solid #374151; border-radius: 6px; padding: 6px 8px; }
-    .hint { color: #9ca3af; font-size: 12px; line-height: 1.5; background: #111827; border: 1px solid #374151; border-radius: 8px; padding: 8px; }
+    label { color: var(--muted); font-size: 12px; cursor: pointer; }
+    .dropdown { position: relative; }
+    .dropdown.is-open { z-index: 20; }
+    .dropdown-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text-strong);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+    }
+    .dropdown-trigger:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-hover);
+    }
+    .dropdown-trigger:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .dropdown.is-open .dropdown-trigger {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
+    }
+    .dropdown-value {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dropdown-chevron {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      transition: transform 160ms ease, color 140ms ease;
+    }
+    .dropdown.is-open .dropdown-chevron {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+    .dropdown-listbox {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      margin: 0;
+      padding: 4px;
+      list-style: none;
+      max-height: 216px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      scrollbar-width: thin;
+      scrollbar-color: #4b5563 transparent;
+    }
+    .dropdown-listbox[hidden] { display: none; }
+    .dropdown-listbox::-webkit-scrollbar { width: 6px; }
+    .dropdown-listbox::-webkit-scrollbar-track { background: transparent; }
+    .dropdown-listbox::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    .dropdown-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 110ms ease, color 110ms ease;
+    }
+    .dropdown-option[data-active="true"],
+    .dropdown-option:hover {
+      background: var(--surface-hover);
+      color: var(--text-strong);
+    }
+    .dropdown-option[aria-selected="true"] {
+      background: var(--surface-selected);
+      color: var(--text-strong);
+      font-weight: 500;
+    }
+    .dropdown-option[aria-selected="true"][data-active="true"] {
+      background: rgba(59, 130, 246, 0.26);
+    }
+    .dropdown-option-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dropdown-check {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      opacity: 0;
+      transition: opacity 110ms ease;
+    }
+    .dropdown-option[aria-selected="true"] .dropdown-check { opacity: 1; }
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dropdown-trigger,
+      .dropdown-chevron,
+      .dropdown-option,
+      .dropdown-check { transition: none; }
+    }
+    @media (forced-colors: active) {
+      .dropdown-trigger,
+      .dropdown-listbox { border-color: ButtonText; }
+      .dropdown-option[data-active="true"],
+      .dropdown-option[aria-selected="true"] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+      }
+      .dropdown-option[aria-selected="true"] .dropdown-check { color: HighlightText; }
+    }
   </style>
 </head>
 <body>
   <div class="group">
-    <label for="slotKey">托管槽位编号（由 Aboard 工作区动态填充）</label>
-    <select id="slotKey"></select>
+    <label id="slotKey-label" for="slotKey">托管槽位编号（由 Aboard 工作区动态填充）</label>
+    <div class="dropdown" data-dropdown="slotKey">
+      <button
+        id="slotKey"
+        class="dropdown-trigger"
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-controls="slotKey-listbox"
+        aria-labelledby="slotKey-label slotKey-value"
+      >
+        <span id="slotKey-value" class="dropdown-value"></span>
+        <svg class="dropdown-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4.25 6.25L8 10l3.75-3.75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <ul
+        id="slotKey-listbox"
+        class="dropdown-listbox"
+        role="listbox"
+        aria-labelledby="slotKey-label"
+        tabindex="-1"
+        hidden
+      ></ul>
+    </div>
   </div>
   <div class="group">
-    <label for="mode">键位角色</label>
-    <select id="mode">
-      <option value="managed_slot">托管槽位（随工作区自动换肤与绑定动作）</option>
-      <option value="context_indicator">工作区上下文指示键</option>
-    </select>
+    <label id="mode-label" for="mode">键位角色</label>
+    <div class="dropdown" data-dropdown="mode">
+      <button
+        id="mode"
+        class="dropdown-trigger"
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-controls="mode-listbox"
+        aria-labelledby="mode-label mode-value"
+      >
+        <span id="mode-value" class="dropdown-value"></span>
+        <svg class="dropdown-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4.25 6.25L8 10l3.75-3.75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <ul
+        id="mode-listbox"
+        class="dropdown-listbox"
+        role="listbox"
+        aria-labelledby="mode-label"
+        tabindex="-1"
+        hidden
+      ></ul>
+    </div>
   </div>
   <div class="hint">
     提示：具体绑定的工作流、智能体快捷指令与防误触策略请在 Aboard 工作区「配置 → 接入 → 设备与路由」中设置，无需在此重复维护。
   </div>
   <script>
-    const slotEl = document.getElementById('slotKey');
-    const modeEl = document.getElementById('mode');
+    const CHECK_SVG = '<svg class="dropdown-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.75" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    const openDropdowns = new Set();
+
+    function createDropdown(id, items, onChange) {
+      const trigger = document.getElementById(id);
+      const labelEl = document.getElementById(id + '-label');
+      const root = trigger.closest('.dropdown');
+      const valueEl = document.getElementById(id + '-value');
+      const listbox = document.getElementById(id + '-listbox');
+
+      let currentIndex = 0;
+      let activeIndex = 0;
+      let isOpen = false;
+      let typeahead = '';
+      let typeaheadTimer = null;
+
+      const optionEls = items.map((item, index) => {
+        const li = document.createElement('li');
+        li.id = id + '-opt-' + index;
+        li.className = 'dropdown-option';
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', 'false');
+        li.dataset.value = item.value;
+        li.dataset.index = String(index);
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'dropdown-option-label';
+        textSpan.textContent = item.label;
+        li.appendChild(textSpan);
+        li.insertAdjacentHTML('beforeend', CHECK_SVG);
+
+        li.addEventListener('pointerenter', () => setActive(index, false));
+        li.addEventListener('mousedown', (event) => {
+          event.preventDefault();
+        });
+        li.addEventListener('click', (event) => {
+          event.stopPropagation();
+          selectIndex(index, true);
+          close(true);
+        });
+        listbox.appendChild(li);
+        return li;
+      });
+
+      function setActive(index, shouldScroll) {
+        if (optionEls.length === 0) return;
+        const bounded = Math.max(0, Math.min(optionEls.length - 1, index));
+        activeIndex = bounded;
+        optionEls.forEach((el, i) => {
+          if (i === bounded) {
+            el.dataset.active = 'true';
+          } else {
+            delete el.dataset.active;
+          }
+        });
+        trigger.setAttribute('aria-activedescendant', optionEls[bounded].id);
+        if (shouldScroll && typeof optionEls[bounded].scrollIntoView === 'function') {
+          optionEls[bounded].scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function applySelection(index) {
+        if (index < 0 || index >= items.length) return false;
+        currentIndex = index;
+        const item = items[index];
+        valueEl.textContent = item.label;
+        trigger.dataset.value = item.value;
+        optionEls.forEach((el, i) => {
+          el.setAttribute('aria-selected', i === index ? 'true' : 'false');
+        });
+        return true;
+      }
+
+      function selectIndex(index, emitChange) {
+        if (index < 0 || index >= items.length) return;
+        const changed = index !== currentIndex;
+        applySelection(index);
+        if (emitChange && changed) {
+          trigger.dispatchEvent(new Event('change', { bubbles: true }));
+          if (typeof onChange === 'function') onChange(items[index].value);
+        }
+      }
+
+      function setValue(nextValue) {
+        const index = items.findIndex((item) => item.value === nextValue);
+        if (index !== -1) {
+          applySelection(index);
+          if (isOpen) setActive(index, true);
+        }
+      }
+
+      function open(initialIndex) {
+        if (isOpen) return;
+        openDropdowns.forEach((other) => {
+          if (other !== api) other.close(false);
+        });
+        isOpen = true;
+        openDropdowns.add(api);
+        root.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        listbox.hidden = false;
+        setActive(typeof initialIndex === 'number' ? initialIndex : currentIndex, true);
+      }
+
+      function close(restoreFocus) {
+        if (!isOpen) return;
+        isOpen = false;
+        openDropdowns.delete(api);
+        root.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.removeAttribute('aria-activedescendant');
+        listbox.hidden = true;
+        optionEls.forEach((el) => { delete el.dataset.active; });
+        if (restoreFocus) trigger.focus();
+      }
+
+      trigger.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (isOpen) {
+          close(true);
+        } else {
+          open(currentIndex);
+        }
+      });
+
+      trigger.addEventListener('keydown', (event) => {
+        switch (event.key) {
+          case 'ArrowDown':
+            event.preventDefault();
+            if (!isOpen) {
+              open(currentIndex);
+            } else {
+              setActive(activeIndex + 1, true);
+            }
+            break;
+          case 'ArrowUp':
+            event.preventDefault();
+            if (!isOpen) {
+              open(currentIndex);
+            } else {
+              setActive(activeIndex - 1, true);
+            }
+            break;
+          case 'Home':
+            event.preventDefault();
+            if (!isOpen) {
+              open(0);
+            } else {
+              setActive(0, true);
+            }
+            break;
+          case 'End':
+            event.preventDefault();
+            if (!isOpen) {
+              open(optionEls.length - 1);
+            } else {
+              setActive(optionEls.length - 1, true);
+            }
+            break;
+          case 'PageDown':
+            if (isOpen) {
+              event.preventDefault();
+              setActive(activeIndex + 8, true);
+            }
+            break;
+          case 'PageUp':
+            if (isOpen) {
+              event.preventDefault();
+              setActive(activeIndex - 8, true);
+            }
+            break;
+          case 'Enter':
+          case ' ':
+            event.preventDefault();
+            if (!isOpen) {
+              open(currentIndex);
+            } else {
+              selectIndex(activeIndex, true);
+              close(true);
+            }
+            break;
+          case 'Escape':
+            if (isOpen) {
+              event.preventDefault();
+              close(true);
+            }
+            break;
+          case 'Tab':
+            if (isOpen) close(false);
+            break;
+          default:
+            if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+              typeahead += event.key.toLowerCase();
+              clearTimeout(typeaheadTimer);
+              typeaheadTimer = setTimeout(() => { typeahead = ''; }, 500);
+              const matchIndex = items.findIndex((item) =>
+                item.label.toLowerCase().startsWith(typeahead) || item.value.toLowerCase().startsWith(typeahead)
+              );
+              if (matchIndex !== -1) {
+                if (!isOpen) {
+                  selectIndex(matchIndex, true);
+                } else {
+                  setActive(matchIndex, true);
+                }
+              }
+            }
+            break;
+        }
+      });
+
+      Object.defineProperty(trigger, 'value', {
+        configurable: true,
+        get() { return items[currentIndex]?.value ?? ''; },
+        set(val) { setValue(String(val)); },
+      });
+
+      applySelection(0);
+
+      const api = {
+        el: trigger,
+        label: labelEl,
+        root,
+        open,
+        close,
+        setValue,
+        getValue() { return items[currentIndex]?.value ?? ''; },
+      };
+      return api;
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+      openDropdowns.forEach((dropdown) => {
+        if (!dropdown.root.contains(event.target) && !dropdown.label?.contains(event.target)) {
+          dropdown.close(false);
+        }
+      });
+    });
+
+    window.addEventListener('blur', () => {
+      openDropdowns.forEach((dropdown) => dropdown.close(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && openDropdowns.size > 0) {
+        openDropdowns.forEach((dropdown) => dropdown.close(true));
+      }
+    });
+
+    const slotItems = [];
     for (let i = 1; i <= 32; i++) {
       const key = 'key_' + String(i).padStart(2, '0');
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = 'Slot ' + i + ' (' + key + ')';
-      slotEl.appendChild(opt);
+      slotItems.push({ value: key, label: 'Slot ' + i + ' (' + key + ')' });
     }
     for (let i = 1; i <= 8; i++) {
       const key = 'dial_0' + i;
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = 'Dial ' + i + ' (' + key + ')';
-      slotEl.appendChild(opt);
+      slotItems.push({ value: key, label: 'Dial ' + i + ' (' + key + ')' });
     }
+
+    const modeItems = [
+      { value: 'managed_slot', label: '托管槽位（随工作区自动换肤与绑定动作）' },
+      { value: 'context_indicator', label: '工作区上下文指示键' },
+    ];
+
     let ws = null, ctx = '', settings = {};
-    function save() {
+    function sendSettings() {
       settings = { slotKey: slotEl.value, mode: modeEl.value };
       if (ws && ws.readyState === 1) {
         ws.send(JSON.stringify({ event: 'setSettings', context: ctx, payload: settings }));
       }
     }
-    slotEl.addEventListener('change', save);
-    modeEl.addEventListener('change', save);
+    const save = sendSettings;
+
+    const slotDropdown = createDropdown('slotKey', slotItems, sendSettings);
+    const modeDropdown = createDropdown('mode', modeItems, sendSettings);
+    const slotEl = slotDropdown.el;
+    const modeEl = modeDropdown.el;
+
     window.connectElgatoStreamDeckSocket = function(port, uuid, registerEvent, _info, actionInfo) {
       const parsed = JSON.parse(actionInfo || '{}');
       ctx = parsed.context || uuid;

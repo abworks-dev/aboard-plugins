@@ -1,6 +1,6 @@
 {
   "title": "知识附件索引构建器",
-  "summary": "为工作区文本及 TXT、PDF、XLSX、SRT、VTT 文档构建稳定词项索引，完整保留原文精确位置坐标。",
+  "summary": "为空间文本及 TXT、PDF、XLSX、SRT、VTT 文档构建稳定词项索引，完整保留原文精确位置坐标。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",
@@ -11,6 +11,7 @@
   "platforms": [
     "windows-amd64",
     "linux-amd64",
+    "linux-arm64",
     "darwin-arm64",
     "darwin-amd64"
   ],
@@ -23,6 +24,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.5.0"
+    "platformSdk": "v2.7.0"
   }
 }

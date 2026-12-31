@@ -12,6 +12,7 @@
   "platforms": [
     "windows-amd64",
     "linux-amd64",
+    "linux-arm64",
     "darwin-arm64",
     "darwin-amd64"
   ],
@@ -24,6 +25,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.5.0"
+    "platformSdk": "v2.7.0"
   }
 }

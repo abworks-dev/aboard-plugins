@@ -1,0 +1,396 @@
+<script type="application/json" id="aboard-ui-app-meta">{
+  "navigation": {
+    "mountToSidebar": false,
+    "navGroup": "知识库",
+    "label": "Wiki / 大纲树派生索引阅读器",
+    "icon": "book",
+    "order": 39
+  },
+  "allowedEventTopics": [
+    "plugin.custom.*"
+  ]
+}</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --surface-2: #eef2f6;
+    --fg: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-aboard-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --surface-2: #222733;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #14b8a6;
+    --accent-soft: #134e4a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .shell {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    gap: 12px;
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 14px 16px;
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .meta {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--accent);
+    font-size: 12px;
+    font-family: var(--font-mono);
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 13px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.35fr);
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .section-title {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tree-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .tree-btn {
+    width: 100%;
+    text-align: left;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fg);
+    padding: 6px 8px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .tree-btn:hover { background: var(--surface-2); }
+  .tree-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .span-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .detail-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .detail-kind {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+  .detail-summary { margin: 0 0 12px; white-space: pre-wrap; font-size: 13px; }
+  .xref-list, .anchor-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .xref-chip {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--accent);
+    padding: 2px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .anchor-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    padding: 4px 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+<main class="shell">
+  <section class="card">
+    <div class="header">
+      <div>
+        <h1 id="proj-title">Wiki / 大纲树派生索引阅读器</h1>
+        <p class="meta" id="proj-summary">纯离线非分块派生投影视图 · 宿主持有主源并核验精确字节锚点（host_verified）</p>
+      </div>
+      <span class="badge" id="proj-format">wiki-v1</span>
+    </div>
+  </section>
+
+  <section class="card toolbar">
+    <input id="filter-input" class="search-input" type="search" placeholder="过滤大纲标题、节点摘要或交叉引用..." aria-label="过滤大纲">
+    <span class="badge" id="node-count">0 个节点</span>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2 class="section-title">层级大纲目录</h2>
+      <ul id="tree-list" class="tree-list"></ul>
+    </div>
+    <div class="card">
+      <h2 class="section-title">节点详情与交叉引用</h2>
+      <h3 id="detail-title" class="detail-title">请选择左侧大纲节点</h3>
+      <p id="detail-kind" class="detail-kind"></p>
+      <p id="detail-summary" class="detail-summary"></p>
+      <h4 class="section-title">交叉引用与关联边</h4>
+      <ul id="xref-list" class="xref-list"></ul>
+      <h4 class="section-title">原始字节锚点（host_verified）</h4>
+      <ul id="anchor-list" class="anchor-list"></ul>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  var state = {
+    format: "wiki-v1",
+    title: "Wiki / 大纲树派生索引阅读器",
+    summary: "纯离线非分块派生投影视图 · 宿主持有主源并核验精确字节锚点（host_verified）",
+    nodes: [
+      {
+        id: "node-root",
+        kind: "document",
+        title: "等待加载 DerivedProjection",
+        summary: "当空间使用 aboard.knowledge.index.wiki-tree 构建 wiki-v1、tree-v1 或 graph-v1 派生索引后，Host 会将 PluginDerivedProjection 传入本视图以浏览章节大纲、交叉引用与可回跳原始字节锚点。",
+        anchors: []
+      }
+    ],
+    edges: [],
+    outline: [{ nodeId: "node-root", title: "等待加载 DerivedProjection", depth: 1 }],
+    selectedId: "node-root",
+    filter: ""
+  };
+
+  var titleEl = document.getElementById("proj-title");
+  var summaryEl = document.getElementById("proj-summary");
+  var formatEl = document.getElementById("proj-format");
+  var countEl = document.getElementById("node-count");
+  var treeEl = document.getElementById("tree-list");
+  var detailTitleEl = document.getElementById("detail-title");
+  var detailKindEl = document.getElementById("detail-kind");
+  var detailSummaryEl = document.getElementById("detail-summary");
+  var xrefEl = document.getElementById("xref-list");
+  var anchorEl = document.getElementById("anchor-list");
+  var filterEl = document.getElementById("filter-input");
+
+  function clearChildren(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function formatAnchor(a) {
+    if (!a || typeof a !== "object") return "";
+    var src = (a.sourceId || "source") + "@v" + (a.version || 1);
+    var unit = a.unitId ? " #" + a.unitId : "";
+    var bytes = " [" + (a.startByte || 0) + ":" + (a.endByte || 0) + "]";
+    var lines = a.startLine ? " L" + a.startLine + (a.endLine && a.endLine !== a.startLine ? "-" + a.endLine : "") : "";
+    return src + unit + bytes + lines;
+  }
+
+  function selectNode(id) {
+    state.selectedId = id;
+    render();
+  }
+
+  function render() {
+    titleEl.textContent = state.title || "Wiki / 大纲树派生索引阅读器";
+    summaryEl.textContent = state.summary || "";
+    formatEl.textContent = state.format || "wiki-v1";
+
+    var nodeMap = {};
+    state.nodes.forEach(function (n) {
+      if (n && n.id) nodeMap[n.id] = n;
+    });
+
+    var outlineItems = Array.isArray(state.outline) && state.outline.length > 0
+      ? state.outline
+      : state.nodes.map(function (n) {
+          return { nodeId: n.id, title: n.title || n.id, depth: n.parentId ? 2 : 1, anchor: (n.anchors && n.anchors[0]) || null };
+        });
+
+    var needle = state.filter.trim().toLowerCase();
+    var visible = outlineItems.filter(function (item) {
+      var node = nodeMap[item.nodeId] || {};
+      if (!needle) return true;
+      var hay = ((item.title || "") + " " + (node.title || "") + " " + (node.summary || "") + " " + (node.kind || "")).toLowerCase();
+      return hay.indexOf(needle) !== -1;
+    });
+    countEl.textContent = visible.length + " 个节点";
+
+    clearChildren(treeEl);
+    visible.forEach(function (item) {
+      var node = nodeMap[item.nodeId] || { id: item.nodeId, title: item.title };
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tree-btn" + (item.nodeId === state.selectedId ? " active" : "");
+      var indent = Math.max(0, Math.min(5, (item.depth || 1) - 1)) * 12;
+      btn.style.paddingLeft = (8 + indent) + "px";
+
+      var labelSpan = document.createElement("span");
+      labelSpan.textContent = item.title || node.title || item.nodeId;
+      var anchor = item.anchor || (Array.isArray(node.anchors) ? node.anchors[0] : null);
+      var spanTag = document.createElement("span");
+      spanTag.className = "span-tag";
+      spanTag.textContent = anchor ? "[" + (anchor.startByte || 0) + ":" + (anchor.endByte || 0) + "]" : "";
+
+      btn.appendChild(labelSpan);
+      btn.appendChild(spanTag);
+      btn.addEventListener("click", function () { selectNode(item.nodeId); });
+      li.appendChild(btn);
+      treeEl.appendChild(li);
+    });
+
+    var current = nodeMap[state.selectedId] || (visible[0] ? nodeMap[visible[0].nodeId] : null) || null;
+    clearChildren(xrefEl);
+    clearChildren(anchorEl);
+    if (!current) {
+      detailTitleEl.textContent = "无匹配大纲节点";
+      detailKindEl.textContent = "";
+      detailSummaryEl.textContent = "请尝试清空过滤关键词。";
+      return;
+    }
+
+    detailTitleEl.textContent = current.title || current.id;
+    detailKindEl.textContent = "id=" + current.id + " · kind=" + (current.kind || "section") + (current.parentId ? " · parent=" + current.parentId : "");
+    detailSummaryEl.textContent = current.summary || "";
+
+    var relatedEdges = (state.edges || []).filter(function (e) {
+      return e && (e.from === current.id || e.to === current.id);
+    });
+    if (relatedEdges.length === 0) {
+      var emptyEdge = document.createElement("li");
+      emptyEdge.className = "meta";
+      emptyEdge.textContent = "无关联边或交叉引用";
+      xrefEl.appendChild(emptyEdge);
+    } else {
+      relatedEdges.forEach(function (edge) {
+        var targetId = edge.from === current.id ? edge.to : edge.from;
+        var targetNode = nodeMap[targetId];
+        var li = document.createElement("li");
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "xref-chip";
+        chip.textContent = (edge.relation || "ref") + " -> " + (targetNode ? targetNode.title : targetId);
+        chip.addEventListener("click", function () { selectNode(targetId); });
+        li.appendChild(chip);
+        xrefEl.appendChild(li);
+      });
+    }
+
+    var anchors = Array.isArray(current.anchors) ? current.anchors : [];
+    if (anchors.length === 0) {
+      var emptyAnchor = document.createElement("li");
+      emptyAnchor.className = "meta";
+      emptyAnchor.textContent = "暂无原始字节锚点";
+      anchorEl.appendChild(emptyAnchor);
+    } else {
+      anchors.forEach(function (a) {
+        var li = document.createElement("li");
+        li.className = "anchor-item";
+        li.textContent = formatAnchor(a);
+        anchorEl.appendChild(li);
+      });
+    }
+  }
+
+  filterEl.addEventListener("input", function (ev) {
+    state.filter = ev.target.value || "";
+    render();
+  });
+
+  window.addEventListener("message", function (ev) {
+    var payload = ev && ev.data;
+    if (!payload || typeof payload !== "object") return;
+    var proj = payload.derivedProjection || payload.projection || payload;
+    if (!proj || typeof proj !== "object" || !Array.isArray(proj.nodes)) return;
+    state.format = typeof proj.format === "string" && proj.format ? proj.format : state.format;
+    state.title = typeof proj.title === "string" && proj.title ? proj.title : state.title;
+    state.summary = typeof proj.summary === "string" ? proj.summary : "";
+    state.nodes = proj.nodes;
+    state.edges = Array.isArray(proj.edges) ? proj.edges : [];
+    state.outline = Array.isArray(proj.outline) ? proj.outline : [];
+    state.selectedId = proj.nodes.length > 0 ? proj.nodes[0].id : "";
+    render();
+  });
+
+  render();
+})();
+</script>

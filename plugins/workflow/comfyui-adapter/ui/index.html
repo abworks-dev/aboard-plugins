@@ -1,0 +1,893 @@
+<script type="application/json" id="aboard-ui-app-meta">{
+  "navigation": {
+    "mountToSidebar": false,
+    "navGroup": "工作流",
+    "label": "ComfyUI 队列与画廊",
+    "icon": "layers",
+    "order": 50
+  },
+  "allowedEventTopics": [
+    "workflow.run.*"
+  ]
+}</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --fg: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --accent: #2563eb;
+    --accent-fg: #ffffff;
+    --destructive: #dc2626;
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-aboard-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #3b82f6;
+    --accent-fg: #ffffff;
+    --destructive: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px 18px;
+    min-height: 520px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+  .dot.busy { background: #d97706; }
+  .dot.err { background: var(--destructive); }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: var(--radius);
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(110px, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .kpis { grid-template-columns: repeat(2, minmax(110px, 1fr)); }
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .kpi-val {
+    margin-top: 2px;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+  .status-bar {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(250px, 340px) 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .filters button {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .run-list {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 460px;
+    overflow-y: auto;
+  }
+  .run-card {
+    text-align: left;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .run-card.selected {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .run-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .run-name {
+    font-weight: 600;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .run-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .run-err {
+    font-size: 11px;
+    color: var(--destructive);
+    word-break: break-word;
+  }
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .badge.running, .badge.queued {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .badge.succeeded {
+    border-color: #16a34a;
+    color: #16a34a;
+  }
+  .badge.failed {
+    border-color: var(--destructive);
+    color: var(--destructive);
+  }
+  .gallery-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .art-card {
+    text-align: left;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .art-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .art-preview {
+    height: 112px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px;
+    overflow: hidden;
+  }
+  .art-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .art-glyph {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .art-body {
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .art-title {
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .art-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .inspector {
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .inspector-title {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 6px 10px;
+    font-size: 11px;
+  }
+  .kv-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .kv-key { color: var(--muted); }
+  .kv-val {
+    font-family: var(--font-mono);
+    word-break: break-all;
+  }
+  .empty {
+    padding: 26px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+</style>
+
+<main class="shell" id="app-root">
+  <header class="topbar">
+    <div class="title-group">
+      <h1>ComfyUI 队列与作品画廊</h1>
+      <span class="pill" id="live-pill">
+        <span class="dot" id="live-dot"></span>
+        <span id="live-label">实时事件监听中</span>
+      </span>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-clear">清空本地视图</button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="队列统计">
+    <div class="kpi"><div class="kpi-label">运行中</div><div class="kpi-val" id="kpi-running">0</div></div>
+    <div class="kpi"><div class="kpi-label">排队中</div><div class="kpi-val" id="kpi-queued">0</div></div>
+    <div class="kpi"><div class="kpi-label">已完成</div><div class="kpi-val" id="kpi-succeeded">0</div></div>
+    <div class="kpi"><div class="kpi-label">媒体产出</div><div class="kpi-val" id="kpi-artifacts">0</div></div>
+  </section>
+
+  <div class="status-bar" id="status-bar" role="status" aria-live="polite">
+    已订阅工作流运行事件，发起 ComfyUI 任务后将在此实时展示队列状态与生成媒体清单。
+  </div>
+
+  <section class="grid">
+    <section class="panel" aria-label="队列与运行监控">
+      <div class="panel-head">
+        <h2 class="panel-title">队列与运行监控</h2>
+        <div class="filters" id="run-filters">
+          <button type="button" data-status="all" class="active">全部</button>
+          <button type="button" data-status="active">进行中</button>
+          <button type="button" data-status="succeeded">已完成</button>
+          <button type="button" data-status="failed">异常</button>
+        </div>
+      </div>
+      <div class="run-list" id="run-list">
+        <div class="empty">暂无运行事件，发起任务后将自动同步状态。</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="生成作品画廊">
+      <div class="panel-head">
+        <h2 class="panel-title">生成作品画廊</h2>
+        <div class="filters" id="media-filters">
+          <button type="button" data-media="all" class="active">全部</button>
+          <button type="button" data-media="image">图像</button>
+          <button type="button" data-media="video">视频</button>
+          <button type="button" data-media="audio">音频</button>
+        </div>
+      </div>
+      <div class="gallery-wrap">
+        <div class="gallery-grid" id="gallery-grid">
+          <div class="empty">尚无媒体产出，任务完成后将展示图像、视频或音频产出卡片。</div>
+        </div>
+      </div>
+      <div class="inspector" id="artifact-inspector" hidden>
+        <div class="inspector-title" id="inspector-title">媒体详情</div>
+        <div class="kv-grid" id="inspector-kv"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+(function () {
+  var PROTOCOL = 'aboard.isolated-app/1';
+  var ALLOWED_TOKENS = {
+    '--bg': true, '--surface': true, '--fg': true, '--muted': true,
+    '--border': true, '--accent': true, '--accent-fg': true,
+    '--destructive': true, '--radius': true, '--font-sans': true, '--font-mono': true
+  };
+  var STATUS_LABEL = {
+    queued: '排队中',
+    running: '运行中',
+    waiting_input: '待确认',
+    succeeded: '已完成',
+    failed: '失败',
+    canceled: '已取消',
+    unknown: '状态未知'
+  };
+  var MEDIA_LABEL = {
+    image: '图像',
+    video: '视频',
+    audio: '音频',
+    media: '媒体'
+  };
+  var SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+  var MAX_RUNS = 80;
+  var MAX_ARTIFACTS = 120;
+
+  var bridge = window.aboardIsolatedApp || null;
+  var session = (bridge && bridge.session) ? bridge.session : {
+    sessionId: '', generation: '', theme: 'light', allowedEventTopics: []
+  };
+  if (!bridge) {
+    var sessionEl = document.getElementById('aboard-isolated-session');
+    if (sessionEl && sessionEl.textContent) {
+      try { session = JSON.parse(sessionEl.textContent); } catch (_) {}
+    }
+  }
+
+  var runsById = Object.create(null);
+  var runOrder = [];
+  var artifactsByKey = Object.create(null);
+  var artifactOrder = [];
+  var runFilter = 'all';
+  var mediaFilter = 'all';
+  var selectedRunId = '';
+  var selectedArtKey = '';
+
+  var kpiRunningEl = document.getElementById('kpi-running');
+  var kpiQueuedEl = document.getElementById('kpi-queued');
+  var kpiSucceededEl = document.getElementById('kpi-succeeded');
+  var kpiArtifactsEl = document.getElementById('kpi-artifacts');
+  var liveDotEl = document.getElementById('live-dot');
+  var liveLabelEl = document.getElementById('live-label');
+  var statusBarEl = document.getElementById('status-bar');
+  var runListEl = document.getElementById('run-list');
+  var galleryGridEl = document.getElementById('gallery-grid');
+  var inspectorEl = document.getElementById('artifact-inspector');
+  var inspectorTitleEl = document.getElementById('inspector-title');
+  var inspectorKvEl = document.getElementById('inspector-kv');
+
+  function applyTheme(theme, tokens) {
+    document.documentElement.setAttribute('data-aboard-theme', theme === 'dark' ? 'dark' : 'light');
+    if (tokens && typeof tokens === 'object') {
+      var style = document.documentElement.style;
+      Object.keys(tokens).forEach(function (key) {
+        if (ALLOWED_TOKENS[key] && typeof tokens[key] === 'string') {
+          style.setProperty(key, tokens[key]);
+        }
+      });
+    }
+  }
+
+  function notifyResize() {
+    var h = Math.ceil(document.documentElement.scrollHeight || document.body.scrollHeight || 540);
+    var clamped = Math.max(420, Math.min(2200, h + 12));
+    if (bridge && typeof bridge.resize === 'function') {
+      bridge.resize(clamped);
+      return;
+    }
+    if (!session.sessionId || !session.generation || !window.parent) return;
+    window.parent.postMessage({
+      protocol: PROTOCOL,
+      kind: 'ui.resize',
+      sessionId: session.sessionId,
+      generation: session.generation,
+      height: clamped
+    }, '*');
+  }
+
+  function safeText(v, maxLen) {
+    var s = (v === undefined || v === null) ? '' : String(v).trim();
+    if (maxLen && s.length > maxLen) return s.slice(0, maxLen);
+    return s;
+  }
+
+  function normalizeStatus(raw, topic) {
+    var s = safeText(raw, 32).toLowerCase();
+    if (STATUS_LABEL[s]) return s;
+    var t = safeText(topic, 96).toLowerCase();
+    if (t.indexOf('succeed') >= 0 || t.indexOf('complet') >= 0 || t.indexOf('finish') >= 0) return 'succeeded';
+    if (t.indexOf('fail') >= 0 || t.indexOf('error') >= 0) return 'failed';
+    if (t.indexOf('cancel') >= 0) return 'canceled';
+    if (t.indexOf('queue') >= 0) return 'queued';
+    if (t.indexOf('start') >= 0 || t.indexOf('progress') >= 0 || t.indexOf('running') >= 0) return 'running';
+    return 'unknown';
+  }
+
+  function inferMediaKind(mimeType, declaredKind) {
+    var k = safeText(declaredKind, 16).toLowerCase();
+    if (k === 'image' || k === 'video' || k === 'audio') return k;
+    var m = safeText(mimeType, 64).toLowerCase();
+    if (m.indexOf('image/') === 0) return 'image';
+    if (m.indexOf('video/') === 0) return 'video';
+    if (m.indexOf('audio/') === 0) return 'audio';
+    return 'media';
+  }
+
+  function safeDataPreview(raw) {
+    var s = safeText(raw, 40000);
+    return SAFE_DATA_IMAGE_RE.test(s) ? s : '';
+  }
+
+  function upsertArtifact(runId, workflowRef, art, ts) {
+    if (!art || typeof art !== 'object') return;
+    var meta = (art.metadata && typeof art.metadata === 'object') ? art.metadata : {};
+    var kind = safeText(art.kind, 32).toLowerCase();
+    var mimeType = safeText(art.mimeType || meta.mimeType, 64);
+    var filename = safeText(meta.filename || art.title, 160);
+    if (kind && kind !== 'media_ref' && !mimeType && !filename) return;
+    if (!filename) filename = 'output-' + (artifactOrder.length + 1);
+    var subfolder = safeText(meta.subfolder, 128);
+    var storageType = safeText(meta.storageType || meta.type, 24) || 'output';
+    var nodeId = safeText(meta.nodeId, 48);
+    var mediaKind = inferMediaKind(mimeType, meta.mediaKind);
+    var preview = safeDataPreview(meta.previewDataUrl || art.content);
+    var key = runId + '|' + storageType + '|' + subfolder + '|' + filename;
+
+    if (!artifactsByKey[key]) {
+      artifactOrder.unshift(key);
+      if (artifactOrder.length > MAX_ARTIFACTS) {
+        var dropKey = artifactOrder.pop();
+        delete artifactsByKey[dropKey];
+        if (selectedArtKey === dropKey) selectedArtKey = '';
+      }
+    }
+    artifactsByKey[key] = {
+      key: key,
+      runId: runId,
+      workflowRef: workflowRef,
+      title: safeText(art.title, 160) || filename,
+      filename: filename,
+      subfolder: subfolder,
+      storageType: storageType,
+      nodeId: nodeId,
+      mimeType: mimeType || 'application/octet-stream',
+      mediaKind: mediaKind,
+      previewDataUrl: preview,
+      updatedAt: ts
+    };
+  }
+
+  function handleRunEvent(ev) {
+    if (!ev || typeof ev !== 'object') return;
+    var p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : {};
+    var receipt = (p.receipt && typeof p.receipt === 'object') ? p.receipt : p;
+    var runId = safeText(receipt.externalRunId || p.externalRunId || p.runId || p.promptId || ev.eventId, 128);
+    if (!runId) return;
+
+    var ts = safeText(ev.timestamp || p.updatedAt || p.timestamp, 64);
+    var status = normalizeStatus(receipt.status || p.status, ev.topic);
+    var workflowRef = safeText(receipt.workflowRef || p.workflowRef || p.workflowName || p.templateId, 128) || 'ComfyUI 模板';
+    var stepText = safeText(p.stepTitle || p.message || p.nodeTitle || p.step, 160);
+    var errSummary = safeText(receipt.errorSummary || p.errorSummary, 240);
+
+    var existing = runsById[runId];
+    if (!existing) {
+      runOrder.unshift(runId);
+      if (runOrder.length > MAX_RUNS) {
+        var oldId = runOrder.pop();
+        delete runsById[oldId];
+        if (selectedRunId === oldId) selectedRunId = '';
+      }
+    }
+    runsById[runId] = {
+      runId: runId,
+      workflowRef: workflowRef,
+      status: status,
+      stepText: stepText || (existing ? existing.stepText : ''),
+      errorSummary: errSummary || (status === 'failed' && existing ? existing.errorSummary : ''),
+      updatedAt: ts || (existing ? existing.updatedAt : ''),
+      topic: safeText(ev.topic, 96)
+    };
+
+    var rawArtifacts = Array.isArray(receipt.artifacts) ? receipt.artifacts : (Array.isArray(p.artifacts) ? p.artifacts : []);
+    for (var i = 0; i < rawArtifacts.length; i++) {
+      upsertArtifact(runId, workflowRef, rawArtifacts[i], ts);
+    }
+    if (p.artifact && typeof p.artifact === 'object') {
+      upsertArtifact(runId, workflowRef, p.artifact, ts);
+    }
+
+    statusBarEl.textContent = '最新事件：' + safeText(ev.topic, 96) + ' · 任务 ' + runId + '（' + (STATUS_LABEL[status] || status) + '）';
+    renderAll();
+  }
+
+  function updateKPIs() {
+    var running = 0, queued = 0, succeeded = 0, failed = 0;
+    for (var i = 0; i < runOrder.length; i++) {
+      var r = runsById[runOrder[i]];
+      if (!r) continue;
+      if (r.status === 'running') running++;
+      else if (r.status === 'queued') queued++;
+      else if (r.status === 'succeeded') succeeded++;
+      else if (r.status === 'failed') failed++;
+    }
+    kpiRunningEl.textContent = String(running);
+    kpiQueuedEl.textContent = String(queued);
+    kpiSucceededEl.textContent = String(succeeded);
+    kpiArtifactsEl.textContent = String(artifactOrder.length);
+
+    if (running > 0 || queued > 0) {
+      liveDotEl.className = 'dot busy';
+      liveLabelEl.textContent = '队列活跃：' + String(running) + ' 运行 / ' + String(queued) + ' 排队';
+    } else if (failed > 0 && succeeded === 0) {
+      liveDotEl.className = 'dot err';
+      liveLabelEl.textContent = '检测到异常任务';
+    } else {
+      liveDotEl.className = 'dot';
+      liveLabelEl.textContent = '实时事件监听中';
+    }
+  }
+
+  function renderRuns() {
+    runListEl.textContent = '';
+    var shown = 0;
+    for (var i = 0; i < runOrder.length; i++) {
+      var r = runsById[runOrder[i]];
+      if (!r) continue;
+      if (runFilter === 'active' && r.status !== 'running' && r.status !== 'queued') continue;
+      if (runFilter === 'succeeded' && r.status !== 'succeeded') continue;
+      if (runFilter === 'failed' && r.status !== 'failed' && r.status !== 'canceled' && r.status !== 'unknown') continue;
+
+      shown++;
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = r.runId === selectedRunId ? 'run-card selected' : 'run-card';
+
+      var top = document.createElement('div');
+      top.className = 'run-top';
+      var nameEl = document.createElement('span');
+      nameEl.className = 'run-name';
+      nameEl.textContent = r.workflowRef;
+      var badge = document.createElement('span');
+      badge.className = 'badge ' + r.status;
+      badge.textContent = STATUS_LABEL[r.status] || r.status;
+      top.appendChild(nameEl);
+      top.appendChild(badge);
+      card.appendChild(top);
+
+      var meta = document.createElement('div');
+      meta.className = 'run-meta';
+      var tsShort = r.updatedAt ? r.updatedAt.slice(11, 19) : '';
+      meta.textContent = r.runId + (tsShort ? ' · ' + tsShort : '');
+      card.appendChild(meta);
+
+      if (r.stepText) {
+        var stepEl = document.createElement('div');
+        stepEl.className = 'run-meta';
+        stepEl.textContent = r.stepText;
+        card.appendChild(stepEl);
+      }
+      if (r.errorSummary) {
+        var errEl = document.createElement('div');
+        errEl.className = 'run-err';
+        errEl.textContent = r.errorSummary;
+        card.appendChild(errEl);
+      }
+
+      (function (rid) {
+        card.addEventListener('click', function () {
+          selectedRunId = selectedRunId === rid ? '' : rid;
+          renderRuns();
+          renderGallery();
+        });
+      })(r.runId);
+      runListEl.appendChild(card);
+    }
+    if (shown === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = runOrder.length ? '当前筛选条件下无匹配任务。' : '暂无运行事件，发起任务后将自动同步状态。';
+      runListEl.appendChild(empty);
+    }
+  }
+
+  function renderInspector() {
+    var art = selectedArtKey ? artifactsByKey[selectedArtKey] : null;
+    if (!art) {
+      inspectorEl.hidden = true;
+      return;
+    }
+    inspectorEl.hidden = false;
+    inspectorTitleEl.textContent = '媒体产出详情 · ' + art.title;
+    inspectorKvEl.textContent = '';
+    var pairs = [
+      ['文件名', art.filename],
+      ['子目录', art.subfolder || '（根目录）'],
+      ['存储分区', art.storageType],
+      ['媒体类型', (MEDIA_LABEL[art.mediaKind] || '媒体') + ' (' + art.mimeType + ')'],
+      ['关联任务', art.runId],
+      ['模板 / 节点', art.workflowRef + (art.nodeId ? ' · 节点 #' + art.nodeId : '')]
+    ];
+    for (var i = 0; i < pairs.length; i++) {
+      var item = document.createElement('div');
+      item.className = 'kv-item';
+      var k = document.createElement('span');
+      k.className = 'kv-key';
+      k.textContent = pairs[i][0];
+      var v = document.createElement('span');
+      v.className = 'kv-val';
+      v.textContent = pairs[i][1];
+      item.appendChild(k);
+      item.appendChild(v);
+      inspectorKvEl.appendChild(item);
+    }
+  }
+
+  function renderGallery() {
+    galleryGridEl.textContent = '';
+    var shown = 0;
+    for (var i = 0; i < artifactOrder.length; i++) {
+      var art = artifactsByKey[artifactOrder[i]];
+      if (!art) continue;
+      if (selectedRunId && art.runId !== selectedRunId) continue;
+      if (mediaFilter !== 'all' && art.mediaKind !== mediaFilter) continue;
+
+      shown++;
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = art.key === selectedArtKey ? 'art-card selected' : 'art-card';
+
+      var preview = document.createElement('div');
+      preview.className = 'art-preview';
+      if (art.previewDataUrl) {
+        var img = document.createElement('img');
+        img.src = art.previewDataUrl;
+        img.alt = art.title;
+        preview.appendChild(img);
+      } else {
+        var glyph = document.createElement('span');
+        glyph.className = 'art-glyph';
+        glyph.textContent = MEDIA_LABEL[art.mediaKind] || '媒体';
+        var mimeEl = document.createElement('span');
+        mimeEl.className = 'art-sub';
+        mimeEl.textContent = art.mimeType;
+        preview.appendChild(glyph);
+        preview.appendChild(mimeEl);
+      }
+
+      var body = document.createElement('div');
+      body.className = 'art-body';
+      var title = document.createElement('div');
+      title.className = 'art-title';
+      title.textContent = art.filename;
+      var sub = document.createElement('div');
+      sub.className = 'art-sub';
+      sub.textContent = (art.subfolder ? art.subfolder + '/' : '') + art.storageType + (art.nodeId ? ' · #' + art.nodeId : '');
+      body.appendChild(title);
+      body.appendChild(sub);
+
+      card.appendChild(preview);
+      card.appendChild(body);
+      (function (k) {
+        card.addEventListener('click', function () {
+          selectedArtKey = k;
+          renderGallery();
+          renderInspector();
+          notifyResize();
+        });
+      })(art.key);
+      galleryGridEl.appendChild(card);
+    }
+    if (shown === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = artifactOrder.length ? '当前筛选条件下无匹配媒体产出。' : '尚无媒体产出，任务完成后将展示图像、视频或音频产出卡片。';
+      galleryGridEl.appendChild(empty);
+    }
+    renderInspector();
+  }
+
+  function renderAll() {
+    updateKPIs();
+    renderRuns();
+    renderGallery();
+    notifyResize();
+  }
+
+  document.getElementById('run-filters').addEventListener('click', function (evt) {
+    var btn = evt.target && evt.target.closest ? evt.target.closest('button[data-status]') : null;
+    if (!btn) return;
+    runFilter = btn.getAttribute('data-status') || 'all';
+    var all = document.querySelectorAll('#run-filters button');
+    for (var i = 0; i < all.length; i++) {
+      all[i].className = all[i] === btn ? 'active' : '';
+    }
+    renderRuns();
+    notifyResize();
+  });
+
+  document.getElementById('media-filters').addEventListener('click', function (evt) {
+    var btn = evt.target && evt.target.closest ? evt.target.closest('button[data-media]') : null;
+    if (!btn) return;
+    mediaFilter = btn.getAttribute('data-media') || 'all';
+    var all = document.querySelectorAll('#media-filters button');
+    for (var i = 0; i < all.length; i++) {
+      all[i].className = all[i] === btn ? 'active' : '';
+    }
+    renderGallery();
+    notifyResize();
+  });
+
+  document.getElementById('btn-clear').addEventListener('click', function () {
+    runsById = Object.create(null);
+    runOrder = [];
+    artifactsByKey = Object.create(null);
+    artifactOrder = [];
+    selectedRunId = '';
+    selectedArtKey = '';
+    statusBarEl.textContent = '已清空本地队列与画廊视图，继续等待新的运行事件。';
+    renderAll();
+  });
+
+  if (bridge && typeof bridge.onEvent === 'function') {
+    bridge.onEvent('workflow.run.*', handleRunEvent);
+    if (typeof bridge.onTheme === 'function') {
+      bridge.onTheme(applyTheme);
+    }
+  } else {
+    window.addEventListener('message', function (ev) {
+      var msg = ev.data;
+      if (!msg || typeof msg !== 'object' || msg.protocol !== PROTOCOL) return;
+      if (msg.sessionId !== session.sessionId || msg.generation !== session.generation) return;
+      if (msg.kind === 'theme.sync') {
+        applyTheme(msg.theme, msg.tokens);
+        return;
+      }
+      if (msg.kind === 'event.push' && typeof msg.topic === 'string' && msg.topic.indexOf('workflow.run.') === 0) {
+        handleRunEvent(msg);
+      }
+    });
+  }
+
+  applyTheme(session.theme || 'light');
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(notifyResize).observe(document.body);
+  }
+  renderAll();
+})();
+</script>

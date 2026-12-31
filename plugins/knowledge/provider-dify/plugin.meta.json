@@ -1,0 +1,39 @@
+{
+  "title": "Dify 双域知识库与工作流提供方",
+  "summary": "单包双域标准提供方，同时声明 knowledge.provider 与 workflow.provider 能力域并支持空间内独立启停，严格按能力域分槽隔离知识库与工作流密钥，覆盖数据集检索、文档切片治理、管道 DSL 脱敏导出及工作流运行编排。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "workflow",
+    "provider",
+    "dify",
+    "dual-domain"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform",
+      "knowledge-provider",
+      "workflow-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/langgenius/dify",
+    "upstreamLicense": "Dify-Open-Source-License",
+    "pinnedVersion": "v1.0.0",
+    "schedule": "weekly",
+    "apiSpecRef": "Dify Knowledge & Workflow Service API (/v1/datasets, /v1/workflows)"
+  }
+}

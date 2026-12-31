@@ -1,8 +1,8 @@
-# Model-Backed Knowledge Embedding Gateway Plugin (`aboard.knowledge.embedding.gateway@1.0.0`)
+# Model-Backed Knowledge Embedding Gateway Plugin (`aboard.knowledge.embedding.gateway@1.0.1`)
 
-Pure Go `1.27.2` standard-library + locked `pluginsdk/knowledge@v1.0.0` v2 `knowledge.embedding` plugin (zero direct network access, zero secret access, zero third-party Go dependencies, bounded `32 MiB` stdio NDJSON framing).
+Pure Go `1.27.2` standard-library + locked `pluginsdk/knowledge@v1.0.1` v2 `knowledge.embedding` plugin (zero direct network access, zero secret access, zero third-party Go dependencies, bounded `32 MiB` stdio NDJSON framing).
 
-> **Distinct from Hash-Vector Approximation**: Unlike [`aboard.knowledge.index.semantic`](../semantic-index/README.md) and [`aboard.knowledge.retrieval.semantic`](../semantic-retrieval/README.md) (which compute zero-ML 128-dim FNV-64a feature-hash approximations locally), this plugin pairs with **real external neural Embedding models** executed by Aboard Host (`OpenAICompatEmbeddingGateway` + `HostMediatedEmbeddingExecutor`).
+> **Model-Backed Vector Retrieval**: This plugin pairs with **real external neural Embedding models** executed by Aboard Host (`OpenAICompatEmbeddingGateway` + `HostMediatedEmbeddingExecutor`).
 
 ## Security & Host Integration Boundary
 

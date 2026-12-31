@@ -1,0 +1,29 @@
+{
+  "title": "Telegram 机器人通知渠道",
+  "summary": "支持官方及自建 HTTPS Telegram Bot API 外发通知，令牌由本机服务加密保管并严格脱敏，支持会话与话题线程投递、安全 HTML 转义及默认内网地址拦截保护。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "telegram",
+    "im"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.7.0"
+  }
+}

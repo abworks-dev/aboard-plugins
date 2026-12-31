@@ -1,0 +1,29 @@
+{
+  "title": "钉钉自定义群机器人通知渠道",
+  "summary": "支持钉钉自定义群机器人外发通知与可选时间戳加签校验，提供 Markdown 卡片与纯文本模板、安全链接过滤及默认内网地址拦截保护。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "dingtalk",
+    "im"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.7.0"
+  }
+}

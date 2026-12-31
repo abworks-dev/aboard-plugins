@@ -1,0 +1,29 @@
+{
+  "title": "企业微信群机器人通知渠道",
+  "summary": "支持企业微信群机器人 Webhook 外发通知，密钥由本机服务加密保管，提供带级别徽章的 Markdown 与纯文本模板、安全链接过滤及默认内网地址拦截保护。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "wecom",
+    "im"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.7.0"
+  }
+}

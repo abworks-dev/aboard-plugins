@@ -1,6 +1,6 @@
 {
   "title": "智能体多轮运行引擎（Eino ADK）",
-  "summary": "提供受控多轮智能体会话、统一模型网关调用、安全取消与工作区业务工具编排能力。",
+  "summary": "提供受控多轮智能体会话、统一模型网关调用、安全取消与空间工具编排能力。",
   "category": "agent-runtime",
   "tags": [
     "agent",
@@ -11,6 +11,7 @@
   "platforms": [
     "windows-amd64",
     "linux-amd64",
+    "linux-arm64",
     "darwin-arm64",
     "darwin-amd64"
   ],
@@ -23,6 +24,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.5.0"
+    "platformSdk": "v2.7.0"
   }
 }

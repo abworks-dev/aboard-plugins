@@ -1,0 +1,20 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.builder.dsl-migrator",
+  "version": "1.1.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/builder/dsl-migrator",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": false
+  },
+  "domains": [
+    {
+      "id": "workspace.builder",
+      "label": "DSL 与 Schema 空间迁移构建器",
+      "contract": "aboard.workspace-builder/1",
+      "scope": "console"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "title": "模型驱动知识向量插件",
-  "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分（区别于无模型哈希近似插件），不直接联网且不接触原始密钥。",
+  "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分，不直接联网且不接触原始密钥。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",
@@ -12,6 +12,7 @@
   "platforms": [
     "windows-amd64",
     "linux-amd64",
+    "linux-arm64",
     "darwin-arm64",
     "darwin-amd64"
   ],
@@ -24,6 +25,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.5.0"
+    "platformSdk": "v2.7.0"
   }
 }

@@ -1,0 +1,126 @@
+{
+  "title": "SAG Wiki 本地托管知识引擎提供方",
+  "summary": "基于通用 aboard.managed-runtime/1 托管本地运行时与标准 aboard.knowledge-provider/1 契约接入 SAG Wiki 本地检索服务，仅限 127.0.0.1 回环令牌通信，内置纯离线段落与大纲阅读视图，替代历史硬编码集成。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "provider",
+    "sag-wiki",
+    "managed-local",
+    "ui-app"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform",
+      "knowledge-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/abworks-dev/sag-wiki",
+    "upstreamLicense": "Apache-2.0",
+    "pinnedVersion": "v1.0.5",
+    "schedule": "weekly",
+    "apiSpecRef": "SAG Wiki Local Loopback HTTP API (/healthz, /v1/datasets, /v1/retrieve)"
+  },
+  "managedRuntime": {
+    "schemaVersion": "aboard.managed-runtime/1",
+    "runtimeId": "sag-wiki",
+    "displayName": "SAG Wiki 本地检索服务",
+    "upstreamLicense": "Apache-2.0",
+    "upstreamVersion": "1.0.5",
+    "pinnedArtifacts": [
+      {
+        "platform": "windows-amd64",
+        "url": "https://github.com/abworks-dev/sag-wiki/releases/download/v1.0.5/sag-wiki-1.0.5-windows-amd64.zip",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 12582912,
+        "executableRelPath": "bin/sag-wiki.exe",
+        "archiveKind": "zip"
+      },
+      {
+        "platform": "linux-amd64",
+        "url": "https://github.com/abworks-dev/sag-wiki/releases/download/v1.0.5/sag-wiki-1.0.5-linux-amd64.tar.gz",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "size": 11534336,
+        "executableRelPath": "bin/sag-wiki",
+        "archiveKind": "tar.gz"
+      },
+      {
+        "platform": "linux-arm64",
+        "url": "https://github.com/abworks-dev/sag-wiki/releases/download/v1.0.5/sag-wiki-1.0.5-linux-arm64.tar.gz",
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "size": 11010048,
+        "executableRelPath": "bin/sag-wiki",
+        "archiveKind": "tar.gz"
+      },
+      {
+        "platform": "darwin-arm64",
+        "url": "https://github.com/abworks-dev/sag-wiki/releases/download/v1.0.5/sag-wiki-1.0.5-darwin-arm64.tar.gz",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "size": 11272192,
+        "executableRelPath": "bin/sag-wiki",
+        "archiveKind": "tar.gz"
+      },
+      {
+        "platform": "darwin-amd64",
+        "url": "https://github.com/abworks-dev/sag-wiki/releases/download/v1.0.5/sag-wiki-1.0.5-darwin-amd64.tar.gz",
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "size": 11796480,
+        "executableRelPath": "bin/sag-wiki",
+        "archiveKind": "tar.gz"
+      }
+    ],
+    "isolationProfile": {
+      "maxMemoryMiB": 512,
+      "maxDiskMiB": 2048,
+      "privateDirMode": "0700",
+      "stripEnvironment": true,
+      "allowOutboundNetwork": false,
+      "argsTemplate": [
+        "--host",
+        "{host}",
+        "--port",
+        "{port}",
+        "--data-dir",
+        "{dataDir}",
+        "--token-header",
+        "{tokenHeader}"
+      ]
+    },
+    "loopbackBinding": {
+      "bindHost": "127.0.0.1",
+      "tokenHeader": "X-Aboard-Runtime-Token",
+      "protocol": "http",
+      "hostEnvVar": "ABOARD_RUNTIME_HOST",
+      "portEnvVar": "ABOARD_RUNTIME_PORT",
+      "tokenEnvVar": "ABOARD_RUNTIME_TOKEN"
+    },
+    "healthProbe": {
+      "path": "/healthz",
+      "timeoutMs": 2000,
+      "intervalMs": 10000,
+      "startupTimeoutMs": 15000
+    },
+    "backupSpec": {
+      "includeSubpaths": [
+        "data",
+        "index"
+      ],
+      "stopBeforeBackup": true,
+      "maxBackupMiB": 1024
+    }
+  }
+}

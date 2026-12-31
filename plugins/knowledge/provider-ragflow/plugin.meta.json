@@ -1,0 +1,38 @@
+{
+  "title": "RAGFlow 知识库引擎提供方",
+  "summary": "连接官方或自托管 RAGFlow 知识库服务，支持数据集目录浏览、文档上传与解析触发、切片管理、混合检索与 PDF 页码坐标溯源、管道 DSL 脱敏导出及隔离式文档解析视觉视图。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "provider",
+    "ragflow",
+    "rag",
+    "ui-app"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform",
+      "knowledge-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/infiniflow/ragflow",
+    "upstreamLicense": "Apache-2.0",
+    "pinnedVersion": "v0.17.2",
+    "schedule": "weekly",
+    "apiSpecRef": "RAGFlow HTTP API (/api/v1/datasets, /documents, /chunks, /retrieval)"
+  }
+}

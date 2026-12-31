@@ -1,0 +1,119 @@
+{
+  "title": "Qdrant 本地托管向量知识引擎提供方",
+  "summary": "基于通用 aboard.managed-runtime/1 托管本地运行时与标准 aboard.knowledge-provider/1 契约接入本地 Qdrant 向量知识库引擎（Apache-2.0 洁净室 HTTP 适配器），仅限 127.0.0.1 回环令牌访问，验证 Host 零引擎特化扩展能力。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "provider",
+    "qdrant",
+    "managed-local",
+    "vector"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform",
+      "knowledge-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/qdrant/qdrant",
+    "upstreamLicense": "Apache-2.0",
+    "pinnedVersion": "v1.13.4",
+    "schedule": "weekly",
+    "apiSpecRef": "Qdrant REST API (/healthz, /collections, /points/scroll, /points/query)"
+  },
+  "managedRuntime": {
+    "schemaVersion": "aboard.managed-runtime/1",
+    "runtimeId": "qdrant-local",
+    "displayName": "Qdrant 本地向量检索引擎",
+    "upstreamLicense": "Apache-2.0",
+    "upstreamVersion": "1.13.4",
+    "pinnedArtifacts": [
+      {
+        "platform": "windows-amd64",
+        "url": "https://github.com/qdrant/qdrant/releases/download/v1.13.4/qdrant-x86_64-pc-windows-msvc.zip",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size": 31457280,
+        "executableRelPath": "qdrant.exe",
+        "archiveKind": "zip"
+      },
+      {
+        "platform": "linux-amd64",
+        "url": "https://github.com/qdrant/qdrant/releases/download/v1.13.4/qdrant-x86_64-unknown-linux-musl.tar.gz",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "size": 29360128,
+        "executableRelPath": "qdrant",
+        "archiveKind": "tar.gz"
+      },
+      {
+        "platform": "linux-arm64",
+        "url": "https://github.com/qdrant/qdrant/releases/download/v1.13.4/qdrant-aarch64-unknown-linux-musl.tar.gz",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "size": 28311552,
+        "executableRelPath": "qdrant",
+        "archiveKind": "tar.gz"
+      },
+      {
+        "platform": "darwin-arm64",
+        "url": "https://github.com/qdrant/qdrant/releases/download/v1.13.4/qdrant-aarch64-apple-darwin.tar.gz",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "size": 27262976,
+        "executableRelPath": "qdrant",
+        "archiveKind": "tar.gz"
+      },
+      {
+        "platform": "darwin-amd64",
+        "url": "https://github.com/qdrant/qdrant/releases/download/v1.13.4/qdrant-x86_64-apple-darwin.tar.gz",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "size": 28835840,
+        "executableRelPath": "qdrant",
+        "archiveKind": "tar.gz"
+      }
+    ],
+    "isolationProfile": {
+      "maxMemoryMiB": 1024,
+      "maxDiskMiB": 4096,
+      "privateDirMode": "0700",
+      "stripEnvironment": true,
+      "allowOutboundNetwork": false,
+      "envTemplate": {
+        "QDRANT__TELEMETRY_DISABLED": "true",
+        "QDRANT__SERVICE__ENABLE_CORS": "false"
+      }
+    },
+    "loopbackBinding": {
+      "bindHost": "127.0.0.1",
+      "tokenHeader": "api-key",
+      "protocol": "http",
+      "hostEnvVar": "QDRANT__SERVICE__HOST",
+      "portEnvVar": "QDRANT__SERVICE__HTTP_PORT",
+      "tokenEnvVar": "QDRANT__SERVICE__API_KEY"
+    },
+    "healthProbe": {
+      "path": "/healthz",
+      "timeoutMs": 2000,
+      "intervalMs": 10000,
+      "startupTimeoutMs": 20000
+    },
+    "backupSpec": {
+      "includeSubpaths": [
+        "storage"
+      ],
+      "stopBeforeBackup": true,
+      "maxBackupMiB": 2048
+    }
+  }
+}

@@ -7,7 +7,7 @@
 | 属性 | 值 |
 | --- | --- |
 | 插件标识 | `aboard.knowledge.index.attachment` |
-| 当前版本 | `1.0.0` |
+| 当前版本 | `1.0.1` |
 | 能力分类 | 知识索引 |
 | 支持平台 | `windows-amd64`、`linux-amd64` |
 | 开源许可 | `Apache-2.0` |

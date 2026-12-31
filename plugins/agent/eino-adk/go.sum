@@ -1,5 +1,5 @@
-github.com/abworks-dev/aboard-host/pluginsdk/agent v1.0.0 h1:affrntiy7VzD+OF5bh+xD96E81jOd3uT5G818PxLP9g=
-github.com/abworks-dev/aboard-host/pluginsdk/agent v1.0.0/go.mod h1:C7mh8kXhHgGTZNQwz0K1TVGOSrDUvN93Ia0ygfhl4PM=
+github.com/abworks-dev/aboard-host/pluginsdk/agent v1.0.1 h1:1osTKI6KpZvxHKuIuze2Vskv1J+NtRwjGNW4ld9b6TM=
+github.com/abworks-dev/aboard-host/pluginsdk/agent v1.0.1/go.mod h1:C7mh8kXhHgGTZNQwz0K1TVGOSrDUvN93Ia0ygfhl4PM=
 github.com/airbrake/gobrake v3.6.1+incompatible/go.mod h1:wM4gu3Cn0W0K7GUuVWnlXZU11AGBXMILnrdOU8Kn00o=
 github.com/bahlo/generic-list-go v0.2.0 h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPnH1Wvgk=
 github.com/bahlo/generic-list-go v0.2.0/go.mod h1:2KvAjgMlE5NNynlg/5iLrrCCZ2+5xWbdbCW3pNTGyYg=

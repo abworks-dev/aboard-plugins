@@ -1,17 +1,20 @@
 {
   "title": "外部知识库连接与迁移工具",
-  "summary": "提供外部知识库最小化查询、来源与版本一致性检查、引用可信度分级，以及 Dify / RAGFlow 知识管道离线迁移与敏感凭据自动剥离。",
+  "summary": "将 Host 只读查询的 Dify、RAGFlow 知识片段转换为带出处的检索线索，提供查询字段检查、引用分级与简化知识管道离线预览。插件不联网、不接收服务凭据。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",
     "connector",
     "external",
+    "dify",
+    "ragflow",
     "dsl",
     "governance"
   ],
   "platforms": [
     "windows-amd64",
     "linux-amd64",
+    "linux-arm64",
     "darwin-arm64",
     "darwin-amd64"
   ],
@@ -24,6 +27,6 @@
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.5.0"
+    "platformSdk": "v2.7.0"
   }
 }

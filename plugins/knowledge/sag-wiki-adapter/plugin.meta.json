@@ -1,0 +1,16 @@
+{
+  "title": "SAG Wiki 快速检索适配器",
+  "summary": "为本机托管的 SAG 1.0.5 生成快速检索计划。只接收查询、结果上限及选中资料数量，服务与目录由 Host 管理，无需模型密钥。",
+  "category": "knowledge-capability",
+  "tags": ["knowledge", "sag-wiki", "search", "adapter"],
+  "platforms": ["windows-amd64", "linux-amd64", "linux-arm64", "darwin-arm64", "darwin-amd64"],
+  "build": {
+    "entry": ".",
+    "sdks": ["platform"],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.7.0"
+  }
+}

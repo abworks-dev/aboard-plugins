@@ -1,0 +1,31 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.index.wiki-tree",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/index-wiki-tree",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 33554432,
+  "permissions": {
+    "network": false
+  },
+  "domains": [
+    {
+      "id": "knowledge.index",
+      "label": "Wiki / 大纲树派生索引构建器",
+      "contract": "aboard.knowledge-runtime/1"
+    },
+    {
+      "id": "knowledge.retrieval",
+      "label": "Wiki / 大纲树派生索引检索器",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ],
+  "uiApp": {
+    "title": "Wiki / 大纲树派生索引阅读器",
+    "entry": "ui/index.html",
+    "allowedActions": [],
+    "maxBytes": 65536,
+    "allowForms": false
+  }
+}

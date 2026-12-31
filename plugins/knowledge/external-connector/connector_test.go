@@ -169,6 +169,47 @@ func TestVerifyResultCitationsCluesRevocationAndDrift(t *testing.T) {
 	}
 }
 
+func TestConvertDSLBlocksEachRequiredUnmappedStep(t *testing.T) {
+	for _, tc := range []struct {
+		vendor, kind, class string
+	}{
+		{"dify", "dify_dataset_sync", "vendor_specific"},
+		{"ragflow", "ragflow_graphrag", "vendor_specific"},
+		{"dify", "reranker", "rewrite_required"},
+		{"ragflow", "unknown_step", "unsupported"},
+		{"dify", "txt_parser", "mappable"},
+	} {
+		for _, mode := range []string{"default", "required", "optional"} {
+			t.Run(tc.kind+"/"+mode, func(t *testing.T) {
+				step := map[string]any{"id": "s1", "kind": tc.kind}
+				if mode != "default" {
+					step["required"] = mode == "required"
+				}
+				dsl := mustRaw(t, map[string]any{"name": "test", "steps": []any{step}})
+				raw, err := handleConvertDSL(context.Background(), mustRaw(t, map[string]any{
+					"sourceVendor": tc.vendor, "dslJson": string(dsl),
+				}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var out convertDSLOutput
+				if err := sdk.DecodeStrict(raw, &out); err != nil {
+					t.Fatal(err)
+				}
+				var diff dslDiffDocument
+				if err := sdk.DecodeStrict([]byte(out.DiffJSON), &diff); err != nil {
+					t.Fatal(err)
+				}
+				want := mode != "optional" && tc.class != "mappable"
+				if len(diff.Entries) != 1 || diff.Entries[0].Classification != tc.class ||
+					diff.PublishBlocked != want || out.PublishBlocked != want {
+					t.Fatalf("expected %s publishBlocked=%v, got diff=%v response=%v", tc.class, want, diff.PublishBlocked, out.PublishBlocked)
+				}
+			})
+		}
+	}
+}
+
 func TestConvertKnowledgeDSLClassificationStrippingAndPublishBlock(t *testing.T) {
 	dsl := `{
 		"name": "support-kb-pipeline",

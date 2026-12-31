@@ -1,0 +1,37 @@
+{
+  "title": "Dify 外部工作流适配器",
+  "summary": "连接已发布的 Dify 工作流应用，自动转换应用输入表单，支持按版本运行、流式进度推送、执行历史查询与任务停止，并在远端状态不明确时安全保留关联线索。",
+  "category": "workflow-integration",
+  "tags": [
+    "workflow",
+    "dify",
+    "adapter",
+    "external"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform",
+      "workflow-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/langgenius/dify",
+    "upstreamLicense": "Dify-Open-Source-License",
+    "pinnedVersion": "v1.0.0",
+    "schedule": "weekly",
+    "apiSpecRef": "Dify Workflow API (/v1/workflows/run, /v1/parameters, /v1/workflows/logs)"
+  }
+}

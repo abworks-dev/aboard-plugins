@@ -1,2 +1,4 @@
-github.com/abworks-dev/aboard-host/pluginsdk/v2 v2.5.0 h1:c05PMXzH6nEEBvOB/D0c9cwWajRQZMxOT/p0WDAblTY=
-github.com/abworks-dev/aboard-host/pluginsdk/v2 v2.5.0/go.mod h1:7wbjweRPM1BvXVI/ZqHVCMSoKuwMZPCKF1x5iXa1t0A=
+github.com/abworks-dev/aboard-host/pluginsdk/v2 v2.11.0 h1:S/4JGM8GEc5xLC/qdyNGrcP9jgYWuFmAsZA1yZjd+DE=
+github.com/abworks-dev/aboard-host/pluginsdk/v2 v2.11.0/go.mod h1:7wbjweRPM1BvXVI/ZqHVCMSoKuwMZPCKF1x5iXa1t0A=
+github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider v1.1.0 h1:Hj31rrEymlrmvRcRQ5PTjgQ7MbmJ3lBUGigdjOBuzhQ=
+github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider v1.1.0/go.mod h1:OpOS1Uxwyx1b5ht3Bc4RZXvpr41GmNLAK5BESGQqH5c=

@@ -1,0 +1,19 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.workflow.adapter.coze",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/workflow/coze-adapter",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": true
+  },
+  "domains": [
+    {
+      "id": "workflow.provider",
+      "label": "Coze 工作流服务适配器",
+      "contract": "aboard.workflow-provider/1"
+    }
+  ]
+}

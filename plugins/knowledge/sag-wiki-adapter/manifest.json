@@ -1,0 +1,37 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.adapter.sag-wiki",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/sag-wiki-adapter",
+  "license": "Apache-2.0",
+  "actions": [
+    {
+      "id": "external.knowledge.sag.retrieve",
+      "label": "Prepare a SAG Wiki fast search",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "maxLength": 512 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "sourceCount": { "type": "integer", "minimum": 1, "maximum": 50 }
+        },
+        "required": ["query", "limit", "sourceCount"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "maxLength": 512 },
+          "mode": { "type": "string", "maxLength": 4 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "sourceCount": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "serviceVersion": { "type": "string", "maxLength": 5 }
+        },
+        "required": ["query", "mode", "limit", "sourceCount", "serviceVersion"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

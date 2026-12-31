@@ -1,0 +1,70 @@
+<script type="application/json" id="aboard-ui-app-meta">{
+  "navigation": {
+    "mountToSidebar": false,
+    "navGroup": "知识库",
+    "label": "MaxKB 检索与段落视图",
+    "icon": "book",
+    "order": 42
+  },
+  "allowedEventTopics": [
+    "workflow.run.*",
+    "plugin.custom.*"
+  ]
+}</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --fg: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --accent: #2563eb;
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  [data-aboard-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 16px;
+  }
+  .panel h1 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .panel p {
+    margin: 0 0 10px;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--accent);
+  }
+</style>
+<main class="panel">
+  <h1>MaxKB 知识库引擎视图</h1>
+  <p>通过标准 aboard.knowledge-provider/1 契约以只读协议方式连接外部 MaxKB 服务，支持数据集目录、文档段落查看与混合命中测试。</p>
+  <span class="badge">Clean-Room HTTP Adapter · External Clue</span>
+</main>

@@ -1,0 +1,309 @@
+<script type="application/json" id="aboard-ui-app-meta">{
+  "navigation": {
+    "mountToSidebar": false,
+    "navGroup": "知识库",
+    "label": "RAGFlow 解析与视觉溯源",
+    "icon": "book",
+    "order": 40
+  },
+  "allowedEventTopics": [
+    "workflow.run.*",
+    "plugin.custom.*"
+  ]
+}</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --fg: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --accent: #2563eb;
+    --accent-fg: #ffffff;
+    --destructive: #dc2626;
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-aboard-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #3b82f6;
+    --accent-fg: #ffffff;
+    --destructive: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px 18px;
+    min-height: 500px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); gap: 8px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px; }
+  .kpi-label { font-size: 11px; color: var(--muted); }
+  .kpi-val { margin-top: 2px; font-size: 18px; font-weight: 700; font-family: var(--font-mono); }
+  .grid { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .panel-title { margin: 0; font-size: 13px; font-weight: 600; }
+  .list { padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; }
+  .card {
+    text-align: left; width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--bg); color: var(--fg); cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .card.selected { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .card-title { font-weight: 600; font-size: 12px; }
+  .card-meta { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+  .canvas-wrap { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .page-canvas {
+    position: relative; width: 100%; height: 240px; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--bg); overflow: hidden;
+  }
+  .bbox {
+    position: absolute; border: 2px solid var(--accent); background: rgba(37, 99, 235, 0.14);
+    border-radius: 3px; pointer-events: none;
+  }
+  .badge {
+    display: inline-block; padding: 1px 7px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); font-size: 11px; color: var(--muted);
+  }
+  .badge.verifiable { border-color: #16a34a; color: #16a34a; }
+  .badge.clue { border-color: #d97706; color: #d97706; }
+  button.ctrl {
+    appearance: none; border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+    border-radius: var(--radius); padding: 4px 9px; font-size: 12px; cursor: pointer;
+  }
+  .empty { padding: 20px 10px; text-align: center; color: var(--muted); font-size: 12px; }
+</style>
+
+<main class="shell" id="ragflow-ui-root">
+  <header class="topbar">
+    <div>
+      <h1>RAGFlow 文档解析与视觉溯源视图</h1>
+    </div>
+    <div>
+      <span class="pill"><span class="dot"></span><span id="live-status">隔离事件监听中</span></span>
+      <button type="button" class="ctrl" id="btn-reset">清空视图</button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="解析与检索概览">
+    <div class="kpi"><div class="kpi-label">解析作业</div><div class="kpi-val" id="kpi-jobs">0</div></div>
+    <div class="kpi"><div class="kpi-label">已就绪文档</div><div class="kpi-val" id="kpi-ready">0</div></div>
+    <div class="kpi"><div class="kpi-label">定位片段</div><div class="kpi-val" id="kpi-chunks">0</div></div>
+    <div class="kpi"><div class="kpi-label">快照可核引用</div><div class="kpi-val" id="kpi-verifiable">0</div></div>
+  </section>
+
+  <section class="grid">
+    <section class="panel" aria-label="解析事件与命中片段">
+      <div class="panel-head">
+        <h2 class="panel-title">解析事件与切片线索</h2>
+      </div>
+      <div class="list" id="event-list">
+        <div class="empty">等待来自宿主的解析事件或检索片段推送。</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="PDF 视觉定位框预览">
+      <div class="panel-head">
+        <h2 class="panel-title" id="canvas-title">PDF 视觉坐标框（无明文凭据）</h2>
+        <span class="badge" id="trust-badge">未选择片段</span>
+      </div>
+      <div class="canvas-wrap">
+        <div class="page-canvas" id="page-canvas"></div>
+        <div class="card-meta" id="bbox-detail">选择左侧切片后在此预览页码与归一化边界框坐标。</div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+(function () {
+  var PROTOCOL = 'aboard.isolated-app/1';
+  var ALLOWED_TOKENS = {
+    '--bg': true, '--surface': true, '--fg': true, '--muted': true,
+    '--border': true, '--accent': true, '--accent-fg': true,
+    '--destructive': true, '--radius': true, '--font-sans': true, '--font-mono': true
+  };
+  var bridge = window.aboardIsolatedApp || null;
+  var session = (bridge && bridge.session) ? bridge.session : { sessionId: '', generation: '', theme: 'light' };
+  var items = [];
+  var selectedIdx = -1;
+
+  var listEl = document.getElementById('event-list');
+  var canvasEl = document.getElementById('page-canvas');
+  var canvasTitleEl = document.getElementById('canvas-title');
+  var trustBadgeEl = document.getElementById('trust-badge');
+  var bboxDetailEl = document.getElementById('bbox-detail');
+
+  function applyTheme(theme, tokens) {
+    document.documentElement.setAttribute('data-aboard-theme', theme === 'dark' ? 'dark' : 'light');
+    if (tokens && typeof tokens === 'object') {
+      var st = document.documentElement.style;
+      Object.keys(tokens).forEach(function (k) {
+        if (ALLOWED_TOKENS[k] && typeof tokens[k] === 'string') st.setProperty(k, tokens[k]);
+      });
+    }
+  }
+
+  function notifyResize() {
+    var h = Math.max(420, Math.min(1800, Math.ceil((document.body.scrollHeight || 520) + 12)));
+    if (bridge && typeof bridge.resize === 'function') {
+      bridge.resize(h);
+      return;
+    }
+    if (!session.sessionId || !session.generation || !window.parent) return;
+    window.parent.postMessage({ protocol: PROTOCOL, kind: 'ui.resize', sessionId: session.sessionId, generation: session.generation, height: h }, '*');
+  }
+
+  function clamp01(n) {
+    var v = Number(n);
+    if (!isFinite(v) || v < 0) return 0;
+    if (v > 1) return 1;
+    return v;
+  }
+
+  function render() {
+    var readyCount = 0;
+    var verCount = 0;
+    listEl.textContent = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.status === 'succeeded' || it.status === 'ready') readyCount++;
+      if (it.citationTrust === 'snapshot_verifiable') verCount++;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = i === selectedIdx ? 'card selected' : 'card';
+      var t = document.createElement('div');
+      t.className = 'card-title';
+      t.textContent = it.title;
+      var m = document.createElement('div');
+      m.className = 'card-meta';
+      m.textContent = it.meta;
+      btn.appendChild(t);
+      btn.appendChild(m);
+      (function (idx) {
+        btn.addEventListener('click', function () { selectedIdx = idx; render(); });
+      })(i);
+      listEl.appendChild(btn);
+    }
+    if (!items.length) {
+      var em = document.createElement('div');
+      em.className = 'empty';
+      em.textContent = '等待来自宿主的解析事件或检索片段推送。';
+      listEl.appendChild(em);
+    }
+    document.getElementById('kpi-jobs').textContent = String(items.length);
+    document.getElementById('kpi-ready').textContent = String(readyCount);
+    document.getElementById('kpi-chunks').textContent = String(items.length);
+    document.getElementById('kpi-verifiable').textContent = String(verCount);
+
+    canvasEl.textContent = '';
+    if (selectedIdx >= 0 && items[selectedIdx]) {
+      var cur = items[selectedIdx];
+      canvasTitleEl.textContent = '页码 #' + String(cur.page || 1) + ' · ' + cur.title;
+      trustBadgeEl.className = 'badge ' + (cur.citationTrust === 'snapshot_verifiable' ? 'verifiable' : 'clue');
+      trustBadgeEl.textContent = cur.citationTrust === 'snapshot_verifiable' ? '快照可核引用' : '外部参考线索';
+      if (Array.isArray(cur.bbox) && cur.bbox.length === 4) {
+        var box = document.createElement('div');
+        box.className = 'bbox';
+        var x0 = clamp01(cur.bbox[0]), y0 = clamp01(cur.bbox[1]), x1 = clamp01(cur.bbox[2]), y1 = clamp01(cur.bbox[3]);
+        box.style.left = (x0 * 100) + '%';
+        box.style.top = (y0 * 100) + '%';
+        box.style.width = Math.max(4, (x1 - x0) * 100) + '%';
+        box.style.height = Math.max(6, (y1 - y0) * 100) + '%';
+        canvasEl.appendChild(box);
+        bboxDetailEl.textContent = 'BBox [' + cur.bbox.join(', ') + '] · ' + cur.snippet;
+      } else {
+        bboxDetailEl.textContent = cur.snippet || '当前事件无 PDF 边界框坐标。';
+      }
+    } else {
+      canvasTitleEl.textContent = 'PDF 视觉坐标框（无明文凭据）';
+      trustBadgeEl.className = 'badge';
+      trustBadgeEl.textContent = '未选择片段';
+      bboxDetailEl.textContent = '选择左侧切片后在此预览页码与归一化边界框坐标。';
+    }
+    notifyResize();
+  }
+
+  function handleEvent(ev) {
+    if (!ev || typeof ev !== 'object') return;
+    var p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : {};
+    var loc = (p.location && typeof p.location === 'object') ? p.location : {};
+    items.unshift({
+      title: String(p.title || p.documentId || ev.topic || 'RAGFlow 事件').slice(0, 120),
+      meta: String(ev.topic || 'event') + ' · ' + String(p.status || 'observed'),
+      status: String(p.status || ''),
+      citationTrust: String(p.citationTrust || 'unverified_clue'),
+      page: Number(loc.page || p.page || 1),
+      bbox: Array.isArray(loc.bbox) ? loc.bbox : (Array.isArray(p.bbox) ? p.bbox : null),
+      snippet: String(p.snippet || p.summary || '').slice(0, 240)
+    });
+    if (items.length > 60) items.pop();
+    if (selectedIdx < 0) selectedIdx = 0;
+    document.getElementById('live-status').textContent = '已接收：' + String(ev.topic || 'event').slice(0, 48);
+    render();
+  }
+
+  document.getElementById('btn-reset').addEventListener('click', function () {
+    items = [];
+    selectedIdx = -1;
+    render();
+  });
+
+  if (bridge && typeof bridge.onEvent === 'function') {
+    bridge.onEvent('workflow.run.*', handleEvent);
+    bridge.onEvent('plugin.custom.*', handleEvent);
+    if (typeof bridge.onTheme === 'function') bridge.onTheme(applyTheme);
+  } else {
+    window.addEventListener('message', function (ev) {
+      var msg = ev.data;
+      if (!msg || typeof msg !== 'object' || msg.protocol !== PROTOCOL) return;
+      if (msg.sessionId !== session.sessionId || msg.generation !== session.generation) return;
+      if (msg.kind === 'theme.sync') { applyTheme(msg.theme, msg.tokens); return; }
+      if (msg.kind === 'event.push') handleEvent(msg);
+    });
+  }
+
+  applyTheme(session.theme || 'light');
+  render();
+})();
+</script>

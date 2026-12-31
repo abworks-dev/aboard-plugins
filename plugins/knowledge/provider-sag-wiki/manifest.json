@@ -1,0 +1,26 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.provider.sag-wiki",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-sag-wiki",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": true
+  },
+  "domains": [
+    {
+      "id": "knowledge.provider",
+      "label": "SAG Wiki 本地知识引擎",
+      "contract": "aboard.knowledge-provider/1"
+    }
+  ],
+  "uiApp": {
+    "title": "SAG Wiki 段落与大纲阅读视图",
+    "entry": "ui/index.html",
+    "allowedActions": [],
+    "maxBytes": 65536,
+    "allowForms": false
+  }
+}

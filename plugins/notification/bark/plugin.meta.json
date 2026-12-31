@@ -1,0 +1,30 @@
+{
+  "title": "Bark iOS 推送通知渠道",
+  "summary": "支持官方及自建 HTTPS Bark 服务器的 iOS 实时推送，设备密钥由本机服务加密保管并严格脱敏，支持分组、提示音、严重级别自动映射时效性提醒及默认内网地址拦截保护。",
+  "category": "notification-channel",
+  "tags": [
+    "notification",
+    "channel",
+    "bark",
+    "ios",
+    "push"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "notification"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.7.0"
+  }
+}

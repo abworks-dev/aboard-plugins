@@ -1,0 +1,19 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.provider.qdrant-local",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-qdrant-local",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": true
+  },
+  "domains": [
+    {
+      "id": "knowledge.provider",
+      "label": "Qdrant 本地向量知识引擎",
+      "contract": "aboard.knowledge-provider/1"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.provider.dify",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-dify",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 4194304,
+  "permissions": {
+    "network": true
+  },
+  "domains": [
+    {
+      "id": "knowledge.provider",
+      "label": "Dify 知识库引擎",
+      "contract": "aboard.knowledge-provider/1"
+    },
+    {
+      "id": "workflow.provider",
+      "label": "Dify 工作流服务",
+      "contract": "aboard.workflow-provider/1"
+    }
+  ]
+}

@@ -7,7 +7,7 @@
 | 属性 | 值 |
 | --- | --- |
 | 插件标识 | `aboard.agent.runtime.eino-adk` |
-| 当前版本 | `1.2.0` |
+| 当前版本 | `1.2.1` |
 | 包格式 | `aboard.plugin.v2` |
 | 能力域 ID | `agent.runtime` |
 | 领域契约 | `aboard.agent-runtime/1` |

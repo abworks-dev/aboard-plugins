@@ -3,7 +3,7 @@ module github.com/abworks-dev/aboard-plugins/plugins/agent/eino-adk
 go 1.27.2
 
 require (
-	github.com/abworks-dev/aboard-host/pluginsdk/agent v1.0.0
+	github.com/abworks-dev/aboard-host/pluginsdk/agent v1.0.1
 	github.com/cloudwego/eino v0.9.22
 	github.com/eino-contrib/jsonschema v1.0.3
 )

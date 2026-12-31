@@ -1,0 +1,31 @@
+{
+  "title": "离线词项与外部重排网关插件",
+  "summary": "面向本地知识检索的重排插件：默认零联网执行确定性 BM25+短语+标题加权混合重排，也支持经 egress SSRF/DNS 重绑定守卫与 Route-A 密钥零回显保护的外部 HTTPS/回环 Rerank API 网关，仅返回 (candidateIndex, score, rationale) 绝不改写候选正文与坐标。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "rerank",
+    "bm25",
+    "gateway",
+    "retrieval"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge",
+      "knowledge-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.12.0"
+  }
+}

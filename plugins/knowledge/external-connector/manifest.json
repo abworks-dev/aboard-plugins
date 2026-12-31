@@ -1,7 +1,7 @@
 {
   "format": "aboard.plugin.v2",
   "id": "aboard.knowledge.connector.external",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "aboard",
   "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/external-connector",
   "license": "Apache-2.0",
@@ -130,6 +130,100 @@
           "vendorSpecificCount",
           "unsupportedCount",
           "publishBlocked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "external.knowledge.dify.retrieve",
+      "label": "Normalize Host-provided Dify retrieval results",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "responseJson": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "datasetId",
+          "limit",
+          "responseJson"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "hitsJson": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "datasetId",
+          "hitsJson"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "external.knowledge.ragflow.retrieve",
+      "label": "Normalize Host-provided RAGFlow retrieval results",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "responseJson": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "datasetId",
+          "limit",
+          "responseJson"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "hitsJson": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "datasetId",
+          "hitsJson"
         ],
         "additionalProperties": false
       }

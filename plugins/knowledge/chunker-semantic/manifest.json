@@ -1,0 +1,19 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "aboard.knowledge.chunker.semantic",
+  "version": "1.0.0",
+  "publisher": "aboard",
+  "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/chunker-semantic",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 33554432,
+  "permissions": {
+    "network": false
+  },
+  "domains": [
+    {
+      "id": "knowledge.chunker",
+      "label": "语义与标题层级分块器",
+      "contract": "aboard.knowledge-runtime/1"
+    }
+  ]
+}

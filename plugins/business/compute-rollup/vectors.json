@@ -1,0 +1,125 @@
+[
+  {
+    "action": "rollup.recompute",
+    "input": {
+      "appId": "orders-app",
+      "parentTable": "orders",
+      "parentKey": "ORD-1001",
+      "targetField": "total_amount",
+      "childTable": "order_items",
+      "relationField": "order_key",
+      "op": "sum",
+      "sourceField": "quantity",
+      "multiplyField": "unit_price",
+      "filterField": "status",
+      "filterValue": "active",
+      "targetKind": "money",
+      "maxRetries": 5,
+      "operationId": "vec-ord-1001"
+    },
+    "output": {
+      "appId": "orders-app",
+      "sourceAppId": "orders-app",
+      "parentTable": "orders",
+      "parentKey": "ORD-1001",
+      "targetField": "total_amount",
+      "targetKind": "money",
+      "op": "sum",
+      "value": "59.99",
+      "previousValue": "0.00",
+      "updated": true,
+      "parentVersion": 2,
+      "attempts": 1,
+      "matchedRows": 1,
+      "scannedRows": 2,
+      "pagesScanned": 1,
+      "operationId": "vec-ord-1001-a1"
+    }
+  },
+  {
+    "action": "rollup.recompute",
+    "input": {
+      "appId": "orders-app",
+      "parentTable": "orders",
+      "parentKey": "ORD-1002",
+      "targetField": "item_count",
+      "childTable": "order_items",
+      "relationField": "order_key",
+      "op": "count",
+      "targetKind": "integer"
+    },
+    "output": {
+      "appId": "orders-app",
+      "sourceAppId": "orders-app",
+      "parentTable": "orders",
+      "parentKey": "ORD-1002",
+      "targetField": "item_count",
+      "targetKind": "integer",
+      "op": "count",
+      "value": "2",
+      "previousValue": "2",
+      "updated": false,
+      "parentVersion": 4,
+      "attempts": 0,
+      "matchedRows": 2,
+      "scannedRows": 2,
+      "pagesScanned": 1,
+      "operationId": ""
+    }
+  },
+  {
+    "action": "rollup.recompute-batch",
+    "input": {
+      "appId": "orders-app",
+      "parentTable": "orders",
+      "parentKeys": ["ORD-1001", "ORD-1002"],
+      "targetField": "total_amount",
+      "childTable": "order_items",
+      "relationField": "order_key",
+      "op": "sum",
+      "sourceField": "amount",
+      "targetKind": "money",
+      "operationId": "vec-batch-1"
+    },
+    "output": {
+      "appId": "orders-app",
+      "sourceAppId": "orders-app",
+      "parentTable": "orders",
+      "targetField": "total_amount",
+      "targetKind": "money",
+      "op": "sum",
+      "totalParents": 2,
+      "updatedCount": 1,
+      "unchangedCount": 1,
+      "failedCount": 0,
+      "hostCallsUsed": 5,
+      "hasMoreParents": false,
+      "results": [
+        {
+          "parentKey": "ORD-1001",
+          "status": "updated",
+          "value": "30.00",
+          "previousValue": "0.00",
+          "parentVersion": 2,
+          "attempts": 1,
+          "matchedRows": 2,
+          "scannedRows": 2,
+          "errorCode": "",
+          "errorMessage": ""
+        },
+        {
+          "parentKey": "ORD-1002",
+          "status": "unchanged",
+          "value": "15.50",
+          "previousValue": "15.50",
+          "parentVersion": 3,
+          "attempts": 0,
+          "matchedRows": 1,
+          "scannedRows": 1,
+          "errorCode": "",
+          "errorMessage": ""
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,64 @@
+<script type="application/json" id="aboard-ui-app-meta">{
+  "navigation": {
+    "mountToSidebar": false,
+    "navGroup": "知识库",
+    "label": "SAG Wiki 段落与大纲阅读",
+    "icon": "book",
+    "order": 38
+  },
+  "allowedEventTopics": [
+    "workflow.run.*",
+    "plugin.custom.*"
+  ]
+}</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --fg: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --accent: #0f766e;
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  [data-aboard-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #14b8a6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .reader {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 16px;
+  }
+  .reader h1 { margin: 0 0 8px; font-size: 16px; }
+  .reader p { margin: 0 0 10px; color: var(--muted); }
+  .pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--accent);
+  }
+</style>
+<main class="reader">
+  <h1>SAG Wiki 段落与大纲阅读视图</h1>
+  <p>由托管本地运行时（127.0.0.1 回环隔离 + 每轮随机令牌）提供本机 Wiki 快速检索、章节大纲定位与离线段落核验。</p>
+  <span class="pill">Managed Local · Loopback Isolated · Snapshot Verifiable</span>
+</main>

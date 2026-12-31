@@ -7,7 +7,7 @@
 | 属性 | 值 |
 | --- | --- |
 | 插件标识 | `aboard.knowledge.retrieval.terms` |
-| 当前版本 | `1.0.0` |
+| 当前版本 | `1.0.1` |
 | 包格式 | `aboard.plugin.v2` |
 | 能力域 ID | `knowledge.retrieval` |
 | 领域契约 | `aboard.knowledge-runtime/1` |

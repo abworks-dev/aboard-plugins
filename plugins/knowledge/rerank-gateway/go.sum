@@ -1,0 +1,4 @@
+github.com/abworks-dev/aboard-host/pluginsdk/knowledge v1.1.0 h1:h8Gsqx9XqMHe34uSRjj1OlFhT0im6Sbo8gAQ5ZjBTkI=
+github.com/abworks-dev/aboard-host/pluginsdk/knowledge v1.1.0/go.mod h1:1vSEUVEv2PGlNmAxjhovxN2eakcodGlMcKKrVy/PU4o=
+github.com/abworks-dev/aboard-host/pluginsdk/knowledgeprovider v1.0.0 h1:E5H7cHDLu/G5wZ9ydEWmdyxIalrb+oHkiE0BuEziCf0=
+github.com/abworks-dev/aboard-host/pluginsdk/knowledgeprovider v1.0.0/go.mod h1:b44bksSSuEd2/8Wy5qt7rndbfiaDB5v7dpUbs6e2GaU=

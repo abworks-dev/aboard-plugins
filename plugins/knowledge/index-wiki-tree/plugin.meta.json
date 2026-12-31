@@ -1,0 +1,32 @@
+{
+  "title": "Wiki / 大纲树派生索引与离线阅读插件",
+  "summary": "纯离线非分块派生索引插件，支持构建 wiki-v1、tree-v1 与 graph-v1 层级章节大纲、交叉引用关系及 host_verified 精确字节锚点，并附带纯离线 CSP 合规大纲阅读视图。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "index",
+    "retrieval",
+    "wiki",
+    "tree",
+    "outline",
+    "offline"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "knowledge"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.12.0"
+  }
+}

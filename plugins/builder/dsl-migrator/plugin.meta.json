@@ -1,0 +1,33 @@
+{
+  "title": "确定性 DSL 与 Schema 迁移构建引擎",
+  "summary": "无需模型的规则式空间构建器，离线解析 Dify（YAML/JSON）、n8n（JSON）、OpenAPI（JSON/YAML）与 SQL DDL，自动剥离敏感凭据并产出带实测证据的结构化规格、Aboard 工作流与声明式应用候选蓝图及覆盖率核验报告。",
+  "category": "workspace-builder",
+  "tags": [
+    "builder",
+    "dsl",
+    "dify",
+    "n8n",
+    "openapi",
+    "sql",
+    "deterministic"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "builder",
+      "workflow-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  }
+}

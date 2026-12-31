@@ -1,28 +1,39 @@
 {
   "title": "n8n 外部工作流适配器",
-  "summary": "连接预先核准的 n8n 外部工作流，提供发布状态检查、受控订单派发与只读执行查询，并执行严格的来源与请求头安全隔离。",
+  "summary": "浏览 n8n 工作流与执行历史，查看发布版本与 Webhook 触发地址，通过幂等键安全发起异步触发、查询脱敏结果并取消活动执行。",
   "category": "workflow-integration",
   "tags": [
     "workflow",
     "n8n",
     "adapter",
+    "webhook",
     "external"
   ],
   "platforms": [
     "windows-amd64",
     "linux-amd64",
+    "linux-arm64",
     "darwin-arm64",
     "darwin-amd64"
   ],
   "build": {
     "entry": ".",
     "sdks": [
-      "platform"
+      "platform",
+      "workflow-provider"
     ],
     "thirdPartyProxy": false
   },
   "compatibility": {
     "pluginFormat": "aboard.plugin.v2",
-    "platformSdk": "v2.5.0"
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/n8n-io/n8n",
+    "upstreamLicense": "Sustainable-Use-License-1.0",
+    "pinnedVersion": "v1.76.0",
+    "schedule": "weekly",
+    "apiSpecRef": "n8n Public REST API (/api/v1/workflows, /executions) & Webhook Trigger",
+    "notes": "Clean-room HTTP adapter only; zero Sustainable Use License code copied or linked."
   }
 }

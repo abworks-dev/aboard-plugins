@@ -540,10 +540,10 @@ var knowledgeStepMappings = map[string]struct {
 	"xlsx_parser":        {"mappable", "aboard.knowledge.source.xlsx", "Maps directly to bounded XLSX source plugin."},
 	"pdf_parser":         {"mappable", "aboard.knowledge.source.pdf", "Maps directly to bounded PDF text source plugin."},
 	"lexical_index":      {"mappable", "aboard.knowledge.index.attachment", "Maps directly to lexical attachment index builder."},
-	"semantic_index":     {"mappable", "aboard.knowledge.index.semantic", "Maps directly to offline semantic vector index builder."},
+	"semantic_index":     {"mappable", "aboard.knowledge.embedding.gateway", "Maps directly to model-backed knowledge embedding gateway plugin."},
 	"keyword_retrieval":  {"mappable", "aboard.knowledge.retrieval.terms", "Maps directly to lexical terms retrieval plugin."},
-	"vector_retrieval":   {"mappable", "aboard.knowledge.retrieval.semantic", "Maps directly to semantic vector retrieval plugin."},
-	"hybrid_retrieval":   {"mappable", "aboard.knowledge.retrieval.semantic", "Maps directly to hybrid semantic+lexical retrieval plugin."},
+	"vector_retrieval":   {"mappable", "aboard.knowledge.embedding.gateway", "Maps directly to model-backed knowledge embedding gateway plugin."},
+	"hybrid_retrieval":   {"mappable", "aboard.knowledge.embedding.gateway", "Maps directly to model-backed hybrid embedding+lexical retrieval gateway plugin."},
 	"reranker":           {"rewrite_required", "host.mediated.rerank", "Requires Host-mediated reranker binding without worker credentials."},
 	"metadata_filter":    {"rewrite_required", "external.knowledge.prepare-query", "Requires explicit allowlisted filter schema binding."},
 	"query_rewrite":      {"rewrite_required", "workflow.step.query-rewrite", "Rewrite as explicit governed pre-retrieval workflow step."},
@@ -640,9 +640,10 @@ func handleConvertDSL(ctx context.Context, input json.RawMessage) (json.RawMessa
 			vendorSpec++
 		default:
 			unsupported++
-			if required {
-				publishBlocked = true
-			}
+		}
+		// Only directly mappable steps can satisfy a required dependency.
+		if required && mapping.class != "mappable" {
+			publishBlocked = true
 		}
 
 		entries = append(entries, dslDiffEntry{

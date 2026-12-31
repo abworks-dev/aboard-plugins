@@ -1,0 +1,39 @@
+{
+  "title": "ComfyUI 生成式工作流适配器",
+  "summary": "连接本地或反向代理部署的 ComfyUI 服务，通过节点图模板与动态参数内省生成标准表单，支持队列提交、进度追踪、任务取消、结构化媒体产出及隔离式队列画廊面板。",
+  "category": "workflow-integration",
+  "tags": [
+    "workflow",
+    "comfyui",
+    "adapter",
+    "external",
+    "media",
+    "ui-app"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "workflow-provider"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.11.0"
+  },
+  "upstreamWatch": {
+    "sourceUrl": "https://github.com/comfyanonymous/ComfyUI",
+    "upstreamLicense": "GPL-3.0-only",
+    "pinnedVersion": "v0.3.0",
+    "schedule": "weekly",
+    "apiSpecRef": "ComfyUI HTTP API (/prompt, /history, /queue, /interrupt, /object_info)",
+    "notes": "Clean-room HTTP adapter only; zero upstream GPL-3.0 code copied or linked."
+  }
+}
