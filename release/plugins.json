@@ -22,6 +22,156 @@
       "workerSha256": "330d831a303cfcfa8c6a38a505927734c502b1a8d0184e4aef5232878a920094"
     },
     {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.2.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.2.0-darwin-amd64.zip",
+      "sha256": "5135418bc2c7818dc4108c35ba09672c0ba6c557ac4e26cd53f1489c3edccd55",
+      "size": 13624128,
+      "workerSha256": "9d7b96247aef168d61466dcc598683313c0230603d742da2a7393280b14cc554"
+    },
+    {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.2.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.2.0-darwin-arm64.zip",
+      "sha256": "ef620c02bd278c1c83b9e7cf77ca58462bf4b8b782136925fe0cf18ace91afca",
+      "size": 12814258,
+      "workerSha256": "f5a6e586b7580717ec20f1d9e42ffb6a18e56798734a86b4e9450457e9a2f033"
+    },
+    {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.2.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.2.0-linux-amd64.zip",
+      "sha256": "09008e37ffb6c3a33bae7632565c085cc76fcac54d6325b1fd16395b33a02fe5",
+      "size": 13189867,
+      "workerSha256": "cfdd6236c4999d38ac1d0dc3de794b20ab9755eb1e2fa9ba8c736f01ecd4f1a7"
+    },
+    {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.2.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.2.0-linux-arm64.zip",
+      "sha256": "c96f7577c5fb1d0aa9fe67fd03ca95754cf0011d3fca916d1d67354e96062284",
+      "size": 12321515,
+      "workerSha256": "52cf4f66ceb81533704c7f8262cfb7d6fd76a7cbb9a3d4f9ce37b02827d34af6"
+    },
+    {
+      "id": "aboard.agent.runtime.eino-adk",
+      "version": "1.2.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.agent.runtime.eino-adk-1.2.0-windows-amd64.zip",
+      "sha256": "67ec2fe1870b4a9cf53684dac959a07877a846bb3453eafbf4059fdebdc35678",
+      "size": 13610617,
+      "workerSha256": "fe6167cb91d46a4b4601f058ebde41932e807d1970b5aee4ef8540d8220afef6"
+    },
+    {
+      "id": "aboard.business.desk",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.desk-1.0.0-darwin-amd64.zip",
+      "sha256": "18f4254649a85320006649c52c70d791008c4558480bfae8fdf0f1750fbecc5a",
+      "size": 3477148,
+      "workerSha256": "9028389c7c54f3a0b0f15a1710befeb64423b65b6a0ca150a5c3f216f976ad26"
+    },
+    {
+      "id": "aboard.business.desk",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.desk-1.0.0-darwin-arm64.zip",
+      "sha256": "1de9890ffa6088018bc629897fa8f23c1b73809c7c3343fc4640c7e7e93c92f4",
+      "size": 3260782,
+      "workerSha256": "584fc2bc22b6f787158aa8e166e1e3f7a24264c7f36d12099c7bbaad19fdeff5"
+    },
+    {
+      "id": "aboard.business.desk",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.desk-1.0.0-linux-amd64.zip",
+      "sha256": "da2b91f7b5b604e8ef7a4e714b358c3751f9e1197ddd3f0dc1c39b767c1b00dd",
+      "size": 3409975,
+      "workerSha256": "48bb2f875d8fa70c548e869613a8b262fc6c11d3816e1d6eb5abc957f01fa633"
+    },
+    {
+      "id": "aboard.business.desk",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.business.desk-1.0.0-linux-arm64.zip",
+      "sha256": "8376dcc2839b38dcf0fa6d3905eae94048d4554111d63c3fef5779bbe1196b88",
+      "size": 3278903,
+      "workerSha256": "81722983f0c0056321be0389e0bc1a41d6702dfc65b8925d33a39ed5d56eae0c"
+    },
+    {
+      "id": "aboard.business.desk",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.desk-1.0.0-windows-amd64.zip",
+      "sha256": "08f76278f20ba1b7752e7d3fd648147f2a276de01bd2a7f5cf1a5fa30d2addf8",
+      "size": 3512261,
+      "workerSha256": "c8def5fd838bf48f16638bde5aa0311bff3a62ef141899835d253fff93a73123"
+    },
+    {
+      "id": "aboard.business.research-briefing",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.research-briefing-1.0.0-darwin-amd64.zip",
+      "sha256": "1ff138aeaca5d0ab7d857f76fca2acd96e910d139761794c1d41040df39ad7c3",
+      "size": 3489405,
+      "workerSha256": "5daba258ad743c2b1f59ab94189e970d90f39d381b71747a0e4b3530cf69ddfa"
+    },
+    {
+      "id": "aboard.business.research-briefing",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.research-briefing-1.0.0-darwin-arm64.zip",
+      "sha256": "c80bcf597accc3be44963495036581843594d82658efc587a80d82a8adfdcf69",
+      "size": 3264719,
+      "workerSha256": "f7e071a43908460ac4663adf2fd42132a6d4f08589d8adf891a225cacf0f2310"
+    },
+    {
+      "id": "aboard.business.research-briefing",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.research-briefing-1.0.0-linux-amd64.zip",
+      "sha256": "ea8eb1026dcba1fc6b10d61cf843bdc0e8cd2b9ec87dde0164807ed5fd1b271d",
+      "size": 3422024,
+      "workerSha256": "fea8ebde451292381b40eaceabf0cf442620d33541282db8477ce70677cd3df9"
+    },
+    {
+      "id": "aboard.business.research-briefing",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.business.research-briefing-1.0.0-linux-arm64.zip",
+      "sha256": "17f61627d0bb74795b37c95239986c5b27160a3e9ea0f586144330bca48e9d1a",
+      "size": 3299144,
+      "workerSha256": "ecefca20473a38b4a211e572d81b3a6d40f06e60f9e011ee3c1bba7b2673eae7"
+    },
+    {
+      "id": "aboard.business.research-briefing",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.business.research-briefing-1.0.0-windows-amd64.zip",
+      "sha256": "72c1d83365c711a27c278bd35954bf1753c90b33b6194a8f92aac9cb08444e27",
+      "size": 3525334,
+      "workerSha256": "d6ac6f685f6c2b9aebdeaa4616d5377edec0a38a418dac45a3625f2e5d00feef"
+    },
+    {
       "id": "aboard.engine.eino",
       "version": "2.1.0",
       "platform": "linux-amd64",
@@ -42,6 +192,126 @@
       "workerSha256": "74dcc24ace428bd0718a22fba358002c7d01d32af69462b509c295dd77e1b88b"
     },
     {
+      "id": "aboard.knowledge.connector.external",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.connector.external-1.0.0-darwin-amd64.zip",
+      "sha256": "52b424974555230703d66084f86df0bf80f6a8f2240ddb6efc18fcfee9aa3060",
+      "size": 3475116,
+      "workerSha256": "4b0e3fb4a78165bd58e184c02b6f4c5c69f5fc9dd5b871217fc7fa12d8ed641e"
+    },
+    {
+      "id": "aboard.knowledge.connector.external",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.connector.external-1.0.0-darwin-arm64.zip",
+      "sha256": "2cd903ba1e5642e96e65643b9906d94371b5008e038f17b59302a7ad24256f37",
+      "size": 3246350,
+      "workerSha256": "481d65b558a8083b9e439780023d03e64c4dec37fc92f2362f8e5acbedd075ce"
+    },
+    {
+      "id": "aboard.knowledge.connector.external",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.connector.external-1.0.0-linux-amd64.zip",
+      "sha256": "d558862717bc550a8d1e10885e9515b0fb623fe21749514d5a4f78be4525ef65",
+      "size": 3407415,
+      "workerSha256": "6608220e19953e5d31f5c46a6410e56ff975df6ae7403deb569bab181f9b2763"
+    },
+    {
+      "id": "aboard.knowledge.connector.external",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.connector.external-1.0.0-linux-arm64.zip",
+      "sha256": "51e5fbcfa62512ba9d55edc74eb95c10e93670cf0a927b79097bff22d2e2e23d",
+      "size": 3280439,
+      "workerSha256": "b9b43bdb46dd85994a1c4bfb1b38aa9dcae8d09926ed75c9bb285e45a5541fe8"
+    },
+    {
+      "id": "aboard.knowledge.connector.external",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.connector.external-1.0.0-windows-amd64.zip",
+      "sha256": "a6bb535fb57b36d309f4029c4107efbcaef4ab0b857fdabc57128f697dd89642",
+      "size": 3511237,
+      "workerSha256": "406d13581e95adb5ae1e6e3c4a46404c78ceef17c3d6ccd3c1fb07f653d37b86"
+    },
+    {
+      "id": "aboard.knowledge.embedding.gateway",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.embedding.gateway-1.0.0-darwin-amd64.zip",
+      "sha256": "104be823c90a7d1df53591b562a24dc3d31627e3c91c4b6dd8ce430c65721ce3",
+      "size": 2980654,
+      "workerSha256": "61b534d0b1d0b284e6a49d57bbb60ba6c18a9fba552d601a830b0a3ce9314f20"
+    },
+    {
+      "id": "aboard.knowledge.embedding.gateway",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.embedding.gateway-1.0.0-darwin-arm64.zip",
+      "sha256": "17275d2fc5c79515b26d7c2289b63997208a03a450bfb0f026d173fc187be6d1",
+      "size": 2768720,
+      "workerSha256": "45b8b75e254076aa45d2a4b3aa1ec1200b732d19a297c3bf21f7108ebb7ac680"
+    },
+    {
+      "id": "aboard.knowledge.embedding.gateway",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.embedding.gateway-1.0.0-linux-amd64.zip",
+      "sha256": "80fffcb72f6004c5096d62a35f9d0699b9635da6d2e76ac7976f14c6e02087e6",
+      "size": 2921241,
+      "workerSha256": "121fa1a44c020f9c805db529eee2cfc29106e883b5e67bd473eab8eec6e9146b"
+    },
+    {
+      "id": "aboard.knowledge.embedding.gateway",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.embedding.gateway-1.0.0-linux-arm64.zip",
+      "sha256": "e265ec242578c1e04f0daf36cb62a387e42c3b20e3a0faf39bc390b6a4b4ead0",
+      "size": 2818841,
+      "workerSha256": "a57bd76fe48882ecea3adbc4a88ce131802905c5a1602efe0fa9c5e65c4e01f7"
+    },
+    {
+      "id": "aboard.knowledge.embedding.gateway",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.embedding.gateway-1.0.0-windows-amd64.zip",
+      "sha256": "f0b92833409838586ea475a35e89e81c867fc0383203ca6d31f276f9ebf4a8e9",
+      "size": 3022503,
+      "workerSha256": "fcaf4280f97d475009ee9b62e533a8f9926a6803ce4961bee33b266699bb1029"
+    },
+    {
+      "id": "aboard.knowledge.index.attachment",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.index.attachment-1.0.0-darwin-amd64.zip",
+      "sha256": "af6f3f15b62cfdc12bccd623e7289e5a456a03c1b6b1e49d88fbafbacad152f0",
+      "size": 2969066,
+      "workerSha256": "ff6c236e7d1a9465e79a4fb10ace13b0e8e25f6c972ee46c4d76d1669aa5221f"
+    },
+    {
+      "id": "aboard.knowledge.index.attachment",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.index.attachment-1.0.0-darwin-arm64.zip",
+      "sha256": "db5c2e068675287ae6814f45a0eaf3fc837fc6814d40409af1a2ce702eb8ba76",
+      "size": 2769404,
+      "workerSha256": "51e259aa053c5292be9d835eef1a2be88570cda2e0f6203dffe6e8ed2450c2d7"
+    },
+    {
       "id": "aboard.knowledge.index.attachment",
       "version": "1.0.0",
       "platform": "linux-amd64",
@@ -54,12 +324,142 @@
     {
       "id": "aboard.knowledge.index.attachment",
       "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.index.attachment-1.0.0-linux-arm64.zip",
+      "sha256": "c5284a11fdddbe072144dd2b4b5b53af1ad2a1adc922c015e980f62ac4293012",
+      "size": 2818821,
+      "workerSha256": "fc23ff95a6ba4f8172560ba949b4067f1009f9b16503ec10e818f25f2dfbf1a3"
+    },
+    {
+      "id": "aboard.knowledge.index.attachment",
+      "version": "1.0.0",
       "platform": "windows-amd64",
       "releaseTag": "v2.0.0",
       "archive": "aboard.knowledge.index.attachment-1.0.0-windows-amd64.zip",
       "sha256": "c683d7f99a5c24995f302b6de3486dc5d87ac24507a5911da6520f9744f8ce2d",
       "size": 3005075,
       "workerSha256": "e5adac957eee5f3520cc8c2a98916218a9b18143b9dd3416c0f0da0eff03320b"
+    },
+    {
+      "id": "aboard.knowledge.index.semantic",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.index.semantic-1.0.0-darwin-amd64.zip",
+      "sha256": "c95ac24622c67e6468eab16526fc5980e3b1460aab54072250c2875be27fa067",
+      "size": 2986949,
+      "workerSha256": "a8619ef4f30e3189229d6b28abebfc6b9e9995a8bc5a33d53ae3ab3cc1e83f0b"
+    },
+    {
+      "id": "aboard.knowledge.index.semantic",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.index.semantic-1.0.0-darwin-arm64.zip",
+      "sha256": "adf2203bff25c52f386f7581dbcc25770b4b778e79faf71bc6fcef1bd3dd69fe",
+      "size": 2787431,
+      "workerSha256": "72290d61b33e45c71b5e69b5b6633df62ef110fdc3530e12d273e518b0643291"
+    },
+    {
+      "id": "aboard.knowledge.index.semantic",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.index.semantic-1.0.0-linux-amd64.zip",
+      "sha256": "d5ac7fa9d8c34a0a2c2e1a4ffe499831338583aeb3d5f66c110c696607d2c98c",
+      "size": 2925344,
+      "workerSha256": "4647100c05e29dfc3fb6a4ac364442fd1e1d94d09acf397dec397d75aa189e69"
+    },
+    {
+      "id": "aboard.knowledge.index.semantic",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.index.semantic-1.0.0-linux-arm64.zip",
+      "sha256": "4387548e684ad8c2b50a2d15c15e7f17255d23663227a72cd17782d663e875ee",
+      "size": 2818848,
+      "workerSha256": "51155b59b0a3a959c05682ea6015cd7589c3c0fbdb267574931705c600e3d1f8"
+    },
+    {
+      "id": "aboard.knowledge.index.semantic",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.index.semantic-1.0.0-windows-amd64.zip",
+      "sha256": "1a0ae423261749cfd06e5a5145b018b9f1837ed957a57bc7846bf4136e752204",
+      "size": 3024046,
+      "workerSha256": "045d6f6b07dc2f481ffbd704d5b861e74c4e54d8a905269edcb770ee8e0e0589"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.semantic",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.retrieval.semantic-1.0.0-darwin-amd64.zip",
+      "sha256": "6dade3e63fbe44928a739d31b97d1d6e462cd27e42f4ec3c5c566918013db624",
+      "size": 2982674,
+      "workerSha256": "1e09d7dec4c06a4e2d8536b45546964624819f913895f529b1f51bb55e454a7c"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.semantic",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.retrieval.semantic-1.0.0-darwin-arm64.zip",
+      "sha256": "fc4d7881447a280a6332bcfc44040298798eb534e1367fe7a5d65bfeba37947f",
+      "size": 2787284,
+      "workerSha256": "94a8623acaea0c5ccc1ea9a161cbbfe0749c6fa7f625c964acd8365fc11faed8"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.semantic",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.retrieval.semantic-1.0.0-linux-amd64.zip",
+      "sha256": "52626d3a63def9ae8dc5a67d16a4bbb688952431346647ed6cf3293d55bd0ae1",
+      "size": 2921261,
+      "workerSha256": "344b4b23816a497cc34681d4c55918f81035981c569840041dc4955090ce9d81"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.semantic",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.retrieval.semantic-1.0.0-linux-arm64.zip",
+      "sha256": "3cc309263cd03c7baef29a308f3811594105a88364aae17fbb76e5937b7d4975",
+      "size": 2818861,
+      "workerSha256": "725448aacb806a3a5c5cc4422beccacc5b2628b98506e70bef429fba75a60aa7"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.semantic",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.retrieval.semantic-1.0.0-windows-amd64.zip",
+      "sha256": "3e025db7e6357172bb90b1e6ac88024143b41a4550b8344616c69b91c9a7b5f4",
+      "size": 3020987,
+      "workerSha256": "ab147f7d82910f0090fc1c2148cef301455c6c3f74c0604eabba122de9e0c666"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.terms",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.retrieval.terms-1.0.0-darwin-amd64.zip",
+      "sha256": "4e83658eeb9fb647cdd759b2567bad7c647ed03d63b35a3475704f1de845fc33",
+      "size": 2956582,
+      "workerSha256": "6582539bef0d631aaebaf2b375c654e7d5374a662b371e47a7d37994b9235329"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.terms",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.retrieval.terms-1.0.0-darwin-arm64.zip",
+      "sha256": "01ebf1de823f6ae77fd2e52abf6ab7f952395e7b5fed3a368fc576512b4ddf62",
+      "size": 2769224,
+      "workerSha256": "811fc6f0b7f0f2a74fc071cfc5248163e8138257cd5193a76ddb8b14167e3b5e"
     },
     {
       "id": "aboard.knowledge.retrieval.terms",
@@ -70,6 +470,16 @@
       "sha256": "bc6251c87dbc20624113bf04099ce7eff3bbe4abeabd1f045efbdafa34ca1afd",
       "size": 2896657,
       "workerSha256": "b545c6c633d26bd76aa9f34d7d911693fc7694ad990e26e5ce81b0d07979380e"
+    },
+    {
+      "id": "aboard.knowledge.retrieval.terms",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.retrieval.terms-1.0.0-linux-arm64.zip",
+      "sha256": "ddf78e3d9ea5cb2b1e0666143862f7942b413972b4a733933ebcb69edc30d97d",
+      "size": 2818833,
+      "workerSha256": "d85759def124379b05cbfe2fa55c7fd1978d875d5d005d4cd0b1e3cdacc703c7"
     },
     {
       "id": "aboard.knowledge.retrieval.terms",
@@ -102,6 +512,76 @@
       "workerSha256": "d861308cee94d1416b228493bdbfc3ac1fb042704befaf2144a5645ab0847fc2"
     },
     {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.1",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.1-darwin-amd64.zip",
+      "sha256": "b27f6095270d12f06112c197b63cb2b9f6400229ebddfd97b80453fb096ecca0",
+      "size": 3129106,
+      "workerSha256": "8d4c209c5e64b0cf4ad24e30c4412c4e2d6bb6e92894d8576edb586e0d28fbf1"
+    },
+    {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.1",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.1-darwin-arm64.zip",
+      "sha256": "53ebd755f17faa7b1432822ec6e9980e1f94dcd2090d7af04be230f23893feb0",
+      "size": 2938932,
+      "workerSha256": "4abb059185e970b0e84b7e0580aed18d94596f78db2479cfcd8c63edcf08d8ea"
+    },
+    {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.1",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.1-linux-amd64.zip",
+      "sha256": "92455d7233d96f9247c18911876ebc7c21345d3fea19cf657f48486161aa58fe",
+      "size": 3060477,
+      "workerSha256": "2d8495a31792905d27d63ca1ee058965cf93c71591f031b555b02c510c4beec2"
+    },
+    {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.1",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.1-linux-arm64.zip",
+      "sha256": "aef55c40c4a3f1e9d584493a05cd9cd8ff5b37f011a82ad947cded3374e0bdde",
+      "size": 2949885,
+      "workerSha256": "9a4aeb494969ee3763375f56424a901a897b19867cd7cf2e621cdef4e75011c2"
+    },
+    {
+      "id": "aboard.knowledge.source.pdf",
+      "version": "1.0.1",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.pdf-1.0.1-windows-amd64.zip",
+      "sha256": "6dc0acafcfcbaf1555956e32f014711eda87ab9f13a5510d11cbccb214a6da19",
+      "size": 3166859,
+      "workerSha256": "d75a6db12d00d6169daa5e7a7184fc3ffc9680b95bed0649c8abbc17a0057b22"
+    },
+    {
+      "id": "aboard.knowledge.source.srt",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.srt-1.0.0-darwin-amd64.zip",
+      "sha256": "72e73a0bf036efa19cb961ce99fbd9fd17ff5f2cf1ec1f99f6b333f62a51ef83",
+      "size": 3208766,
+      "workerSha256": "cdd1d4b4421fe3de1ac1766e37d1691fd7e50625414f898af4656bde48b8d645"
+    },
+    {
+      "id": "aboard.knowledge.source.srt",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.srt-1.0.0-darwin-arm64.zip",
+      "sha256": "56103a9d84f17572f59551c81541217e2b3482df68b5ac0c1fda945294c079be",
+      "size": 3023376,
+      "workerSha256": "3752c7608e6235054c052890cc48e56f5296dd0763832e2290138b4806f509bc"
+    },
+    {
       "id": "aboard.knowledge.source.srt",
       "version": "1.0.0",
       "platform": "linux-amd64",
@@ -110,6 +590,16 @@
       "sha256": "70c5336c151476d55fde1408c13ce02e936bd8f776f10705f187829d62afa8fa",
       "size": 3138297,
       "workerSha256": "dd6d759158dc586214290e772c757d55010309e6bf568a6b66a37a405edc1113"
+    },
+    {
+      "id": "aboard.knowledge.source.srt",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.source.srt-1.0.0-linux-arm64.zip",
+      "sha256": "947c81c1241b6e8777b036b3693112778f7a9252caaa73bf1c25e110c4312538",
+      "size": 3015417,
+      "workerSha256": "248062afa69eae5d738434e2bd108d790563531482655769f29295bf38a25483"
     },
     {
       "id": "aboard.knowledge.source.srt",
@@ -124,12 +614,42 @@
     {
       "id": "aboard.knowledge.source.txt",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.txt-1.0.0-darwin-amd64.zip",
+      "sha256": "bf84e9c5d40ebcf4f38cdbaf2e8fb5c3771df9e3013d9db2fce23fa9a0c76cc5",
+      "size": 2935820,
+      "workerSha256": "15bda6454b57868b0513e47586fdd373240e8bb2fe63041516b934f216cf55c8"
+    },
+    {
+      "id": "aboard.knowledge.source.txt",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.txt-1.0.0-darwin-arm64.zip",
+      "sha256": "76d52f2250d63a8c14a548337e67e75c2d5839b526f941aab0ed3649f4a656cc",
+      "size": 2752430,
+      "workerSha256": "27558d58811c867cb38687ab42b4a42cdc835f8d3d93886088a542d2a00eca30"
+    },
+    {
+      "id": "aboard.knowledge.source.txt",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "v2.0.0",
       "archive": "aboard.knowledge.source.txt-1.0.0-linux-amd64.zip",
       "sha256": "fb9d58fb4c2e7237249063ada0ffccbd4d015f494e91f60dd5b52f60025e19a9",
       "size": 2880247,
       "workerSha256": "e752cae1da546d54b7a1d3e2fcad95ef87f172536dea2a1c5be27394b2952eb6"
+    },
+    {
+      "id": "aboard.knowledge.source.txt",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.source.txt-1.0.0-linux-arm64.zip",
+      "sha256": "e2d7677fdbab9394f9507ba27b7994676bfb45fc63de2786cfcefd99989ff34f",
+      "size": 2753271,
+      "workerSha256": "2c151a2755828805484d9d7d3b62a0b40215ca9aba37d16a36de4bb51e397275"
     },
     {
       "id": "aboard.knowledge.source.txt",
@@ -144,12 +664,42 @@
     {
       "id": "aboard.knowledge.source.vtt",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.vtt-1.0.0-darwin-amd64.zip",
+      "sha256": "be40fbca65fc0da7c7ef22c7ca7a7560d22b8c85c99eaa955efe5a10d666b996",
+      "size": 2948257,
+      "workerSha256": "19eddb0b5f604c746a12486a85a85f7734bbe396080a56cf81542f5c50e049e9"
+    },
+    {
+      "id": "aboard.knowledge.source.vtt",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.vtt-1.0.0-darwin-arm64.zip",
+      "sha256": "a3cf6a4552ba1f12c9172dc863cbdc89d25a11b7d1c76c77f404e9172b9f978f",
+      "size": 2769091,
+      "workerSha256": "03044514ab7ab7cb489cb8b88f549dcde8a2eb61838284ef331c5c5664ae122b"
+    },
+    {
+      "id": "aboard.knowledge.source.vtt",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "v2.0.0",
       "archive": "aboard.knowledge.source.vtt-1.0.0-linux-amd64.zip",
       "sha256": "8eba2b422f03c17881b361e998919004ec95b1c1cddd0365e21e055f07bb6e1b",
       "size": 2888444,
       "workerSha256": "07a5c2745dfe102bb4f4f418241888a895653283e691845b88b1589869f81efd"
+    },
+    {
+      "id": "aboard.knowledge.source.vtt",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.source.vtt-1.0.0-linux-arm64.zip",
+      "sha256": "317dba1b8ea841e50713600aa873fd87f2d66904a9e1af8c9b9f38a047d24187",
+      "size": 2818812,
+      "workerSha256": "47cbbf4b99878241c24e7b9f5737f0ea87bde299aa757002ed2b56c90fae8a36"
     },
     {
       "id": "aboard.knowledge.source.vtt",
@@ -164,12 +714,42 @@
     {
       "id": "aboard.knowledge.source.xlsx",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.xlsx-1.0.0-darwin-amd64.zip",
+      "sha256": "ae02e4a050fa587e370e845f47852266dc54e5f60309a44ad61c136a47676a78",
+      "size": 3319376,
+      "workerSha256": "10c12ab2beba9bee432061b5f16c70db63dc2ab616542a59dd74c04fe2cf27f2"
+    },
+    {
+      "id": "aboard.knowledge.source.xlsx",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.knowledge.source.xlsx-1.0.0-darwin-arm64.zip",
+      "sha256": "42e0d64dcd73d1791df9cbe3cac559b6912ad9d53a892e22e7c5155775704f82",
+      "size": 3110050,
+      "workerSha256": "301475d36ccdc2a6fd38092383ac61bde7eec1e6c9a94e949cbba2ea11ab034c"
+    },
+    {
+      "id": "aboard.knowledge.source.xlsx",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "v2.0.0",
       "archive": "aboard.knowledge.source.xlsx-1.0.0-linux-amd64.zip",
       "sha256": "d2c9b0ad318b27dd13facbe7e9cd7c07b9ae19ccd407bd9516ce3f99121ad884",
       "size": 3248891,
       "workerSha256": "1159814f00f044f769357d97b198e9969eeff95594ef82aebdb896eca0cb3613"
+    },
+    {
+      "id": "aboard.knowledge.source.xlsx",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.knowledge.source.xlsx-1.0.0-linux-arm64.zip",
+      "sha256": "6f746e0e246e56347bc2a92a52ffd7ec6605e2e6c612dbb6b94492883b67cb70",
+      "size": 3080955,
+      "workerSha256": "8119fd7b56d9622b319931dbcfe206fcdbc42cd359ec9ac09ba9493120814551"
     },
     {
       "id": "aboard.knowledge.source.xlsx",
@@ -184,12 +764,42 @@
     {
       "id": "aboard.notify.email",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.email-1.0.0-darwin-amd64.zip",
+      "sha256": "7369b31bed94340dd0389956e53e0043d265cb864cc21f0fad4757dcd919d49b",
+      "size": 6379056,
+      "workerSha256": "22da015a572ea91dbe683e4c5653f1e921291fce0b0a3870e7773a428c6d0098"
+    },
+    {
+      "id": "aboard.notify.email",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.email-1.0.0-darwin-arm64.zip",
+      "sha256": "60f7bc09db011c7038ce4b9bfc3235432f0fb3d9741a70ce4c3fda05bfbcb4a7",
+      "size": 5887810,
+      "workerSha256": "c5eb325ca09fceb8d5fe6e41b5178acab3d68690ea95af5fd3dc0d874ab27424"
+    },
+    {
+      "id": "aboard.notify.email",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "aboard.pack.notification-channels-v1.0.0",
       "archive": "aboard.notify.email-1.0.0-linux-amd64.zip",
       "sha256": "f71b218250a4ba5cae6753c6716d3ae21ecd1d323c24be3418f7b13cf1775be3",
       "size": 6226699,
       "workerSha256": "95c953ecd85d5331e2a64642f63c4ec869be658826d649d68c3e55b9afc8f57f"
+    },
+    {
+      "id": "aboard.notify.email",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.notify.email-1.0.0-linux-arm64.zip",
+      "sha256": "a99ac8d17fa3b40ad26b03a203024df336856373c71babf90e9ab2e623be4cc4",
+      "size": 5702411,
+      "workerSha256": "95ea94f44144991e119572dc7e66dc901a066c42e301225c022c7141a0558438"
     },
     {
       "id": "aboard.notify.email",
@@ -204,12 +814,42 @@
     {
       "id": "aboard.notify.feishu",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.feishu-1.0.0-darwin-amd64.zip",
+      "sha256": "c811c989d6ca3ebf4a2ff211b8a21496d90c186ed9de91c58b8b18b02b4d2751",
+      "size": 7327365,
+      "workerSha256": "919e8885119080b35b338a01fd3b962a1fd92720f6f974b5bf59b4e755bb8277"
+    },
+    {
+      "id": "aboard.notify.feishu",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.feishu-1.0.0-darwin-arm64.zip",
+      "sha256": "80ecf5b24c71bd38142a65b86524ef70d42c8b787480cef9c2a42982a9083d11",
+      "size": 6777431,
+      "workerSha256": "5a4ed0f71f19bb418365b81903186b52ef8979b233916061a04d58da7fce2d59"
+    },
+    {
+      "id": "aboard.notify.feishu",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "aboard.pack.notification-channels-v1.0.0",
       "archive": "aboard.notify.feishu-1.0.0-linux-amd64.zip",
       "sha256": "19a05fc5854b7718fdc46a5515e96d01fde76822a662fa10442492d864bf968d",
       "size": 7164688,
       "workerSha256": "62572920fea0bd2265e5287a9417e3c895bb13b6979c8ab35b31d7e52d5dcc1c"
+    },
+    {
+      "id": "aboard.notify.feishu",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.notify.feishu-1.0.0-linux-arm64.zip",
+      "sha256": "2d84b8c3ca07654b2068d3aeae0d852feeb15d538fe25c0463fd972b7bb24ffb",
+      "size": 6619920,
+      "workerSha256": "99392a42f8824ab5a32aef0ff8013a326e9dca34c8f5802df8c7b3359d65f8f5"
     },
     {
       "id": "aboard.notify.feishu",
@@ -224,12 +864,42 @@
     {
       "id": "aboard.notify.qqbot",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.qqbot-1.0.0-darwin-amd64.zip",
+      "sha256": "1f8c45a646150b2647d283dd70c6592b43c6a4df3b28b9a047ded7712cd62ba1",
+      "size": 7319101,
+      "workerSha256": "56c35d4b205e19f13f4ea523981ef8900a579ab27d27d7541290ffa1717ae7b9"
+    },
+    {
+      "id": "aboard.notify.qqbot",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.qqbot-1.0.0-darwin-arm64.zip",
+      "sha256": "f2b0f97594585d08f48878682611efce2f322c99968273791b21a5df8ad61de1",
+      "size": 6760847,
+      "workerSha256": "693965a27be415ecc75d558d91e97f5c10a6971561edf2cc42b28f2da2566ec9"
+    },
+    {
+      "id": "aboard.notify.qqbot",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "aboard.pack.notification-channels-v1.0.0",
       "archive": "aboard.notify.qqbot-1.0.0-linux-amd64.zip",
       "sha256": "ad3df3e56a46558af5e30badbf821529747ae8595ee84372e76f862fcb2ecfe1",
       "size": 7156488,
       "workerSha256": "1188b8ff9e575e746f26278ad175361c672d675fd57d303d12486d82e88bc4f3"
+    },
+    {
+      "id": "aboard.notify.qqbot",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.notify.qqbot-1.0.0-linux-arm64.zip",
+      "sha256": "27a5e16a596d4e702b23deee5d7058945a219a11f906176232dcd24224e42717",
+      "size": 6619912,
+      "workerSha256": "bee08ed443eba276ac1b44d7a9f1a47144933af150c1c3d93d144d6b7fc8ddfe"
     },
     {
       "id": "aboard.notify.qqbot",
@@ -244,12 +914,42 @@
     {
       "id": "aboard.notify.webhook",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.webhook-1.0.0-darwin-amd64.zip",
+      "sha256": "36b96dae8283ac39201668f602b17c0865e6410e866aeb978fd298e1b2df67b1",
+      "size": 7294081,
+      "workerSha256": "718beb18d83137e0e8ea863e500a1fe3229c06e69b9f21af6a5ea60812f7441b"
+    },
+    {
+      "id": "aboard.notify.webhook",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.webhook-1.0.0-darwin-arm64.zip",
+      "sha256": "c577d0ade4b132ebe5efb360e5a1e132ca98dd08ce59556cc32f1815d22de697",
+      "size": 6743891,
+      "workerSha256": "5d70ac827b64e60afcc4256f8e360fa62d3b57135cc7b747eda1a2e80234a87e"
+    },
+    {
+      "id": "aboard.notify.webhook",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "aboard.pack.notification-channels-v1.0.0",
       "archive": "aboard.notify.webhook-1.0.0-linux-amd64.zip",
       "sha256": "713a546197a8ff4c8e1b75b91024131618330a3076e63310b6e48a39e082a0ef",
       "size": 7127820,
       "workerSha256": "b1345b3a37cd23dde015085649d81db48ed6ab4fd87e792bde69c3eda6fe8b10"
+    },
+    {
+      "id": "aboard.notify.webhook",
+      "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.notify.webhook-1.0.0-linux-arm64.zip",
+      "sha256": "cc81ff8aca78afd5cfa51f6ad4a55e8018a2227cb17b4e9f385fb29be8da07d3",
+      "size": 6554380,
+      "workerSha256": "b1db0ec5ad51a00debacf85b4b8b6ea42d04e7302e0e67c9e9788985d82eb271"
     },
     {
       "id": "aboard.notify.webhook",
@@ -264,6 +964,26 @@
     {
       "id": "aboard.notify.wechat-clawbot",
       "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.wechat-clawbot-1.0.0-darwin-amd64.zip",
+      "sha256": "054b7f978029d164d676a789079aa53ec835bcd3eea5eaab6305e28b595c1f05",
+      "size": 7319087,
+      "workerSha256": "3b7140d13c7d137fecfc98010b92d8fdb1b66999155e01a2917d44971687842e"
+    },
+    {
+      "id": "aboard.notify.wechat-clawbot",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.notify.wechat-clawbot-1.0.0-darwin-arm64.zip",
+      "sha256": "96f3dbccb544a7e6256f2c12f0957283a66625c4429737bd2474b05b88c7780d",
+      "size": 6760833,
+      "workerSha256": "3f02d3940390713e41590a0e30fee892be7f63c714eb55f95cc8ddebfe2ce37f"
+    },
+    {
+      "id": "aboard.notify.wechat-clawbot",
+      "version": "1.0.0",
       "platform": "linux-amd64",
       "releaseTag": "aboard.pack.notification-channels-v1.0.0",
       "archive": "aboard.notify.wechat-clawbot-1.0.0-linux-amd64.zip",
@@ -274,12 +994,202 @@
     {
       "id": "aboard.notify.wechat-clawbot",
       "version": "1.0.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.notify.wechat-clawbot-1.0.0-linux-arm64.zip",
+      "sha256": "dd5976f0aa0472eb48f62d25c14c776d9eec5fe903fec9124b83993c328bf076",
+      "size": 6554394,
+      "workerSha256": "5dea60fc56be0227cbe9b751c2dc76a96816908b019427753d2cc92eb35e02c0"
+    },
+    {
+      "id": "aboard.notify.wechat-clawbot",
+      "version": "1.0.0",
       "platform": "windows-amd64",
       "releaseTag": "aboard.pack.notification-channels-v1.0.0",
       "archive": "aboard.notify.wechat-clawbot-1.0.0-windows-amd64.zip",
       "sha256": "8522412488340a5195fb3c6b74a75493ea550648414d967f12fc33eec17b98e0",
       "size": 7360680,
       "workerSha256": "f3dfbfd9e4a06250bf62d01119ebdf83af78956262935e599ecdb6523626112c"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.adapter.n8n-1.0.0-darwin-amd64.zip",
+      "sha256": "ff16c90c33a99f8a92344ddf6ea687c70f11858b3ba7b513d061a0a29a9bcaa2",
+      "size": 7334400,
+      "workerSha256": "3dee6833723d1d9d639f61979a029ec0513c4780a6f2048f2cfbd37824dc9fd0"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.adapter.n8n-1.0.0-darwin-arm64.zip",
+      "sha256": "1655eed462277fab2144cb67623aa7ef444a17fbba0c61deafd262335dba6d59",
+      "size": 6780370,
+      "workerSha256": "6aae21d989e95848a3150b9b2cbfd4d810c36b01887a0ca4f5a06c032baa1cf7"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.adapter.n8n-1.0.0-linux-amd64.zip",
+      "sha256": "aca39657677f3adc95887f75104a8e2da18d3eb916b281b5548d4f78f7e4bc2f",
+      "size": 7171691,
+      "workerSha256": "75da2d55fdf468107942d73bbaba3e54a7c032a16967a4951afe90552968c959"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.adapter.n8n-1.0.0-windows-amd64.zip",
+      "sha256": "c57ff175357c6ccdf6acc13964d31174a2f04d5a48edb2de260f504ce22e7783",
+      "size": 7373305,
+      "workerSha256": "612b616c4f72f464e9ffdb20870fa6e954b1085ae58c84c5d95f48ee2b9fd270"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.1.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.adapter.n8n-1.1.0-darwin-amd64.zip",
+      "sha256": "48fd8a71c67d911aa46cce47b33f779be98d197353e1d8d4f4431e9ad2eb4755",
+      "size": 7423824,
+      "workerSha256": "0bdd5f553e5b9cb115dab12e9f84e48359ece6652ebb9848cbac3b30d26509d2"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.1.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.adapter.n8n-1.1.0-darwin-arm64.zip",
+      "sha256": "4d9366a6ce298c57a842cc5f0bd1622008156f812aade5da26524d97f39c2a1e",
+      "size": 6866338,
+      "workerSha256": "59ff7f7e4bae9898d64bf5daa41fc5dcec2ca5f3055928e0f6827e92312e4dd3"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.1.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.adapter.n8n-1.1.0-linux-amd64.zip",
+      "sha256": "1c3513bd42bced3b11ce2b3b9645a9f4b2df3297b5813b5717413c3e9e2eaeaa",
+      "size": 7256011,
+      "workerSha256": "3efaf21ba15a447123b34622a09bd35c1fd9f292a1e108a3efca44695e75c6e1"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.1.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.adapter.n8n-1.1.0-linux-arm64.zip",
+      "sha256": "6784ba8d3d97a0ad5f905156b6806bb37e0a0b7479810349afd201b5a7b5f8ee",
+      "size": 6690763,
+      "workerSha256": "d71082c42300f0b8e4db6a7c6197fc08926aeb7b18904f948916043bea452d60"
+    },
+    {
+      "id": "aboard.workflow.adapter.n8n",
+      "version": "1.1.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.adapter.n8n-1.1.0-windows-amd64.zip",
+      "sha256": "fa37d0170f2cab1e9d4cb52828599ca9c525ee7d51d2db4da912088bdd5c03f7",
+      "size": 7462233,
+      "workerSha256": "991d139c6cfad46fc104833f5990993fc86a448557ea0ea2e9d2b0a2742f28f0"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.0.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.converter.dsl-1.0.0-darwin-amd64.zip",
+      "sha256": "34138ed039e5a51c4841c930707d8a78a11d4b24bc1ff19d277cf94c8e04553c",
+      "size": 3460558,
+      "workerSha256": "53c0448d4512b570bd9fe7b176fe65f2b5ad6402fb7347380542f1db47f5de7d"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.0.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.converter.dsl-1.0.0-darwin-arm64.zip",
+      "sha256": "65b203ca6b9ba9cf90f09ad68d6cae933ff028d59466a9b96938ff647640cec4",
+      "size": 3244064,
+      "workerSha256": "b6880f1c17a5b72bce90fd10f1fbc8bbdc8466531efc0f3d291c2d2921d20f09"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.0.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.converter.dsl-1.0.0-linux-amd64.zip",
+      "sha256": "9076c1aa3e0507e5c74214c6ca816a52649886b9ed67788505ba4792c9b8737d",
+      "size": 3394025,
+      "workerSha256": "df037735e098af6f027a6ed534519a0fbd0154936f86f16d28ea19d4fbf7b6d1"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.0.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.1.0",
+      "archive": "aboard.workflow.converter.dsl-1.0.0-windows-amd64.zip",
+      "sha256": "d50000bf417838a91e521fadb6a5d21aae62d0ce6771895b0bcece4afa01eea5",
+      "size": 3495799,
+      "workerSha256": "c26fe99de377fb49ba3f51a812d86fc00de19eb733c52b9e7db2c3e2d0184713"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.1.0",
+      "platform": "darwin-amd64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.converter.dsl-1.1.0-darwin-amd64.zip",
+      "sha256": "210f7caeb82bf8b57d9d703e349ce8b559e08eec90ed284bb7eb80b24c617560",
+      "size": 3743972,
+      "workerSha256": "322e361313b7eff382cf5a39dc9cb8ea8e80926cba38f06bfb4a497f56ebe1f8"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.1.0",
+      "platform": "darwin-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.converter.dsl-1.1.0-darwin-arm64.zip",
+      "sha256": "9eb4b5a636de2282bb575ceabc3eda7de07f8f52ec45c7671fee87f744cd0c50",
+      "size": 3496694,
+      "workerSha256": "1ef3154603a8e7f2916edfd7b5ad40b40e0373391c15f4ea7be79541f10888c4"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.1.0",
+      "platform": "linux-amd64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.converter.dsl-1.1.0-linux-amd64.zip",
+      "sha256": "b89d5f3917fad9954d414b7c6071ac31b30ce3c362085a384c419534a6f6f627",
+      "size": 3674287,
+      "workerSha256": "10e5eb3f2c07f9d592fc83ad72d55ef23c830feec11dbaa4f0fcdbc331c4f724"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.1.0",
+      "platform": "linux-arm64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.converter.dsl-1.1.0-linux-arm64.zip",
+      "sha256": "e6de614b81a46b80bbff2f232bb407eea738068eff59015c6dd424d3d9f31df7",
+      "size": 3477679,
+      "workerSha256": "2255b26a41fbf2fb300b68d426183bd7297788004ae111d0ec9646770bb195cb"
+    },
+    {
+      "id": "aboard.workflow.converter.dsl",
+      "version": "1.1.0",
+      "platform": "windows-amd64",
+      "releaseTag": "v2.2.0",
+      "archive": "aboard.workflow.converter.dsl-1.1.0-windows-amd64.zip",
+      "sha256": "3d039bbf5bcddd1e1e6538920ed065b9a0cebd4ea683a89fa6d8d4bf08dd0c0a",
+      "size": 3776573,
+      "workerSha256": "c1e77e01e355ca77eb24988fc4420e64b520cc3f60d01d6ceae8d88dca83bea1"
     },
     {
       "id": "aboard.workflow.studio",

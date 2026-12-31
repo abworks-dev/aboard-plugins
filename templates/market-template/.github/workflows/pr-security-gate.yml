@@ -1,0 +1,107 @@
+name: pr-security-gate
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: pr-security-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  security-and-contract-gate:
+    name: Protected Paths, Anti-Spoof, 5-Platform Build, License, Vuln & Permission Diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Pull Request head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Enforce Protected Path Write Lock
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py check-protected-paths \
+            --base "$BASE_SHA" \
+            --head "$HEAD_SHA"
+
+      - name: Enforce anti-spoofing (forbid aboard.*) and static plugin compliance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py check-plugins
+
+      - name: Run 5-platform reproducible build and testkit verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py build-plugins \
+            --all \
+            --platforms all \
+            --out delivery/pr-gate \
+            --fetch-locked-sdks
+
+      - name: Run dependency license contagion guard and govulncheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -B tools/custom_market_ctl.py audit-plugin \
+            --all \
+            --govulncheck govulncheck \
+            --json-out delivery/pr-gate/audit-report.json
+
+      - name: Compute deterministic Permission Diff and SemVer Compatibility Report
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py permission-diff \
+            --base-ref "$BASE_SHA" \
+            --all \
+            --markdown-out delivery/pr-gate/permission-diff.md \
+            --contract-out delivery/pr-gate/permission-diff.contract-v1.json
+          cat delivery/pr-gate/permission-diff.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload PR security and permission diff report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-security-gate-report
+          path: |
+            delivery/pr-gate/permission-diff.md
+            delivery/pr-gate/permission-diff.contract-v1.json
+            delivery/pr-gate/audit-report.json
+            delivery/pr-gate/build-manifest.json
+          retention-days: 14
+
+      - name: Post Permission Diff summary to Pull Request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh pr comment "$PR_NUMBER" --body-file delivery/pr-gate/permission-diff.md

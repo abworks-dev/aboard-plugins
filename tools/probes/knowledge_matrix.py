@@ -375,7 +375,7 @@ def main():
         parser.add_argument(f'--{role}', type=Path, required=True)
     parser.add_argument(
         '--platform',
-        choices=('windows-amd64', 'linux-amd64', 'darwin-arm64', 'darwin-amd64'),
+        choices=('windows-amd64', 'linux-amd64', 'linux-arm64', 'darwin-arm64', 'darwin-amd64'),
         default='windows-amd64',
     )
     parser.add_argument('--wsl', action='store_true', help='Run linux-amd64 matrix inside WSL Ubuntu')

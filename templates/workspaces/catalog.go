@@ -18,7 +18,7 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed index.json
+//go:embed *.json
 var Assets embed.FS
 
 const IndexFormat = "aboard.workspace-templates.v1"
@@ -62,11 +62,12 @@ type Entry struct {
 
 // Definition matches Host's worktemplates.Definition exact field order.
 type Definition struct {
-	Key     string  `json:"key"`
-	ID      string  `json:"id"`
-	Version string  `json:"version"`
-	Title   string  `json:"title"`
-	Entries []Entry `json:"entries"`
+	Key     string          `json:"key"`
+	ID      string          `json:"id"`
+	Version string          `json:"version"`
+	Title   string          `json:"title"`
+	Entries []Entry         `json:"entries"`
+	Bundle  *TemplateBundle `json:"bundle,omitempty"`
 }
 
 type IndexEntry struct {
@@ -111,12 +112,13 @@ func (d Definition) Clone() Definition {
 		entries[i] = e
 	}
 	d.Entries = entries
+	d.Bundle = d.Bundle.Clone()
 	return d
 }
 
 // ParseDefinition strictly decodes and validates a single workspace template JSON file.
 func ParseDefinition(filename string, raw []byte) (Definition, error) {
-	if err := validateStrictJSON(raw, 64<<10); err != nil {
+	if err := validateStrictJSON(raw, maxTemplateJSONBytes); err != nil {
 		return Definition{}, ErrInvalidTemplate
 	}
 	var d Definition
@@ -144,7 +146,10 @@ func ValidateDefinition(d Definition) error {
 	if !validLabel(d.Title) || d.Entries == nil {
 		return ErrInvalidTemplate
 	}
-	return ValidateEntries(d.Entries)
+	if err := ValidateEntries(d.Entries); err != nil {
+		return err
+	}
+	return ValidateBundle(d.Bundle)
 }
 
 func validLabel(s string) bool {

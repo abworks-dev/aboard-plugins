@@ -1,4 +1,89 @@
 {
   "format": "aboard.workspace-templates.v1",
-  "templates": []
+  "templates": [
+    {
+      "key": "ai-development-space.v1",
+      "id": "430a52a8-e973-4822-a8ff-a40578cd3501",
+      "version": "1",
+      "title": "AI Development Space（AI 开发空间）",
+      "file": "ai-development-space.v1.json",
+      "contentDigest": "b74d0e82fbb8b469a98e0fd460b4e460eaaba61cf397abbe362a44e6a6a56790",
+      "purpose": "用项目知识库和开发工作流复盘，按需添加复盘记录应用，并可选择只读 MCP、用量跟踪和人工审批。",
+      "entryLabels": [
+        "项目知识库",
+        "开发复盘工作流",
+        "只读 MCP 接入",
+        "AI 用量与费用配额",
+        "Agent 执行追踪",
+        "复盘结论人工审批",
+        "复盘记录应用"
+      ]
+    },
+    {
+      "key": "crm-sales-pipeline.v1",
+      "id": "9c4e2d18-7a6b-4f10-8e35-1b2c3d4e5f01",
+      "version": "1",
+      "title": "CRM 客户与商机跟进空间",
+      "file": "crm-sales-pipeline.v1.json",
+      "contentDigest": "75eef12be5790596b4502ae912a1c4cf461e885e9563cec60c126161baf5b329",
+      "purpose": "围绕客户台账、商机漏斗、大单审批工作流与销售顾问角色快速建立端到端跟进空间",
+      "entryLabels": [
+        "销售资料与话术库",
+        "客户与商机台账应用",
+        "大单折扣与合同审批",
+        "AI 用量与费用配额",
+        "智能体执行追踪"
+      ]
+    },
+    {
+      "key": "project-kanban-ops.v1",
+      "id": "b8e14a32-5c9d-4a70-9f21-2c3d4e5f6a02",
+      "version": "1",
+      "title": "项目任务看板与周报空间",
+      "file": "project-kanban-ops.v1.json",
+      "contentDigest": "0e315d3bf8627dffed3e6aad2f91f3ecb3db09b3daba220f192426e8369cc2d0",
+      "purpose": "围绕项目台账、任务看板、周报汇总工作流与项目管理助手快速建立团队协作空间",
+      "entryLabels": [
+        "项目文档与周报库",
+        "项目与任务看板应用",
+        "项目周报汇总编排",
+        "AI 用量与费用配额",
+        "智能体执行追踪"
+      ]
+    },
+    {
+      "key": "enterprise-rag-ops.v1",
+      "id": "d4f82b16-9a3c-4e80-8b15-3c4d5e6f7a03",
+      "version": "1",
+      "title": "企业知识库运营与解析质检空间",
+      "file": "enterprise-rag-ops.v1.json",
+      "contentDigest": "a4f8d87d74b458a5e2b6efa5a5c4376fc90631c66440393095933bee57797081",
+      "purpose": "组合外部知识库提供方、解析后质检事件审批工作流与运营台账应用，零改宿主落地企业级知识运维空间",
+      "entryLabels": [
+        "外部知识库提供方",
+        "知识运维与质检台账应用",
+        "解析后质检与审批编排",
+        "知识切片发布人工审批",
+        "AI 用量与费用配额",
+        "智能体执行追踪"
+      ]
+    },
+    {
+      "key": "external-workflow-hub.v1",
+      "id": "f2a9c418-6d3e-4b70-9a12-4d5e6f7a8b04",
+      "version": "1",
+      "title": "跨平台外部工作流协同与审批空间",
+      "file": "external-workflow-hub.v1.json",
+      "contentDigest": "88ae9f2652128683fa18e28aff40a20500a0779e1fc31205f3fa81ba60d11a53",
+      "purpose": "组合内置编排内核与可选外部工作流提供方槽位，零改宿主协同 Dify、n8n、Coze 与 ComfyUI 并统一审批交付",
+      "entryLabels": [
+        "多平台工作流编排内核",
+        "外部工作流提供方（可选）",
+        "跨平台人工审批与恢复",
+        "外部工作流调度台账应用",
+        "AI 用量与费用配额",
+        "智能体执行追踪"
+      ]
+    }
+  ]
 }

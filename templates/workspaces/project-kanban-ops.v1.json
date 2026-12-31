@@ -1,0 +1,525 @@
+{
+  "key": "project-kanban-ops.v1",
+  "id": "b8e14a32-5c9d-4a70-9f21-2c3d4e5f6a02",
+  "version": "1",
+  "title": "项目任务看板与周报空间",
+  "entries": [
+    {
+      "id": "knowledge",
+      "label": "项目文档与周报库",
+      "provider": "host.knowledge.library",
+      "contract": "knowledge.library.v1",
+      "requires": []
+    },
+    {
+      "id": "application",
+      "label": "项目与任务看板应用",
+      "provider": "host.declarative.apps",
+      "contract": "business.application.v1",
+      "requires": []
+    },
+    {
+      "id": "weekly",
+      "label": "项目周报汇总编排",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.cron-parallel.v2",
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "quota",
+      "label": "AI 用量与费用配额",
+      "provider": "host.ai.quota",
+      "contract": "governance.ai-quota.v1",
+      "requires": []
+    },
+    {
+      "id": "trace",
+      "label": "智能体执行追踪",
+      "provider": "host.agent.trace",
+      "contract": "observability.agent-trace.v1",
+      "requires": []
+    }
+  ],
+  "bundle": {
+    "format": "aboard.workspace-bundle/1",
+    "declarativeApps": [
+      {
+        "key": "project_kanban",
+        "label": "项目与任务看板",
+        "description": "统筹项目目标、任务拆解、工时估算、负责人分工与阻塞风险跟踪。",
+        "autoActivate": true,
+        "spec": {
+          "tables": [
+            {
+              "id": "projects",
+              "label": "项目清单",
+              "keyLabel": "项目编号",
+              "fields": [
+                {
+                  "id": "name",
+                  "label": "项目名称",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "status",
+                  "label": "项目状态",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "筹备中",
+                    "进行中",
+                    "风险预警",
+                    "已完成"
+                  ]
+                },
+                {
+                  "id": "lead",
+                  "label": "项目负责人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "budget_hours",
+                  "label": "预算工时",
+                  "kind": "decimal",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tags",
+                  "label": "项目标签",
+                  "kind": "tags",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "核心交付",
+                    "架构升级",
+                    "客户定制",
+                    "内部效率"
+                  ]
+                },
+                {
+                  "id": "charter",
+                  "label": "项目章程",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            },
+            {
+              "id": "tasks",
+              "label": "任务明细",
+              "keyLabel": "任务编号",
+              "fields": [
+                {
+                  "id": "project",
+                  "label": "所属项目",
+                  "kind": "relation",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "projects",
+                  "choices": []
+                },
+                {
+                  "id": "title",
+                  "label": "任务标题",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "stage",
+                  "label": "看板列",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "待规划",
+                    "进行中",
+                    "待评审",
+                    "已完成"
+                  ]
+                },
+                {
+                  "id": "assignee",
+                  "label": "经办人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "estimate_hours",
+                  "label": "预估工时",
+                  "kind": "decimal",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "priority_score",
+                  "label": "优先级分值",
+                  "kind": "integer",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tags",
+                  "label": "任务标签",
+                  "kind": "tags",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "前端",
+                    "后端",
+                    "设计",
+                    "测试",
+                    "阻塞"
+                  ]
+                },
+                {
+                  "id": "due_date",
+                  "label": "截止日期",
+                  "kind": "date",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "detail",
+                  "label": "执行说明",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            }
+          ],
+          "pages": [
+            {
+              "id": "overview",
+              "label": "交付进度概览",
+              "table": "tasks",
+              "kind": "dashboard",
+              "group": "stage",
+              "blocks": [
+                {
+                  "kind": "metrics",
+                  "title": "核心交付指标",
+                  "width": "full"
+                },
+                {
+                  "kind": "distribution",
+                  "title": "任务状态分布",
+                  "width": "half"
+                },
+                {
+                  "kind": "alerts",
+                  "title": "高优阻塞预警",
+                  "width": "half"
+                },
+                {
+                  "kind": "activity",
+                  "title": "最近任务更新",
+                  "width": "half"
+                },
+                {
+                  "kind": "records",
+                  "title": "近期任务清单",
+                  "width": "half"
+                }
+              ]
+            },
+            {
+              "id": "project_list",
+              "label": "项目列表",
+              "table": "projects",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "task_list",
+              "label": "任务列表",
+              "table": "tasks",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "task_board",
+              "label": "任务看板",
+              "table": "tasks",
+              "kind": "board",
+              "group": "stage"
+            }
+          ],
+          "commands": [
+            {
+              "id": "start_task",
+              "label": "开始执行",
+              "table": "tasks",
+              "field": "stage",
+              "from": [
+                "待规划"
+              ],
+              "to": "进行中"
+            },
+            {
+              "id": "submit_review",
+              "label": "提交评审",
+              "table": "tasks",
+              "field": "stage",
+              "from": [
+                "进行中"
+              ],
+              "to": "待评审"
+            },
+            {
+              "id": "finish_task",
+              "label": "标记完成",
+              "table": "tasks",
+              "field": "stage",
+              "from": [
+                "进行中",
+                "待评审"
+              ],
+              "to": "已完成"
+            }
+          ],
+          "rules": [
+            {
+              "id": "high_priority_alert",
+              "label": "高优任务关注",
+              "table": "tasks",
+              "field": "priority_score",
+              "threshold": 80,
+              "relation": "",
+              "command": ""
+            }
+          ]
+        }
+      }
+    ],
+    "workflows": [
+      {
+        "key": "weekly_project_summary",
+        "title": "项目周报汇总与评审流",
+        "description": "汇总项目文档进展、智能体起草周报、经人工审阅后生成周报文档候选。",
+        "triggerKind": "schedule",
+        "publish": true,
+        "definition": {
+          "schemaVersion": "workflow/2",
+          "title": "项目周报汇总与评审流",
+          "description": "按周检索项目资料与进展记录，自动起草结构化周报并经人工确认后归档。",
+          "templateId": "weekly-project-summary",
+          "inputSchema": [
+            {
+              "name": "weekLabel",
+              "label": "周报周期",
+              "type": "string",
+              "required": true,
+              "description": "例如 2026-W52"
+            },
+            {
+              "name": "focusTopic",
+              "label": "重点跟踪主题",
+              "type": "string",
+              "required": true,
+              "description": "本周需重点汇总的项目或里程碑关键词"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "周报启动",
+              "kind": "start",
+              "position": {
+                "x": 80,
+                "y": 160
+              }
+            },
+            {
+              "id": "search_docs",
+              "label": "检索项目进展资料",
+              "kind": "call",
+              "position": {
+                "x": 300,
+                "y": 160
+              },
+              "call": {
+                "capability": "knowledge.retrieval",
+                "action": "search",
+                "inputs": {
+                  "query": "{{input.focusTopic}}",
+                  "topK": 8
+                }
+              }
+            },
+            {
+              "id": "draft_weekly",
+              "label": "起草结构化周报",
+              "kind": "call",
+              "position": {
+                "x": 540,
+                "y": 160
+              },
+              "call": {
+                "capability": "agent.run",
+                "action": "run",
+                "inputs": {
+                  "role": "pm_assistant",
+                  "prompt": "请围绕周期 {{input.weekLabel}} 与主题「{{input.focusTopic}}」，结合以下资料起草项目周报（包含本周完成、风险阻塞、下周计划）：\n\n{{search_docs.summary}}"
+                }
+              }
+            },
+            {
+              "id": "review_weekly",
+              "label": "人工审阅周报",
+              "kind": "approval",
+              "position": {
+                "x": 780,
+                "y": 160
+              },
+              "approval": {
+                "title": "项目周报审阅 · {{input.weekLabel}}",
+                "instructions": "请核对里程碑进度与风险描述，可直接批准或编辑后生成归档候选。",
+                "payload": {
+                  "reportBody": "{{draft_weekly.text}}",
+                  "weekLabel": "{{input.weekLabel}}"
+                },
+                "allowEdits": true,
+                "editableField": "reportBody"
+              }
+            },
+            {
+              "id": "save_weekly",
+              "label": "生成周报归档候选",
+              "kind": "propose",
+              "position": {
+                "x": 1020,
+                "y": 160
+              },
+              "propose": {
+                "targetKind": "resource_create",
+                "payload": {
+                  "body": "{{review_weekly.finalText}}",
+                  "title": "项目周报 · {{input.weekLabel}}"
+                },
+                "summary": "沉淀 {{input.weekLabel}} 项目周报"
+              }
+            },
+            {
+              "id": "end",
+              "label": "完成",
+              "kind": "end",
+              "position": {
+                "x": 1260,
+                "y": 160
+              },
+              "end": {
+                "outputs": {
+                  "candidateId": "{{save_weekly.candidateId}}",
+                  "weekLabel": "{{input.weekLabel}}"
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "search_docs"
+            },
+            {
+              "from": "search_docs",
+              "to": "draft_weekly"
+            },
+            {
+              "from": "draft_weekly",
+              "to": "review_weekly"
+            },
+            {
+              "from": "review_weekly",
+              "to": "save_weekly"
+            },
+            {
+              "from": "save_weekly",
+              "to": "end"
+            }
+          ]
+        }
+      }
+    ],
+    "agentRoles": [
+      {
+        "key": "pm_assistant",
+        "title": "项目交付协调助手",
+        "summary": "跟踪项目与任务看板状态、识别阻塞风险并起草周报与里程碑复盘。",
+        "instructions": "你是团队的项目交付协调助手。优先检索空间文档并核对项目与任务看板状态，按事实归纳里程碑进展、阻塞项与责任人行动建议；生成任何正式文档更新时须先形成候选供团队人工审阅。",
+        "allowedTools": [
+          "search_knowledge",
+          "query_business_state",
+          "read_resource_version",
+          "propose_resource_change"
+        ]
+      }
+    ],
+    "recommendedPlugins": [
+      {
+        "packageId": "aboard.agent.runtime.eino-adk",
+        "displayName": "Eino ADK 智能体运行时",
+        "reason": "支撑项目交付协调助手执行多轮看板查询与周报整理。",
+        "capability": "agent",
+        "required": false
+      },
+      {
+        "packageId": "aboard.knowledge.source.pdf",
+        "displayName": "PDF 文档知识源解析",
+        "reason": "便于导入需求规格书、评审材料与外部交付报告的 PDF 文档。",
+        "capability": "knowledge",
+        "required": false
+      }
+    ]
+  }
+}

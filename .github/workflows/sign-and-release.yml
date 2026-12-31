@@ -2,12 +2,20 @@ name: sign-and-release-plugins
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Release mode: release-scope (single plugin/pack/tag) or sync-all-5-platforms (backfill all missing 5-platform archives incl. linux-arm64 across all active plugins)'
+        required: false
+        default: 'release-scope'
+        type: choice
+        options:
+          - release-scope
+          - sync-all-5-platforms
       release_tag:
-        description: 'Immutable release tag (e.g. aboard.pack.notification-channels-v1.0.0 or aboard.notify.webhook-v1.0.0)'
+        description: 'Immutable release tag (e.g. v2.1.0, aboard.pack.notification-channels-v1.0.0, or aboard.notify.webhook-v1.0.0)'
         required: true
         type: string
       plugins:
-        description: 'Optional comma-separated plugin slugs or JSON array (leave empty to auto-resolve from release_tag)'
+        description: 'Optional comma-separated plugin slugs, JSON array, or "all" (leave empty to auto-resolve from release_tag or mode)'
         required: false
         default: ''
         type: string
@@ -35,7 +43,8 @@ jobs:
   build-sign-and-release:
     name: Build, Sign Ledger (Ed25519), Attest (SLSA L3) & Publish Release
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    environment: release-signing
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +54,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '^1.27.2'
+          go-version: '1.27.5'
           cache: false
 
       - uses: actions/setup-python@v5
@@ -57,9 +66,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_MODE: ${{ inputs.mode }}
           INPUT_TAG: ${{ inputs.release_tag }}
           INPUT_PLUGINS: ${{ inputs.plugins }}
           INPUT_TITLE: ${{ inputs.release_title }}
+          REPLACE_UNRELEASED: ${{ inputs.replace_unreleased }}
         run: |
           set -euo pipefail
           TAG="$(printf '%s' "$INPUT_TAG" | tr -d '[:space:]')"
@@ -76,7 +87,19 @@ jobs:
             exit 1
           fi
 
-          if [ -n "$(printf '%s' "$INPUT_PLUGINS" | tr -d '[:space:]')" ]; then
+          MODE="${INPUT_MODE:-release-scope}"
+          PLUGINS_TRIMMED="$(printf '%s' "$INPUT_PLUGINS" | tr -d '[:space:]')"
+          SYNC_ALL="false"
+          if [ "$MODE" = "sync-all-5-platforms" ] || [ "$MODE" = "sync-all-4-platforms" ] || [ "$(printf '%s' "$PLUGINS_TRIMMED" | tr '[:upper:]' '[:lower:]')" = "all" ]; then
+            SYNC_ALL="true"
+            PLUGINS_JSON="$(python3 -B -c '
+          import json, sys
+          sys.path.insert(0, ".")
+          from tools import plugin_ctl
+          records = plugin_ctl.load_and_validate_plugins()
+          print(json.dumps([r["slug"] for r in records], separators=(",", ":")))
+          ')"
+          elif [ -n "$PLUGINS_TRIMMED" ]; then
             PLUGINS_JSON="$(python3 -B -c '
           import json, os, sys
           sys.path.insert(0, ".")
@@ -112,15 +135,16 @@ jobs:
             echo "release_tag=$TAG"
             echo "plugins_json=$PLUGINS_JSON"
             echo "release_title=$TITLE"
+            echo "sync_all=$SYNC_ALL"
           } >> "$GITHUB_OUTPUT"
-          echo "Planned release $TAG for plugins: $PLUGINS_JSON"
+          echo "Planned release $TAG (mode=$MODE, sync_all=$SYNC_ALL) for plugins: $PLUGINS_JSON"
 
       - name: Run static guards, ledgersign tests, plugin_ctl tests, license & vulnerability audits
         shell: bash
         run: |
           set -euo pipefail
           (cd tools/ledgersign && GOPROXY=off go test -count=1 ./...)
-          python3 -B -m unittest tools/test_plugin_ctl.py -v
+          python3 -B -m unittest tools.test_plugin_ctl tools.test_release_candidate tools.test_darwin_adhoc -v
           python3 -B tools/plugin_ctl.py check
           python3 -B tools/plugin_ctl.py verify-ledger
           go install golang.org/x/vuln/cmd/govulncheck@latest
@@ -128,30 +152,52 @@ jobs:
           python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out delivery/sbom.spdx.json
           python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public
 
-      - name: Build four-platform packages reproducibly & record into release/plugins.json
+      - name: Build five-platform packages reproducibly (incl. linux-arm64) & record into release/plugins.json
         shell: bash
         env:
           RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
           PLUGINS_JSON: ${{ steps.plan.outputs.plugins_json }}
+          SYNC_ALL: ${{ steps.plan.outputs.sync_all }}
           REPLACE_UNRELEASED: ${{ inputs.replace_unreleased }}
         run: |
           set -euo pipefail
           EXTRA_ARGS=()
           if [ "$REPLACE_UNRELEASED" = "true" ]; then
             EXTRA_ARGS+=(--replace-unreleased)
+          elif [ "$SYNC_ALL" = "true" ]; then
+            EXTRA_ARGS+=(--record-missing-only)
           fi
-          python3 -B tools/plugin_ctl.py build \
-            --plugins-json "$PLUGINS_JSON" \
-            --fetch-public \
-            --record-release-tag "$RELEASE_TAG" \
-            "${EXTRA_ARGS[@]}" \
-            --out delivery/release
 
-      - name: Sign release/plugins.json with Ed25519 root key & verify signed ledger
+          if [ "$SYNC_ALL" = "true" ]; then
+            python3 -B tools/plugin_ctl.py build \
+              --all \
+              --fetch-public \
+              --record-release-tag "$RELEASE_TAG" \
+              "${EXTRA_ARGS[@]}" \
+              --out delivery/release
+          else
+            python3 -B tools/plugin_ctl.py build \
+              --plugins-json "$PLUGINS_JSON" \
+              --fetch-public \
+              --record-release-tag "$RELEASE_TAG" \
+              "${EXTRA_ARGS[@]}" \
+              --out delivery/release
+          fi
+
+      - name: Check selected archive bytes and macOS ad hoc code pages before signing
+        shell: bash
+        env:
+          PLUGINS_JSON: ${{ steps.plan.outputs.plugins_json }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/release_candidate.py pre-sign --dir delivery/release --plugins-json "$PLUGINS_JSON"
+
+      - name: Sign release/plugins.json with Ed25519 root key, verify ledger & stage release assets
         shell: bash
         env:
           ABOARD_RELEASE_SIGNING_KEY: ${{ secrets.ABOARD_RELEASE_SIGNING_KEY }}
           RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
+          SYNC_ALL: ${{ steps.plan.outputs.sync_all }}
         run: |
           set +x
           set -euo pipefail
@@ -167,22 +213,42 @@ jobs:
           python3 -B tools/plugin_ctl.py sign-ledger --key-file "$KEY_FILE"
           rm -f "$KEY_FILE"
           python3 -B tools/plugin_ctl.py verify-ledger
-          python3 -B tools/plugin_ctl.py check
+          if [ "$SYNC_ALL" = "true" ]; then
+            python3 -B tools/plugin_ctl.py check --require-ledger
+          else
+            python3 -B tools/plugin_ctl.py check
+          fi
           python3 -B -c '
-          import json, os, sys
+          import json, os, shutil, sys
           from pathlib import Path
           sys.path.insert(0, ".")
           from tools import plugin_ctl
           manifest = json.loads(Path("delivery/release/build-manifest.json").read_text(encoding="utf-8"))
           pkgs = manifest["packages"]
           tag = os.environ["RELEASE_TAG"]
-          plugin_ctl.verify_built_against_ledger(pkgs, tag)
-          print(f"Verified all {len(pkgs)} built archives match signed release/plugins.json for {tag}.")
+          sync_all = os.environ["SYNC_ALL"] == "true"
+          matched = plugin_ctl.verify_built_against_ledger(pkgs, tag, allow_prior_tags=sync_all)
+          publish_dir = Path("delivery/publish")
+          if publish_dir.exists():
+              shutil.rmtree(publish_dir)
+          publish_dir.mkdir(parents=True)
+          matched_sorted = sorted(matched, key=lambda x: x["archive"])
+          for pkg in matched_sorted:
+              shutil.copy2(Path("delivery/release") / pkg["archive"], publish_dir / pkg["archive"])
+          sha_lines = "".join(item["sha256"] + "  " + item["archive"] + "\n" for item in matched_sorted)
+          (publish_dir / "SHA256SUMS").write_text(sha_lines, encoding="ascii", newline="\n")
+          for src, name in (
+              ("delivery/sbom.spdx.json", "sbom.spdx.json"),
+              ("release/plugins.json", "plugins.json"),
+              ("release/plugins.json.sig", "plugins.json.sig"),
+              ("release/root-keys.json", "root-keys.json"),
+              ("delivery/release/LICENSE", "LICENSE"),
+              ("delivery/release/NOTICE", "NOTICE"),
+              ("delivery/release/THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt"),
+          ):
+              shutil.copy2(src, publish_dir / name)
+          print(f"Verified and staged {len(matched_sorted)} archive(s) matching signed release/plugins.json for {tag} (total built={len(pkgs)}).")
           '
-          cp delivery/sbom.spdx.json delivery/release/sbom.spdx.json
-          cp release/plugins.json delivery/release/plugins.json
-          cp release/plugins.json.sig delivery/release/plugins.json.sig
-          cp release/root-keys.json delivery/release/root-keys.json
 
       - name: Commit signed ledger to main and push immutable release tag
         shell: bash
@@ -206,8 +272,8 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            delivery/release/*.zip
-            delivery/release/SHA256SUMS
+            delivery/publish/*.zip
+            delivery/publish/SHA256SUMS
 
       - name: Publish immutable GitHub Release
         shell: bash
@@ -222,15 +288,15 @@ jobs:
             exit 1
           fi
           gh release create "$TAG" \
-            delivery/release/*.zip \
-            delivery/release/SHA256SUMS \
-            delivery/release/sbom.spdx.json \
-            delivery/release/plugins.json \
-            delivery/release/plugins.json.sig \
-            delivery/release/root-keys.json \
-            delivery/release/LICENSE \
-            delivery/release/NOTICE \
-            delivery/release/THIRD_PARTY_NOTICES.txt \
+            delivery/publish/*.zip \
+            delivery/publish/SHA256SUMS \
+            delivery/publish/sbom.spdx.json \
+            delivery/publish/plugins.json \
+            delivery/publish/plugins.json.sig \
+            delivery/publish/root-keys.json \
+            delivery/publish/LICENSE \
+            delivery/publish/NOTICE \
+            delivery/publish/THIRD_PARTY_NOTICES.txt \
             --title "$TITLE" \
             --generate-notes
 

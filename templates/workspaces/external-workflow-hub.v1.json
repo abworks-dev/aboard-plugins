@@ -1,0 +1,599 @@
+{
+  "key": "external-workflow-hub.v1",
+  "id": "f2a9c418-6d3e-4b70-9a12-4d5e6f7a8b04",
+  "version": "1",
+  "title": "跨平台外部工作流协同与审批空间",
+  "entries": [
+    {
+      "id": "workflow",
+      "label": "多平台工作流编排内核",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.external-hub.v2",
+      "requires": []
+    },
+    {
+      "id": "workflow-provider",
+      "label": "外部工作流提供方（可选）",
+      "provider": "host.workflow.provider",
+      "contract": "workflow.provider.v1",
+      "requires": []
+    },
+    {
+      "id": "approval",
+      "label": "跨平台人工审批与恢复",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.approval.v2",
+      "requires": [
+        "workflow"
+      ]
+    },
+    {
+      "id": "application",
+      "label": "外部工作流调度台账应用",
+      "provider": "host.declarative.apps",
+      "contract": "business.application.v1",
+      "requires": []
+    },
+    {
+      "id": "quota",
+      "label": "AI 用量与费用配额",
+      "provider": "host.ai.quota",
+      "contract": "governance.ai-quota.v1",
+      "requires": []
+    },
+    {
+      "id": "trace",
+      "label": "智能体执行追踪",
+      "provider": "host.agent.trace",
+      "contract": "observability.agent-trace.v1",
+      "requires": []
+    }
+  ],
+  "bundle": {
+    "format": "aboard.workspace-bundle/1",
+    "declarativeApps": [
+      {
+        "key": "workflow_dispatch_hub",
+        "label": "外部工作流调度与运行台账",
+        "description": "统一登记已接入的外部工作流服务目录、跨平台任务运行记录与人工确认结论。",
+        "autoActivate": true,
+        "spec": {
+          "tables": [
+            {
+              "id": "provider_catalog",
+              "label": "外部服务目录",
+              "keyLabel": "服务编号",
+              "fields": [
+                {
+                  "id": "name",
+                  "label": "服务名称",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "platform",
+                  "label": "外部平台",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "Dify",
+                    "n8n",
+                    "Coze Studio",
+                    "ComfyUI",
+                    "自定义平台"
+                  ]
+                },
+                {
+                  "id": "status",
+                  "label": "接入状态",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "就绪",
+                    "联调中",
+                    "已停用"
+                  ]
+                },
+                {
+                  "id": "owner",
+                  "label": "负责人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tags",
+                  "label": "场景标签",
+                  "kind": "tags",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "内容生成",
+                    "自动化编排",
+                    "人工确认",
+                    "视觉与媒体"
+                  ]
+                },
+                {
+                  "id": "notes",
+                  "label": "接入说明",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            },
+            {
+              "id": "dispatch_runs",
+              "label": "跨平台调度记录",
+              "keyLabel": "调度单号",
+              "fields": [
+                {
+                  "id": "service",
+                  "label": "关联外部服务",
+                  "kind": "relation",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "provider_catalog",
+                  "choices": []
+                },
+                {
+                  "id": "title",
+                  "label": "任务主题",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "status",
+                  "label": "执行状态",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "待发起",
+                    "运行中",
+                    "待人工确认",
+                    "已完成",
+                    "已退回"
+                  ]
+                },
+                {
+                  "id": "operator",
+                  "label": "发起人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "summary",
+                  "label": "结果摘要",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            }
+          ],
+          "pages": [
+            {
+              "id": "overview",
+              "label": "协同调度概览",
+              "table": "dispatch_runs",
+              "kind": "dashboard",
+              "group": "status",
+              "blocks": [
+                {
+                  "kind": "metrics",
+                  "title": "外部工作流运行概览",
+                  "width": "full"
+                },
+                {
+                  "kind": "distribution",
+                  "title": "调度状态分布",
+                  "width": "half"
+                },
+                {
+                  "kind": "records",
+                  "title": "近期跨平台任务",
+                  "width": "half"
+                }
+              ]
+            },
+            {
+              "id": "provider_list",
+              "label": "外部服务目录",
+              "table": "provider_catalog",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "run_list",
+              "label": "调度记录列表",
+              "table": "dispatch_runs",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "run_board",
+              "label": "运行状态看板",
+              "table": "dispatch_runs",
+              "kind": "board",
+              "group": "status"
+            }
+          ],
+          "commands": [
+            {
+              "id": "mark_running",
+              "label": "标记运行中",
+              "table": "dispatch_runs",
+              "field": "status",
+              "from": [
+                "待发起"
+              ],
+              "to": "运行中"
+            },
+            {
+              "id": "mark_waiting",
+              "label": "转人工确认",
+              "table": "dispatch_runs",
+              "field": "status",
+              "from": [
+                "运行中"
+              ],
+              "to": "待人工确认"
+            },
+            {
+              "id": "complete_run",
+              "label": "确认完成",
+              "table": "dispatch_runs",
+              "field": "status",
+              "from": [
+                "运行中",
+                "待人工确认"
+              ],
+              "to": "已完成"
+            },
+            {
+              "id": "reject_run",
+              "label": "退回重跑",
+              "table": "dispatch_runs",
+              "field": "status",
+              "from": [
+                "待人工确认"
+              ],
+              "to": "已退回"
+            }
+          ]
+        }
+      }
+    ],
+    "workflows": [
+      {
+        "key": "cross_platform_orchestration",
+        "title": "外部工作流协同与人工审批流",
+        "description": "串联外部工作流提供方调用、智能体结果复核、人工审批确认与通知推送。",
+        "triggerKind": "manual",
+        "publish": true,
+        "definition": {
+          "schemaVersion": "workflow/2",
+          "title": "外部工作流协同与人工审批流",
+          "description": "以安全凭据引用触发外部工作流并等待完成，随后经智能体复核与人工审批确认后发布结论。",
+          "templateId": "external-workflow-hub-orchestration",
+          "inputSchema": [
+            {
+              "name": "workflowRef",
+              "label": "远端工作流标识",
+              "type": "string",
+              "required": true,
+              "description": "目标外部工作流平台中的工作流 ID 或模板标识"
+            },
+            {
+              "name": "topic",
+              "label": "执行主题",
+              "type": "string",
+              "required": true,
+              "description": "传递给外部工作流的核心任务说明"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "调度入口",
+              "kind": "start",
+              "position": {
+                "x": 80,
+                "y": 160
+              }
+            },
+            {
+              "id": "invoke_external",
+              "label": "调用外部工作流",
+              "kind": "call",
+              "position": {
+                "x": 320,
+                "y": 160
+              },
+              "call": {
+                "capability": "workflow.provider",
+                "action": "workflow.provider.coze:start_run",
+                "inputs": {
+                  "connectionRef": "wpc_default",
+                  "workflowRef": "{{input.workflowRef}}",
+                  "mode": "stream",
+                  "awaitCompletion": true,
+                  "inputs": {
+                    "topic": "{{input.topic}}"
+                  }
+                }
+              }
+            },
+            {
+              "id": "review_output",
+              "label": "智能体复核外部结果",
+              "kind": "call",
+              "position": {
+                "x": 580,
+                "y": 160
+              },
+              "call": {
+                "capability": "agent.run",
+                "action": "run",
+                "inputs": {
+                  "role": "workflow_ops_coordinator",
+                  "readOnly": true,
+                  "prompt": "请复核外部工作流（{{input.workflowRef}}）围绕主题「{{input.topic}}」返回的结果，整理关键产出、异常风险与待确认事项：\n\n{{invoke_external.outputs}}"
+                }
+              }
+            },
+            {
+              "id": "approve_delivery",
+              "label": "人工确认交付",
+              "kind": "approval",
+              "position": {
+                "x": 840,
+                "y": 160
+              },
+              "approval": {
+                "title": "外部工作流结果确认 · {{input.topic}}",
+                "instructions": "请核对外部工作流执行摘要与复核结论，确认无误后批准交付。",
+                "payload": {
+                  "reviewSummary": "{{review_output.text}}",
+                  "workflowRef": "{{input.workflowRef}}",
+                  "topic": "{{input.topic}}"
+                },
+                "allowEdits": true,
+                "editableField": "reviewSummary"
+              }
+            },
+            {
+              "id": "notify_result",
+              "label": "发送完成通知",
+              "kind": "call",
+              "position": {
+                "x": 1100,
+                "y": 160
+              },
+              "call": {
+                "capability": "notification.send",
+                "action": "send",
+                "inputs": {
+                  "severity": "info",
+                  "title": "外部工作流协同任务已完成 · {{input.topic}}",
+                  "summary": "远端流程 {{input.workflowRef}} 已完成执行并通过人工确认。"
+                },
+                "onError": "continue"
+              }
+            },
+            {
+              "id": "end",
+              "label": "完成",
+              "kind": "end",
+              "position": {
+                "x": 1340,
+                "y": 160
+              },
+              "end": {
+                "outputs": {
+                  "summary": "{{approve_delivery.finalText}}",
+                  "workflowRef": "{{input.workflowRef}}",
+                  "topic": "{{input.topic}}"
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "invoke_external"
+            },
+            {
+              "from": "invoke_external",
+              "to": "review_output"
+            },
+            {
+              "from": "review_output",
+              "to": "approve_delivery"
+            },
+            {
+              "from": "approve_delivery",
+              "to": "notify_result"
+            },
+            {
+              "from": "notify_result",
+              "to": "end"
+            }
+          ]
+        }
+      },
+      {
+        "key": "media_generation_pipeline",
+        "title": "生成式视觉媒体异步编排流",
+        "description": "面向 ComfyUI 节点图模板，发起异步生成任务并等待媒体产出回传。",
+        "triggerKind": "manual",
+        "publish": true,
+        "definition": {
+          "schemaVersion": "workflow/2",
+          "title": "生成式视觉媒体异步编排流",
+          "description": "通过模板参数向 ComfyUI 提交生成任务，协作轮询等待完成并汇总结构化媒体产出。",
+          "templateId": "external-workflow-hub-media-gen",
+          "inputSchema": [
+            {
+              "name": "templateId",
+              "label": "模板标识",
+              "type": "string",
+              "required": true,
+              "defaultValue": "txt2img-sdxl",
+              "description": "ComfyUI 连接中声明的工作流模板 ID"
+            },
+            {
+              "name": "prompt",
+              "label": "画面提示词",
+              "type": "string",
+              "required": true,
+              "description": "描述期望生成的视觉画面内容"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "生成入口",
+              "kind": "start",
+              "position": {
+                "x": 80,
+                "y": 160
+              }
+            },
+            {
+              "id": "dispatch_comfyui",
+              "label": "提交 ComfyUI 生成任务",
+              "kind": "call",
+              "position": {
+                "x": 360,
+                "y": 160
+              },
+              "call": {
+                "capability": "workflow.provider",
+                "action": "workflow.provider.comfyui:start_run",
+                "inputs": {
+                  "connectionRef": "wpc_comfyui",
+                  "workflowRef": "{{input.templateId}}",
+                  "mode": "async",
+                  "awaitCompletion": true,
+                  "inputs": {
+                    "prompt": "{{input.prompt}}"
+                  }
+                }
+              }
+            },
+            {
+              "id": "end",
+              "label": "输出媒体清单",
+              "kind": "end",
+              "position": {
+                "x": 660,
+                "y": 160
+              },
+              "end": {
+                "outputs": {
+                  "artifacts": "{{dispatch_comfyui.artifacts}}",
+                  "externalRunId": "{{dispatch_comfyui.externalRunId}}"
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "dispatch_comfyui"
+            },
+            {
+              "from": "dispatch_comfyui",
+              "to": "end"
+            }
+          ]
+        }
+      }
+    ],
+    "agentRoles": [
+      {
+        "key": "workflow_ops_coordinator",
+        "title": "跨平台工作流调度复核员",
+        "summary": "复核外部工作流执行结果、识别不确定状态与人工确认要点，输出清晰交付结论。",
+        "instructions": "你是跨平台工作流协同空间的调度复核员。审查外部工作流返回的结果时，需要核对产出完整性、标注需要人工确认的风险点，遇到状态未知的远端任务应提醒先回查远端运行记录而不要盲目重发，且严禁输出任何密钥或隐秘连接信息。",
+        "allowedTools": [
+          "read_resource_version",
+          "query_business_state",
+          "search_knowledge"
+        ]
+      }
+    ],
+    "recommendedPlugins": [
+      {
+        "packageId": "aboard.workflow.adapter.dify",
+        "displayName": "Dify 外部工作流适配器",
+        "reason": "接入已发布的 Dify 工作流应用，支持表单转换、流式进度与任务停止。",
+        "capability": "workflow",
+        "required": false
+      },
+      {
+        "packageId": "aboard.workflow.adapter.n8n",
+        "displayName": "n8n 外部工作流适配器",
+        "reason": "接入 n8n 多流程实例，支持 Webhook 触发、历史查询与执行取消。",
+        "capability": "workflow",
+        "required": false
+      },
+      {
+        "packageId": "aboard.workflow.adapter.coze",
+        "displayName": "Coze 工作流适配器",
+        "reason": "接入 Coze 开放平台或自托管 Coze Studio，支持流式运行与人工确认中断恢复。",
+        "capability": "workflow",
+        "required": false
+      },
+      {
+        "packageId": "aboard.workflow.adapter.comfyui",
+        "displayName": "ComfyUI 生成式工作流适配器",
+        "reason": "接入 ComfyUI 节点图模板，支持参数动态内省、队列取消及隔离式作品画廊。",
+        "capability": "workflow",
+        "required": false
+      },
+      {
+        "packageId": "aboard.agent.runtime.eino-adk",
+        "displayName": "Eino ADK 智能体运行时",
+        "reason": "为外部工作流结果复核节点提供受控智能体分析能力。",
+        "capability": "agent",
+        "required": false
+      }
+    ]
+  }
+}

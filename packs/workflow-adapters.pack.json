@@ -1,0 +1,31 @@
+{
+  "id": "aboard.pack.workflow-adapters",
+  "title": "外部工作流平台适配器套装",
+  "summary": "一键配齐多平台外部工作流适配器（Dify、n8n、Coze Studio 与 ComfyUI），支持参数表单自动生成、流式进度推送、人工确认中断恢复与生成式媒体产出联动。",
+  "category": "workflow-integration",
+  "tags": [
+    "workflow",
+    "provider",
+    "pack",
+    "dify",
+    "n8n",
+    "coze",
+    "comfyui"
+  ],
+  "slots": [
+    {
+      "id": "providers",
+      "label": "外部工作流提供方",
+      "domain": "workflow.provider",
+      "contract": "aboard.workflow-provider/1",
+      "role": "recommended",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.workflow.adapter.dify",
+        "aboard.workflow.adapter.n8n",
+        "aboard.workflow.adapter.coze",
+        "aboard.workflow.adapter.comfyui"
+      ]
+    }
+  ]
+}

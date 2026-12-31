@@ -83,5 +83,5 @@ Built under `.data/logs/ag001-clearance-20261225/dist/` without modifying frozen
 python -B -m unittest -v tools/test_ag001_license_audit.py
 
 # Full AG-001 + B1 clearance audit & deterministic candidate ZIP verification (offline using cached upstream/ or with --fetch-network --download-linux-tar)
-python -B tools/ag001_license_audit.py --go "C:\Users\ASUS\go\pkg\mod\golang.org\toolchain@v0.0.1-go1.27.2.windows-amd64\bin\go.exe" --out .data/logs/ag001-clearance-20261225
+python -B tools/ag001_license_audit.py --go go --out .data/logs/ag001-clearance-20261225
 ```

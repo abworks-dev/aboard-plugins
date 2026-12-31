@@ -1,0 +1,59 @@
+name: upstream-watch
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      snapshot_file:
+        description: 'Optional relative path to an offline upstream snapshot JSON file'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: upstream-watch-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  watch-upstream-baselines:
+    name: Scan Upstream Baselines & Prepare Tracking Report (Human Review Required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run deterministic Upstream Watch scan (draft PR / Issue payload only)
+        shell: bash
+        env:
+          SNAPSHOT_FILE: ${{ inputs.snapshot_file }}
+        run: |
+          set -euo pipefail
+          ARGS=(scan --repo-root . --out-json delivery/upstream-watch/report.json --out-md delivery/upstream-watch/report.md)
+          if [ -n "${SNAPSHOT_FILE:-}" ]; then
+            ARGS+=(--snapshot-file "$SNAPSHOT_FILE")
+          fi
+          python3 -B tools/upstream_watch.py "${ARGS[@]}"
+          cat delivery/upstream-watch/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Upstream Watch report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-watch-report
+          path: |
+            delivery/upstream-watch/report.json
+            delivery/upstream-watch/report.md
+          retention-days: 30

@@ -1,0 +1,50 @@
+{
+  "format": "aboard.plugin.v2",
+  "id": "example.hello.tool",
+  "version": "1.0.0",
+  "publisher": "example",
+  "source": "github.com/example-org/aboard-plugin-market-template/plugins/example/hello-tool",
+  "license": "Apache-2.0",
+  "maxFrameBytes": 1048576,
+  "permissions": {
+    "network": false
+  },
+  "actions": [
+    {
+      "id": "hello.greet",
+      "label": "生成标准化问候消息",
+      "scope": "workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "greeting": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "runeCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "greeting",
+          "runeCount"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

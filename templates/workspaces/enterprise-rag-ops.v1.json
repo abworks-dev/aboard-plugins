@@ -1,0 +1,667 @@
+{
+  "key": "enterprise-rag-ops.v1",
+  "id": "d4f82b16-9a3c-4e80-8b15-3c4d5e6f7a03",
+  "version": "1",
+  "title": "企业知识库运营与解析质检空间",
+  "entries": [
+    {
+      "id": "knowledge",
+      "label": "外部知识库提供方",
+      "provider": "host.knowledge.provider",
+      "contract": "knowledge.provider.v1",
+      "requires": []
+    },
+    {
+      "id": "application",
+      "label": "知识运维与质检台账应用",
+      "provider": "host.declarative.apps",
+      "contract": "business.application.v1",
+      "requires": []
+    },
+    {
+      "id": "workflow",
+      "label": "解析后质检与审批编排",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.knowledge-ops.v2",
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "approval",
+      "label": "知识切片发布人工审批",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.approval.v2",
+      "requires": [
+        "workflow"
+      ]
+    },
+    {
+      "id": "quota",
+      "label": "AI 用量与费用配额",
+      "provider": "host.ai.quota",
+      "contract": "governance.ai-quota.v1",
+      "requires": []
+    },
+    {
+      "id": "trace",
+      "label": "智能体执行追踪",
+      "provider": "host.agent.trace",
+      "contract": "observability.agent-trace.v1",
+      "requires": []
+    }
+  ],
+  "bundle": {
+    "format": "aboard.workspace-bundle/1",
+    "declarativeApps": [
+      {
+        "key": "rag_ops_hub",
+        "label": "知识库运营与质检台账",
+        "description": "统一登记外部知识库数据集、解析后质检单与检索效果评估记录。",
+        "autoActivate": true,
+        "spec": {
+          "tables": [
+            {
+              "id": "datasets",
+              "label": "知识库连接目录",
+              "keyLabel": "数据集编号",
+              "fields": [
+                {
+                  "id": "name",
+                  "label": "数据集名称",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "vendor",
+                  "label": "引擎类型",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "RAGFlow",
+                    "Dify",
+                    "自建引擎"
+                  ]
+                },
+                {
+                  "id": "status",
+                  "label": "运行状态",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "活跃",
+                    "维护中",
+                    "已停用"
+                  ]
+                },
+                {
+                  "id": "owner",
+                  "label": "知识管理员",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "doc_count",
+                  "label": "文档总数",
+                  "kind": "integer",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tags",
+                  "label": "治理标签",
+                  "kind": "tags",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "生产库",
+                    "研发文档",
+                    "合规制度",
+                    "需人工复核"
+                  ]
+                },
+                {
+                  "id": "notes",
+                  "label": "接入说明",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            },
+            {
+              "id": "parse_reviews",
+              "label": "解析质检与审批单",
+              "keyLabel": "质检单号",
+              "fields": [
+                {
+                  "id": "dataset",
+                  "label": "关联数据集",
+                  "kind": "relation",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "datasets",
+                  "choices": []
+                },
+                {
+                  "id": "doc_title",
+                  "label": "文档标题",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "hook_stage",
+                  "label": "触发钩子槽位",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "knowledge.hook.pre_ingest",
+                    "knowledge.hook.post_parse",
+                    "knowledge.hook.deep_qa"
+                  ]
+                },
+                {
+                  "id": "event_topic",
+                  "label": "知识事件主题",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "knowledge.parse.completed",
+                    "knowledge.document.committed",
+                    "knowledge.index.ready",
+                    "knowledge.dataset.drifted"
+                  ]
+                },
+                {
+                  "id": "status",
+                  "label": "质检状态",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "待质检",
+                    "人工审批中",
+                    "已放行",
+                    "已驳回"
+                  ]
+                },
+                {
+                  "id": "quality_score",
+                  "label": "切片质量分",
+                  "kind": "integer",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "reviewer",
+                  "label": "质检审核人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "summary",
+                  "label": "质检结论摘要",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            }
+          ],
+          "pages": [
+            {
+              "id": "overview",
+              "label": "知识运营概览",
+              "table": "parse_reviews",
+              "kind": "dashboard",
+              "group": "status",
+              "blocks": [
+                {
+                  "kind": "metrics",
+                  "title": "解析质检核心指标",
+                  "width": "full"
+                },
+                {
+                  "kind": "distribution",
+                  "title": "质检单状态分布",
+                  "width": "half"
+                },
+                {
+                  "kind": "alerts",
+                  "title": "低质量切片预警",
+                  "width": "half"
+                },
+                {
+                  "kind": "records",
+                  "title": "待审批质检单",
+                  "width": "full"
+                }
+              ]
+            },
+            {
+              "id": "dataset_list",
+              "label": "知识库目录",
+              "table": "datasets",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "review_list",
+              "label": "质检单列表",
+              "table": "parse_reviews",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "review_board",
+              "label": "质检审批看板",
+              "table": "parse_reviews",
+              "kind": "board",
+              "group": "status"
+            }
+          ],
+          "commands": [
+            {
+              "id": "submit_review",
+              "label": "提交人工审批",
+              "table": "parse_reviews",
+              "field": "status",
+              "from": [
+                "待质检"
+              ],
+              "to": "人工审批中"
+            },
+            {
+              "id": "approve_release",
+              "label": "放行发布",
+              "table": "parse_reviews",
+              "field": "status",
+              "from": [
+                "人工审批中"
+              ],
+              "to": "已放行"
+            },
+            {
+              "id": "reject_release",
+              "label": "驳回重解析",
+              "table": "parse_reviews",
+              "field": "status",
+              "from": [
+                "人工审批中"
+              ],
+              "to": "已驳回"
+            }
+          ],
+          "rules": [
+            {
+              "id": "low_quality_alert",
+              "label": "低质量切片预警",
+              "table": "parse_reviews",
+              "field": "quality_score",
+              "threshold": 70,
+              "relation": "",
+              "command": ""
+            }
+          ]
+        }
+      }
+    ],
+    "workflows": [
+      {
+        "key": "post_parse_approval_flow",
+        "title": "文档解析后抽检与发布审批流",
+        "description": "响应 knowledge_event（knowledge.parse.completed）与 knowledge.hook.post_parse 槽位，调用 knowledge.provider 抽检切片并经人工审批放行。",
+        "triggerKind": "event",
+        "publish": true,
+        "definition": {
+          "schemaVersion": "workflow/2",
+          "title": "文档解析后抽检与发布审批流",
+          "description": "绑定 knowledge_event（topic: knowledge.parse.completed）与 knowledge.hook.post_parse，完成外部知识库检索抽检、智能体质检摘要、人工审批与通知推送。",
+          "templateId": "enterprise-rag-post-parse-approval",
+          "inputSchema": [
+            {
+              "name": "datasetRef",
+              "label": "数据集 ID",
+              "type": "string",
+              "required": true,
+              "description": "触发 knowledge.parse.completed 事件的数据集标识"
+            },
+            {
+              "name": "documentTitle",
+              "label": "文档标题",
+              "type": "string",
+              "required": true,
+              "description": "已完成解析待抽检的文档名称"
+            },
+            {
+              "name": "probeQuery",
+              "label": "抽检查询词",
+              "type": "string",
+              "required": true,
+              "description": "用于核验切片完整性与引用信任级别的抽检问题"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "解析完成事件入口",
+              "kind": "start",
+              "position": {
+                "x": 80,
+                "y": 160
+              }
+            },
+            {
+              "id": "retrieve_sample",
+              "label": "调用外部知识库抽检切片",
+              "kind": "call",
+              "position": {
+                "x": 300,
+                "y": 160
+              },
+              "call": {
+                "capability": "knowledge.provider",
+                "action": "knowledge.provider.ragflow:retrieve",
+                "inputs": {
+                  "connectionRef": "kpc_default",
+                  "datasetRef": "{{input.datasetRef}}",
+                  "query": "{{input.probeQuery}}",
+                  "topK": 5
+                }
+              }
+            },
+            {
+              "id": "inspect_chunks",
+              "label": "生成切片质检报告",
+              "kind": "call",
+              "position": {
+                "x": 540,
+                "y": 160
+              },
+              "call": {
+                "capability": "agent.run",
+                "action": "run",
+                "inputs": {
+                  "role": "rag_ops_reviewer",
+                  "readOnly": true,
+                  "prompt": "请针对文档《{{input.documentTitle}}》（数据集 {{input.datasetRef}}）的抽检命中结果评估切片完整性、引用信任级别与潜在漂移风险：\n\n{{retrieve_sample.summary}}"
+                }
+              }
+            },
+            {
+              "id": "approve_post_parse",
+              "label": "人工解析质检审批",
+              "kind": "approval",
+              "position": {
+                "x": 780,
+                "y": 160
+              },
+              "approval": {
+                "title": "解析质检审批 · {{input.documentTitle}}",
+                "instructions": "核对切片抽检摘要与引用级别（快照可核引用或外部参考线索），确认无误后批准放行。",
+                "payload": {
+                  "auditSummary": "{{inspect_chunks.text}}",
+                  "datasetRef": "{{input.datasetRef}}",
+                  "documentTitle": "{{input.documentTitle}}"
+                },
+                "allowEdits": true,
+                "editableField": "auditSummary"
+              }
+            },
+            {
+              "id": "notify_ops",
+              "label": "推送质检审批结论",
+              "kind": "call",
+              "position": {
+                "x": 1020,
+                "y": 160
+              },
+              "call": {
+                "capability": "notification.send",
+                "action": "send",
+                "inputs": {
+                  "severity": "info",
+                  "title": "知识库解析质检已完成 · {{input.documentTitle}}",
+                  "summary": "数据集 {{input.datasetRef}} 的解析后质检审批已处理完成。"
+                },
+                "onError": "continue"
+              }
+            },
+            {
+              "id": "end",
+              "label": "完成",
+              "kind": "end",
+              "position": {
+                "x": 1260,
+                "y": 160
+              },
+              "end": {
+                "outputs": {
+                  "auditSummary": "{{approve_post_parse.finalText}}",
+                  "datasetRef": "{{input.datasetRef}}",
+                  "documentTitle": "{{input.documentTitle}}"
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "retrieve_sample"
+            },
+            {
+              "from": "retrieve_sample",
+              "to": "inspect_chunks"
+            },
+            {
+              "from": "inspect_chunks",
+              "to": "approve_post_parse"
+            },
+            {
+              "from": "approve_post_parse",
+              "to": "notify_ops"
+            },
+            {
+              "from": "notify_ops",
+              "to": "end"
+            }
+          ]
+        }
+      },
+      {
+        "key": "deep_qa_evidence_flow",
+        "title": "多源知识库深度检索简报流",
+        "description": "面向 knowledge.hook.deep_qa 槽位，串联外部知识库提供方检索与智能体证据整理并生成台账候选记录。",
+        "triggerKind": "manual",
+        "publish": true,
+        "definition": {
+          "schemaVersion": "workflow/2",
+          "title": "多源知识库深度检索简报流",
+          "description": "通过 knowledge.provider 检索外部知识库并由智能体标注引用信任级别，生成待确认台账记录。",
+          "templateId": "enterprise-rag-deep-qa",
+          "inputSchema": [
+            {
+              "name": "datasetRef",
+              "label": "数据集 ID",
+              "type": "string",
+              "required": true,
+              "description": "检索目标数据集标识"
+            },
+            {
+              "name": "question",
+              "label": "深度问答问题",
+              "type": "string",
+              "required": true,
+              "description": "需要跨文档综合检索的业务或技术问题"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "提问入口",
+              "kind": "start",
+              "position": {
+                "x": 80,
+                "y": 160
+              }
+            },
+            {
+              "id": "retrieve_external",
+              "label": "外部知识库混合检索",
+              "kind": "call",
+              "position": {
+                "x": 320,
+                "y": 160
+              },
+              "call": {
+                "capability": "knowledge.provider",
+                "action": "knowledge.provider.ragflow:retrieve",
+                "inputs": {
+                  "connectionRef": "kpc_default",
+                  "datasetRef": "{{input.datasetRef}}",
+                  "query": "{{input.question}}",
+                  "topK": 6
+                }
+              }
+            },
+            {
+              "id": "synthesize_answer",
+              "label": "生成带引用级别简报",
+              "kind": "call",
+              "position": {
+                "x": 580,
+                "y": 160
+              },
+              "call": {
+                "capability": "agent.run",
+                "action": "run",
+                "inputs": {
+                  "role": "rag_ops_reviewer",
+                  "readOnly": true,
+                  "prompt": "问题：{{input.question}}\n\n外部知识库检索结果：\n{{retrieve_external.summary}}\n\n请区分快照可核引用与外部参考线索，输出结构化结论。"
+                }
+              }
+            },
+            {
+              "id": "end",
+              "label": "输出简报",
+              "kind": "end",
+              "position": {
+                "x": 840,
+                "y": 160
+              },
+              "end": {
+                "outputs": {
+                  "answer": "{{synthesize_answer.text}}",
+                  "datasetRef": "{{input.datasetRef}}"
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "retrieve_external"
+            },
+            {
+              "from": "retrieve_external",
+              "to": "synthesize_answer"
+            },
+            {
+              "from": "synthesize_answer",
+              "to": "end"
+            }
+          ]
+        }
+      }
+    ],
+    "agentRoles": [
+      {
+        "key": "rag_ops_reviewer",
+        "title": "知识库质检与检索审计员",
+        "summary": "审核文档解析切片质量、核验引用信任级别并输出结构化知识运维结论。",
+        "instructions": "你是企业知识库空间的质检与检索审计员。分析检索片段时必须明确区分宿主正式核验引用、快照可核引用与外部参考线索，严禁将无版本外部线索表述为已核验事实，也不得输出任何凭据或隐秘配置。",
+        "allowedTools": [
+          "search_knowledge",
+          "query_business_state",
+          "read_resource_version"
+        ]
+      }
+    ],
+    "recommendedPlugins": [
+      {
+        "packageId": "aboard.knowledge.provider.ragflow",
+        "displayName": "RAGFlow 知识库引擎提供方",
+        "reason": "提供标准 RAGFlow 数据集目录、PDF 视觉坐标溯源与隔离式解析面板。",
+        "capability": "knowledge",
+        "required": false
+      },
+      {
+        "packageId": "aboard.knowledge.provider.dify",
+        "displayName": "Dify 双域知识库与工作流提供方",
+        "reason": "单包同时提供 Dify 知识库与工作流能力域，并保持凭据严格分槽隔离。",
+        "capability": "knowledge",
+        "required": false
+      },
+      {
+        "packageId": "aboard.agent.runtime.eino-adk",
+        "displayName": "Eino ADK 智能体运行时",
+        "reason": "为解析后质检报告与深度问答节点提供受控智能体执行能力。",
+        "capability": "agent",
+        "required": false
+      },
+      {
+        "packageId": "aboard.notify.feishu",
+        "displayName": "飞书消息通知渠道",
+        "reason": "在解析质检审批完成或切片质量异常时推送提醒通知。",
+        "capability": "connectors",
+        "required": false
+      }
+    ]
+  }
+}

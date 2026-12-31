@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '^1.27.2'
+          go-version: '1.27.5'
           cache: false
       - uses: actions/setup-python@v5
         with:
@@ -57,28 +57,56 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           python3 -B tools/plugin_ctl.py audit-licenses --fetch-public --sbom-out delivery/sbom.spdx.json
           python3 -B tools/plugin_ctl.py audit-vuln --all --fetch-public
-      - name: Build four-platform packages reproducibly & verify against signed release/plugins.json
+      - name: Build five-platform packages reproducibly (incl. linux-arm64) & verify against signed release/plugins.json
         shell: bash
         env:
           RELEASE_TAG: ${{ steps.scope.outputs.release_tag }}
           BUILD_MODE: ${{ steps.scope.outputs.mode }}
           BUILD_PLUGINS_JSON: ${{ steps.scope.outputs.plugins_json }}
         run: |
+          set -euo pipefail
           if [ "$BUILD_MODE" = "all" ]; then
-            python3 -B tools/plugin_ctl.py build --all --fetch-public --verify-ledger-tag "$RELEASE_TAG" --out delivery/release
+            python3 -B tools/plugin_ctl.py build --all --fetch-public --verify-ledger-tag "$RELEASE_TAG" --allow-prior-tags --out delivery/release
           else
             python3 -B tools/plugin_ctl.py build --plugins-json "$BUILD_PLUGINS_JSON" --fetch-public --verify-ledger-tag "$RELEASE_TAG" --out delivery/release
           fi
-          cp delivery/sbom.spdx.json delivery/release/sbom.spdx.json
-          cp release/plugins.json delivery/release/plugins.json
-          cp release/plugins.json.sig delivery/release/plugins.json.sig
-          cp release/root-keys.json delivery/release/root-keys.json
+          python3 -B -c '
+          import json, os, shutil, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from tools import plugin_ctl
+          manifest = json.loads(Path("delivery/release/build-manifest.json").read_text(encoding="utf-8"))
+          pkgs = manifest["packages"]
+          tag = os.environ["RELEASE_TAG"]
+          allow_prior = os.environ["BUILD_MODE"] == "all"
+          matched = plugin_ctl.verify_built_against_ledger(pkgs, tag, allow_prior_tags=allow_prior)
+          publish_dir = Path("delivery/publish")
+          if publish_dir.exists():
+              shutil.rmtree(publish_dir)
+          publish_dir.mkdir(parents=True)
+          matched_sorted = sorted(matched, key=lambda x: x["archive"])
+          for pkg in matched_sorted:
+              shutil.copy2(Path("delivery/release") / pkg["archive"], publish_dir / pkg["archive"])
+          sha_lines = "".join(item["sha256"] + "  " + item["archive"] + "\n" for item in matched_sorted)
+          (publish_dir / "SHA256SUMS").write_text(sha_lines, encoding="ascii", newline="\n")
+          for src, name in (
+              ("delivery/sbom.spdx.json", "sbom.spdx.json"),
+              ("release/plugins.json", "plugins.json"),
+              ("release/plugins.json.sig", "plugins.json.sig"),
+              ("release/root-keys.json", "root-keys.json"),
+              ("delivery/release/LICENSE", "LICENSE"),
+              ("delivery/release/NOTICE", "NOTICE"),
+              ("delivery/release/THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt"),
+          ):
+              shutil.copy2(src, publish_dir / name)
+          print(f"Staged {len(matched_sorted)} release archive(s) for {tag} (total built={len(pkgs)}).")
+          '
       - name: Generate SLSA Build Level 3 provenance attestations
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            delivery/release/*.zip
-            delivery/release/SHA256SUMS
+            delivery/publish/*.zip
+            delivery/publish/SHA256SUMS
       - name: Create GitHub Release if not already published
         shell: bash
         env:
@@ -90,14 +118,14 @@ jobs:
             exit 0
           fi
           gh release create "$TAG" \
-            delivery/release/*.zip \
-            delivery/release/SHA256SUMS \
-            delivery/release/sbom.spdx.json \
-            delivery/release/plugins.json \
-            delivery/release/plugins.json.sig \
-            delivery/release/root-keys.json \
-            delivery/release/LICENSE \
-            delivery/release/NOTICE \
-            delivery/release/THIRD_PARTY_NOTICES.txt \
+            delivery/publish/*.zip \
+            delivery/publish/SHA256SUMS \
+            delivery/publish/sbom.spdx.json \
+            delivery/publish/plugins.json \
+            delivery/publish/plugins.json.sig \
+            delivery/publish/root-keys.json \
+            delivery/publish/LICENSE \
+            delivery/publish/NOTICE \
+            delivery/publish/THIRD_PARTY_NOTICES.txt \
             --title "Aboard Official Plugins $TAG" \
             --generate-notes

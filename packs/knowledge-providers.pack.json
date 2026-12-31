@@ -1,0 +1,33 @@
+{
+  "id": "aboard.pack.knowledge-providers",
+  "title": "外部知识库引擎与双域联动套装",
+  "summary": "一键配齐标准外部知识库提供方（RAGFlow、Dify 双域引擎与 MaxKB Clean-Room 适配器），支持目录浏览、混合检索、隔离式解析视图与工作流中介联动。",
+  "category": "knowledge-capability",
+  "tags": [
+    "knowledge",
+    "provider",
+    "pack",
+    "ragflow",
+    "dify",
+    "maxkb"
+  ],
+  "slots": [
+    {
+      "id": "providers",
+      "label": "标准知识库提供方",
+      "domain": "knowledge.provider",
+      "contract": "aboard.knowledge-provider/1",
+      "role": "recommended",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.knowledge.provider.ragflow",
+        "aboard.knowledge.provider.dify",
+        "aboard.knowledge.provider.maxkb"
+      ],
+      "optionalPlugins": [
+        "aboard.knowledge.provider.sag-wiki",
+        "aboard.knowledge.provider.qdrant-local"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "keyId": "custom-market-2026-v1",
+      "algorithm": "ed25519",
+      "publicKey": "REPLACE_WITH_BASE64_ED25519_PUBLIC_KEY",
+      "status": "placeholder",
+      "createdAt": "2026-12-31T00:00:00Z"
+    }
+  ]
+}

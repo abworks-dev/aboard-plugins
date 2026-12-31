@@ -1,0 +1,12 @@
+[
+  {
+    "action": "hello.greet",
+    "input": {
+      "name": "Aboard"
+    },
+    "output": {
+      "greeting": "Hello, Aboard!",
+      "runeCount": 14
+    }
+  }
+]

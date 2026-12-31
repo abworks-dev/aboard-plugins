@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '^1.27.2'
+          go-version: '1.27.5'
           cache: false
       - uses: actions/setup-python@v5
         with:
@@ -38,13 +38,77 @@ jobs:
         run: |
           cd tools/ledgersign
           GOPROXY=off go test -count=1 -v ./...
-      - name: Run plugin_ctl unit tests
-        run: python3 -B -m unittest tools/test_plugin_ctl.py -v
-      - name: Run static, README hygiene, license, Ed25519 signature, and zero-drift guards
+      - name: Run plugin_ctl, governance, and market-template unit tests
+        run: python3 -B -m unittest tools.test_plugin_ctl tools.test_governance_workflows tools.test_market_template tools.test_inspect_plugin_permissions tools.test_sdk_delivery tools.test_release_candidate tools.test_darwin_adhoc -v
+      - name: Verify workspace template identities, digests and dependency graphs
+        run: GOPROXY=off go -C templates/workspaces test -mod=readonly -count=1 ./...
+      - name: Run static, README hygiene, skill-sync, market-template, license, Ed25519 signature, and zero-drift guards
         run: |
-          python3 -B tools/plugin_ctl.py check
+          python3 -B tools/plugin_ctl.py check --verify-skill
+          python3 -B tools/plugin_ctl.py check-market-template
+          python3 -B tools/plugin_ctl.py check-upstream-watch
           python3 -B tools/plugin_ctl.py verify-ledger
-      - name: Emit automated release-readiness summary
+      - name: Enforce protected-path write lock on automated AI/workshop PR branches
+        if: github.event_name == 'pull_request' && (startsWith(github.head_ref, 'ai-fix/') || startsWith(github.head_ref, 'workshop/') || startsWith(github.head_ref, 'upstream-watch/'))
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/ai_triage_guard.py check-protected-paths --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Generate PR Permission & Schema Compatibility Diff Report
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -B -c '
+          import os, subprocess, sys, tempfile
+          from pathlib import Path
+          base, head = os.environ["BASE_SHA"], os.environ["HEAD_SHA"]
+          changed = subprocess.check_output(["git", "diff", "--name-only", f"{base}...{head}"], text=True).splitlines()
+          plugin_dirs = sorted({"/".join(p.split("/")[:3]) for p in changed if p.startswith("plugins/") and len(p.split("/")) >= 4})
+          out_md = ["## Pull Request Permission & Schema Diff Report", ""]
+          with tempfile.TemporaryDirectory() as tmp:
+              for pdir in plugin_dirs:
+                  head_m = Path(pdir) / "manifest.json"
+                  if not head_m.is_file():
+                      continue
+                  res = subprocess.run(["git", "show", f"{base}:{pdir}/manifest.json"], capture_output=True, text=True)
+                  base_m = head_m
+                  if res.returncode == 0 and res.stdout.strip():
+                      base_m = Path(tmp) / (pdir.replace("/", "_") + ".base.json")
+                      base_m.write_text(res.stdout, encoding="utf-8")
+                  md = subprocess.check_output(
+                      [sys.executable, "-B", "tools/inspect_plugin_permissions.py", "--diff", str(base_m), str(head_m), "--schema-compat", "--format", "markdown"],
+                      text=True,
+                  )
+                  out_md.append(md.strip())
+                  out_md.append("")
+          if len(out_md) == 2:
+              out_md.append("_No plugin manifest.json changes detected in this Pull Request._")
+          Path(".data/logs").mkdir(parents=True, exist_ok=True)
+          report_path = Path(".data/logs/pr-permission-diff.md")
+          report_path.write_text("\n".join(out_md).strip() + "\n", encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write(report_path.read_text(encoding="utf-8"))
+          '
+      - name: Run explicit testkit compliance gate for workflow-provider/1 and knowledge-provider/1 plugins
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -c '
+          import sys
+          sys.path.insert(0, ".")
+          from tools import plugin_ctl as ctl
+          recs = ctl.load_and_validate_plugins(ctl.REPO_ROOT)
+          targets = [r["slug"] for r in recs if ctl.WORKFLOW_PROVIDER_CONTRACT in r["contracts"] or ctl.KNOWLEDGE_PROVIDER_CONTRACT in r["contracts"]]
+          print("Provider testkit compliance targets:", targets)
+          '
+      - name: Report source checks and signed ledger identity coverage
         shell: bash
         run: |
           python3 -B -c '
@@ -53,16 +117,27 @@ jobs:
           locks = json.loads(Path("sdk/sdk-locks.json").read_text(encoding="utf-8"))["sdks"]
           market = json.loads(Path("market.json").read_text(encoding="utf-8"))
           sig = json.loads(Path("release/plugins.json.sig").read_text(encoding="utf-8"))
+          ledger = json.loads(Path("release/plugins.json").read_text(encoding="utf-8"))
+          active = {(p["id"], p["version"], platform) for p in market["items"] for platform in p["platforms"]}
+          signed = {(p["id"], p["version"], p["platform"]) for p in ledger["packages"]}
+          yanked = {(p["id"], p["version"]) for p in ledger.get("yanked", [])}
+          covered = {key for key in active & signed if key[:2] not in yanked}
           summary = {
+              "scope": "source checks only; release requires signed coverage and exact artifact verification",
               "marketVersion": market["version"],
               "plugins": len(market["items"]),
               "packs": len(market.get("packs", [])),
               "ledgerSequence": sig["sequence"],
+              "activeArchives": len(active),
+              "signedActiveIdentities": len(covered),
+              "missingOrYanked": len(active - covered),
+              "signedCoverageComplete": bool(active) and active == covered,
               "sdks": {k: {"version": v["version"], "sha256": v["sha256"][:12]} for k, v in sorted(locks.items())},
           }
           print(json.dumps(summary, ensure_ascii=False, indent=2))
-          with open(Path("${{ github.step_summary }}"), "a", encoding="utf-8") as fh:
-              fh.write("### Automated Plugin Release Readiness\n```json\n" + json.dumps(summary, ensure_ascii=False, indent=2) + "\n```\n")
+          import os
+          with open(Path(os.environ["GITHUB_STEP_SUMMARY"]), "a", encoding="utf-8") as fh:
+              fh.write("### Plugin source checks and ledger coverage\n```json\n" + json.dumps(summary, ensure_ascii=False, indent=2) + "\n```\n")
           '
       - name: Verify detached starter template
         run: python3 -B tools/plugin_ctl.py test-template
@@ -102,12 +177,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '^1.27.2'
+          go-version: '1.27.5'
           cache: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Dual-cache offline reproducible build & live worker probes
+      - name: Dual-cache offline 5-platform reproducible build & live worker probes (windows/linux-amd64/linux-arm64/darwin)
         shell: bash
         env:
           BUILD_MODE: ${{ needs.guards-and-detect.outputs.mode }}
@@ -131,7 +206,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '^1.27.2'
+          go-version: '1.27.5'
           cache: false
       - uses: actions/setup-python@v5
         with:

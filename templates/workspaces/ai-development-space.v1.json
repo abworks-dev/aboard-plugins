@@ -1,0 +1,63 @@
+{
+  "key": "ai-development-space.v1",
+  "id": "430a52a8-e973-4822-a8ff-a40578cd3501",
+  "version": "1",
+  "title": "AI Development Space（AI 开发空间）",
+  "entries": [
+    {
+      "id": "knowledge",
+      "label": "项目知识库",
+      "provider": "host.knowledge.library",
+      "contract": "knowledge.library.v1",
+      "requires": []
+    },
+    {
+      "id": "review",
+      "label": "开发复盘工作流",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.development-review.v1",
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "mcp",
+      "label": "只读 MCP 接入",
+      "provider": "host.mcp.server",
+      "contract": "mcp.server.readonly.v1",
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "quota",
+      "label": "AI 用量与费用配额",
+      "provider": "host.ai.quota",
+      "contract": "governance.ai-quota.v1",
+      "requires": []
+    },
+    {
+      "id": "trace",
+      "label": "Agent 执行追踪",
+      "provider": "host.agent.trace",
+      "contract": "observability.agent-trace.v1",
+      "requires": []
+    },
+    {
+      "id": "approval",
+      "label": "复盘结论人工审批",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.approval.v2",
+      "requires": [
+        "review"
+      ]
+    },
+    {
+      "id": "application",
+      "label": "复盘记录应用",
+      "provider": "host.declarative.apps",
+      "contract": "business.application.v1",
+      "requires": []
+    }
+  ]
+}

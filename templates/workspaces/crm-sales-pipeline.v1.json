@@ -1,0 +1,530 @@
+{
+  "key": "crm-sales-pipeline.v1",
+  "id": "9c4e2d18-7a6b-4f10-8e35-1b2c3d4e5f01",
+  "version": "1",
+  "title": "CRM 客户与商机跟进空间",
+  "entries": [
+    {
+      "id": "knowledge",
+      "label": "销售资料与话术库",
+      "provider": "host.knowledge.library",
+      "contract": "knowledge.library.v1",
+      "requires": []
+    },
+    {
+      "id": "application",
+      "label": "客户与商机台账应用",
+      "provider": "host.declarative.apps",
+      "contract": "business.application.v1",
+      "requires": []
+    },
+    {
+      "id": "approval",
+      "label": "大单折扣与合同审批",
+      "provider": "host.workflow.orchestrator",
+      "contract": "workflow.approval.v2",
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "quota",
+      "label": "AI 用量与费用配额",
+      "provider": "host.ai.quota",
+      "contract": "governance.ai-quota.v1",
+      "requires": []
+    },
+    {
+      "id": "trace",
+      "label": "智能体执行追踪",
+      "provider": "host.agent.trace",
+      "contract": "observability.agent-trace.v1",
+      "requires": []
+    }
+  ],
+  "bundle": {
+    "format": "aboard.workspace-bundle/1",
+    "declarativeApps": [
+      {
+        "key": "crm_pipeline",
+        "label": "客户与商机台账",
+        "description": "统一管理客户档案、跟进商机、成交金额与赢单转化漏斗。",
+        "autoActivate": true,
+        "spec": {
+          "tables": [
+            {
+              "id": "customers",
+              "label": "客户档案",
+              "keyLabel": "客户编号",
+              "fields": [
+                {
+                  "id": "name",
+                  "label": "客户名称",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tier",
+                  "label": "客户等级",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "战略客户",
+                    "重点客户",
+                    "标准客户"
+                  ]
+                },
+                {
+                  "id": "owner",
+                  "label": "客户负责人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "credit_limit",
+                  "label": "授信额度",
+                  "kind": "decimal",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tags",
+                  "label": "行业标签",
+                  "kind": "tags",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "制造业",
+                    "互联网",
+                    "政企",
+                    "续费重点",
+                    "高潜"
+                  ]
+                },
+                {
+                  "id": "profile",
+                  "label": "背景摘要",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            },
+            {
+              "id": "opportunities",
+              "label": "商机跟进",
+              "keyLabel": "商机编号",
+              "fields": [
+                {
+                  "id": "customer",
+                  "label": "关联客户",
+                  "kind": "relation",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "customers",
+                  "choices": []
+                },
+                {
+                  "id": "title",
+                  "label": "商机名称",
+                  "kind": "text",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "stage",
+                  "label": "推进阶段",
+                  "kind": "choice",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "初步接触",
+                    "需求确认",
+                    "方案报价",
+                    "商务审批",
+                    "赢单",
+                    "丢单"
+                  ]
+                },
+                {
+                  "id": "amount",
+                  "label": "预计金额",
+                  "kind": "decimal",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "win_rate",
+                  "label": "赢率评分",
+                  "kind": "integer",
+                  "required": true,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "owner",
+                  "label": "销售负责人",
+                  "kind": "user",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "tags",
+                  "label": "商机标签",
+                  "kind": "tags",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": [
+                    "年度框架",
+                    "急单",
+                    "竞争激烈",
+                    "联合交付"
+                  ]
+                },
+                {
+                  "id": "close_date",
+                  "label": "预计成交日",
+                  "kind": "date",
+                  "required": false,
+                  "indexed": true,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                },
+                {
+                  "id": "notes",
+                  "label": "跟进纪要",
+                  "kind": "richtext",
+                  "required": false,
+                  "indexed": false,
+                  "unique": false,
+                  "relation": "",
+                  "choices": []
+                }
+              ]
+            }
+          ],
+          "pages": [
+            {
+              "id": "overview",
+              "label": "销售漏斗概览",
+              "table": "opportunities",
+              "kind": "dashboard",
+              "group": "stage",
+              "blocks": [
+                {
+                  "kind": "metrics",
+                  "title": "核心商机指标",
+                  "width": "full"
+                },
+                {
+                  "kind": "distribution",
+                  "title": "商机阶段分布",
+                  "width": "half"
+                },
+                {
+                  "kind": "alerts",
+                  "title": "低赢率商机提醒",
+                  "width": "half"
+                },
+                {
+                  "kind": "activity",
+                  "title": "最近跟进变动",
+                  "width": "half"
+                },
+                {
+                  "kind": "records",
+                  "title": "重点跟进商机",
+                  "width": "half"
+                }
+              ]
+            },
+            {
+              "id": "customer_list",
+              "label": "客户列表",
+              "table": "customers",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "opportunity_list",
+              "label": "商机列表",
+              "table": "opportunities",
+              "kind": "list",
+              "group": ""
+            },
+            {
+              "id": "opportunity_board",
+              "label": "商机看板",
+              "table": "opportunities",
+              "kind": "board",
+              "group": "stage"
+            }
+          ],
+          "commands": [
+            {
+              "id": "advance_quote",
+              "label": "进入方案报价",
+              "table": "opportunities",
+              "field": "stage",
+              "from": [
+                "初步接触",
+                "需求确认"
+              ],
+              "to": "方案报价"
+            },
+            {
+              "id": "submit_approval",
+              "label": "提交商务审批",
+              "table": "opportunities",
+              "field": "stage",
+              "from": [
+                "方案报价"
+              ],
+              "to": "商务审批"
+            },
+            {
+              "id": "mark_won",
+              "label": "确认赢单",
+              "table": "opportunities",
+              "field": "stage",
+              "from": [
+                "方案报价",
+                "商务审批"
+              ],
+              "to": "赢单"
+            }
+          ],
+          "rules": [
+            {
+              "id": "low_win_rate_alert",
+              "label": "低赢率风险商机",
+              "table": "opportunities",
+              "field": "win_rate",
+              "threshold": 30,
+              "relation": "",
+              "command": ""
+            }
+          ]
+        }
+      }
+    ],
+    "workflows": [
+      {
+        "key": "crm_deal_approval",
+        "title": "大单折扣与合同审批流",
+        "description": "检索报价政策、智能体生成审批简报、经人工审批后推送通知。",
+        "triggerKind": "manual",
+        "publish": true,
+        "definition": {
+          "schemaVersion": "workflow/2",
+          "title": "大单折扣与合同审批流",
+          "description": "结合报价政策检索、智能体风险摘要、人工审批与通知推送的大单审批流程。",
+          "templateId": "crm-deal-approval",
+          "inputSchema": [
+            {
+              "name": "opportunityKey",
+              "label": "商机编号",
+              "type": "string",
+              "required": true,
+              "description": "需要审批的商机编号"
+            },
+            {
+              "name": "discountSummary",
+              "label": "折扣与付款诉求",
+              "type": "string",
+              "required": true,
+              "description": "客户提出的折扣比例或特殊付款条款"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "审批申请",
+              "kind": "start",
+              "position": {
+                "x": 80,
+                "y": 160
+              }
+            },
+            {
+              "id": "retrieve_policy",
+              "label": "检索报价与折扣政策",
+              "kind": "call",
+              "position": {
+                "x": 300,
+                "y": 160
+              },
+              "call": {
+                "capability": "knowledge.retrieval",
+                "action": "search",
+                "inputs": {
+                  "query": "{{input.discountSummary}}",
+                  "topK": 5
+                }
+              }
+            },
+            {
+              "id": "draft_brief",
+              "label": "生成审批简报",
+              "kind": "call",
+              "position": {
+                "x": 540,
+                "y": 160
+              },
+              "call": {
+                "capability": "agent.run",
+                "action": "run",
+                "inputs": {
+                  "role": "sales_advisor",
+                  "readOnly": true,
+                  "prompt": "商机 {{input.opportunityKey}} 申请条款：{{input.discountSummary}}\n\n政策依据：{{retrieve_policy.summary}}\n\n请整理折扣风险评估与审批建议。"
+                }
+              }
+            },
+            {
+              "id": "approve_deal",
+              "label": "人工商务审批",
+              "kind": "approval",
+              "position": {
+                "x": 780,
+                "y": 160
+              },
+              "approval": {
+                "title": "商机审批 · {{input.opportunityKey}}",
+                "instructions": "请核对折扣依据与风险摘要，可直接批准、修改审批意见或驳回。",
+                "payload": {
+                  "brief": "{{draft_brief.text}}",
+                  "opportunityKey": "{{input.opportunityKey}}",
+                  "policy": "{{retrieve_policy.summary}}"
+                },
+                "allowEdits": true,
+                "editableField": "brief"
+              }
+            },
+            {
+              "id": "notify_result",
+              "label": "推送审批结果",
+              "kind": "call",
+              "position": {
+                "x": 1020,
+                "y": 160
+              },
+              "call": {
+                "capability": "notification.send",
+                "action": "send",
+                "inputs": {
+                  "severity": "info",
+                  "summary": "商机 {{input.opportunityKey}} 商务审批已完成。",
+                  "title": "商机审批结果 · {{input.opportunityKey}}"
+                },
+                "onError": "continue"
+              }
+            },
+            {
+              "id": "end",
+              "label": "完成",
+              "kind": "end",
+              "position": {
+                "x": 1260,
+                "y": 160
+              },
+              "end": {
+                "outputs": {
+                  "finalBrief": "{{approve_deal.finalText}}",
+                  "opportunityKey": "{{input.opportunityKey}}"
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "retrieve_policy"
+            },
+            {
+              "from": "retrieve_policy",
+              "to": "draft_brief"
+            },
+            {
+              "from": "draft_brief",
+              "to": "approve_deal"
+            },
+            {
+              "from": "approve_deal",
+              "to": "notify_result"
+            },
+            {
+              "from": "notify_result",
+              "to": "end"
+            }
+          ]
+        }
+      }
+    ],
+    "agentRoles": [
+      {
+        "key": "sales_advisor",
+        "title": "销售跟进顾问",
+        "summary": "协助复盘客户档案、商机风险、报价政策核对与下一步跟进计划。",
+        "instructions": "你是团队的销售跟进顾问。回答前优先查询当前空间的客户与商机台账及销售资料库，清晰列出证据来源、关键风险点与可执行的下一步跟进动作；不得编造未记录的客户承诺或私自更改成交条件。",
+        "allowedTools": [
+          "search_knowledge",
+          "query_business_state",
+          "read_resource_version"
+        ]
+      }
+    ],
+    "recommendedPlugins": [
+      {
+        "packageId": "aboard.agent.runtime.eino-adk",
+        "displayName": "Eino ADK 智能体运行时",
+        "reason": "为销售跟进顾问与审批简报节点提供多轮工具调用运行时。",
+        "capability": "agent",
+        "required": false
+      },
+      {
+        "packageId": "aboard.notify.feishu",
+        "displayName": "飞书消息通知渠道",
+        "reason": "在大单审批完成或低赢率预警触发时将提醒推送至飞书群。",
+        "capability": "connectors",
+        "required": false
+      }
+    ]
+  }
+}

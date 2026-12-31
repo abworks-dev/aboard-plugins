@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "kind": "plugins",
+  "items": [
+    {
+      "id": "example.hello.tool",
+      "title": "示例问候工具插件",
+      "summary": "用于验证个人/团队自定义市场五平台构建、权限披露与 Ed25519 签验链路的洁净室 Apache-2.0 示例插件。",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "business",
+      "license": "Apache-2.0",
+      "tags": [
+        "example",
+        "starter",
+        "tool"
+      ],
+      "contracts": [
+        "aboard.tool/2"
+      ],
+      "updatedAt": "2026-12-31",
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "archives": {
+        "windows-amd64": {
+          "url": "https://github.com/example-org/aboard-plugin-market-template/releases/download/v0.1.0/example.hello.tool-1.0.0-windows-amd64.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        },
+        "linux-amd64": {
+          "url": "https://github.com/example-org/aboard-plugin-market-template/releases/download/v0.1.0/example.hello.tool-1.0.0-linux-amd64.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        },
+        "linux-arm64": {
+          "url": "https://github.com/example-org/aboard-plugin-market-template/releases/download/v0.1.0/example.hello.tool-1.0.0-linux-arm64.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/example-org/aboard-plugin-market-template/releases/download/v0.1.0/example.hello.tool-1.0.0-darwin-arm64.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        },
+        "darwin-amd64": {
+          "url": "https://github.com/example-org/aboard-plugin-market-template/releases/download/v0.1.0/example.hello.tool-1.0.0-darwin-amd64.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        }
+      }
+    }
+  ]
+}

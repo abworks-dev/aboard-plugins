@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "plugin-spec/1",
+  "specId": "spec-example-echo-v1",
+  "pluginIdentity": {
+    "id": "example.workshop.echo",
+    "publisher": "example",
+    "version": "1.0.0",
+    "category": "business",
+    "displayName": "示例文本回显工具",
+    "summary": "用于在自定义市场中验证 PluginSpecIR/1 脚手架、离线构建、权限披露与签名链路的洁净室工具插件。",
+    "license": "Apache-2.0",
+    "targetTrack": "custom_market"
+  },
+  "routeDecision": {
+    "route": "route_2_protocol_adapter",
+    "rationale": "纯无状态文本处理工具，使用 aboard.tool/2 契约即可离线安全运行，无需宿主扩展或常驻进程。",
+    "rejectedRoutes": [
+      {
+        "route": "route_3_managed_local",
+        "reason": "无需额外本地托管运行时，避免增加进程与磁盘配额开销。"
+      }
+    ]
+  },
+  "contracts": {
+    "platformSdk": "v2.12.0",
+    "domains": [],
+    "actions": [
+      "echo.run"
+    ],
+    "capabilities": [
+      "stateless-transform"
+    ],
+    "hasUiApp": false,
+    "uiAppSpec": null
+  },
+  "securityEnvelope": {
+    "permissions": {
+      "network": false,
+      "storage": [],
+      "declarativeData": null
+    },
+    "maxFrameBytes": 1048576,
+    "secretFields": [],
+    "egressPolicy": {
+      "allowLoopbackHttp": false,
+      "requirePublicHttpsDefault": true
+    },
+    "managedRuntime": null
+  },
+  "evidence": [
+    {
+      "id": "ev-spec-1",
+      "tier": "seen",
+      "sourceRef": "specs/example-spec.ir.json",
+      "probe": "template-fixture",
+      "summary": "Minimal clean-room aboard.tool/2 specification aligned with contracts/plugin-workshop-v1.json."
+    }
+  ],
+  "compliance": {
+    "cleanRoomVerified": true,
+    "upstreamCodeCopied": false,
+    "permissiveDepsOnly": true,
+    "licenseFlags": [],
+    "risks": []
+  },
+  "unresolvedQuestions": []
+}

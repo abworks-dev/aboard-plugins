@@ -1,0 +1,28 @@
+{
+  "title": "示例问候工具插件",
+  "summary": "供个人或团队自定义插件市场起步的洁净室 Apache-2.0 示例插件（非官方命名空间 example.hello.tool）。",
+  "category": "business",
+  "tags": [
+    "example",
+    "starter",
+    "tool"
+  ],
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-arm64",
+    "darwin-amd64"
+  ],
+  "build": {
+    "entry": ".",
+    "sdks": [
+      "platform"
+    ],
+    "thirdPartyProxy": false
+  },
+  "compatibility": {
+    "pluginFormat": "aboard.plugin.v2",
+    "platformSdk": "v2.12.0"
+  }
+}

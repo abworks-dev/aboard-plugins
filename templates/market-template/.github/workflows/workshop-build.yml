@@ -1,0 +1,143 @@
+name: workshop-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      spec_path:
+        description: 'Relative path to PluginSpecIR/1 file under specs/ (e.g. specs/example-spec.ir.json)'
+        required: true
+        default: 'specs/example-spec.ir.json'
+        type: string
+      branch_name:
+        description: 'Target feature branch name for the generated Pull Request'
+        required: false
+        default: ''
+        type: string
+      pr_title:
+        description: 'Pull Request title'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: workshop-build-${{ inputs.spec_path }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  build-and-open-pr:
+    name: Validate Spec, Build 5 Platforms, Audit & Open PR (Human Merge Required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate PluginSpecIR/1 and enforce custom market anti-spoof rules
+        id: spec
+        shell: bash
+        env:
+          SPEC_PATH: ${{ inputs.spec_path }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
+          PR_TITLE: ${{ inputs.pr_title }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py validate-spec \
+            --spec "$SPEC_PATH" \
+            --branch-name "$BRANCH_NAME" \
+            --pr-title "$PR_TITLE" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Verify or scaffold plugin workspace and run 5-platform offline checks
+        shell: bash
+        env:
+          SPEC_PATH: ${{ steps.spec.outputs.spec_path }}
+          PLUGIN_DIR: ${{ steps.spec.outputs.plugin_dir }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py check-plugins
+          python3 -B tools/custom_market_ctl.py build-plugins \
+            --plugin-dir "$PLUGIN_DIR" \
+            --platforms all \
+            --out delivery/workshop-build \
+            --fetch-locked-sdks
+
+      - name: Run dependency license audit and govulncheck
+        shell: bash
+        env:
+          PLUGIN_DIR: ${{ steps.spec.outputs.plugin_dir }}
+        run: |
+          set -euo pipefail
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -B tools/custom_market_ctl.py audit-plugin \
+            --plugin-dir "$PLUGIN_DIR" \
+            --govulncheck govulncheck \
+            --json-out delivery/workshop-build/audit-report.json
+
+      - name: Generate deterministic Permission Diff and Schema Compatibility Report
+        shell: bash
+        env:
+          PLUGIN_DIR: ${{ steps.spec.outputs.plugin_dir }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py permission-diff \
+            --base-ref main \
+            --plugin-dir "$PLUGIN_DIR" \
+            --markdown-out delivery/workshop-build/permission-diff.md \
+            --contract-out delivery/workshop-build/permission-diff.contract-v1.json
+          cat delivery/workshop-build/permission-diff.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build, audit, and permission diff artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-build-report
+          path: |
+            delivery/workshop-build/permission-diff.md
+            delivery/workshop-build/permission-diff.contract-v1.json
+            delivery/workshop-build/audit-report.json
+            delivery/workshop-build/build-manifest.json
+          retention-days: 14
+
+      - name: Push branch and open Pull Request (stops before merge)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH_NAME: ${{ steps.spec.outputs.branch_name }}
+          PR_TITLE: ${{ steps.spec.outputs.pr_title }}
+          PLUGIN_DIR: ${{ steps.spec.outputs.plugin_dir }}
+          SPEC_PATH: ${{ steps.spec.outputs.spec_path }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH_NAME"
+          git add -- "$PLUGIN_DIR" "$SPEC_PATH"
+          python3 -B tools/custom_market_ctl.py check-protected-paths --staged
+          if git diff --cached --quiet; then
+            echo "No plugin or spec changes to commit; skipping Pull Request creation."
+            exit 0
+          fi
+          git commit -m "feat(plugin): build $PR_TITLE"
+          git push -u origin "$BRANCH_NAME"
+          gh pr create \
+            --base main \
+            --head "$BRANCH_NAME" \
+            --title "$PR_TITLE" \
+            --body-file delivery/workshop-build/permission-diff.md

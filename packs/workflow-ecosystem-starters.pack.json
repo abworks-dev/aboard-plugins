@@ -1,0 +1,80 @@
+{
+  "id": "aboard.pack.workflow-ecosystem-starters",
+  "title": "工作流生态联动起步套装",
+  "summary": "一键配齐主流外部工作流引擎适配器（n8n、Dify、Coze、ComfyUI），并按需选装工作流 DSL 迁移构建器、知识库提供方与通知推送通道（搭配 aboard.workflow.converter.dsl 可完成静态 DSL 转换），开箱支持 workflow/2 工作流提供方调用节点与跨系统自动化编排。",
+  "category": "workflow-integration",
+  "tags": [
+    "workflow",
+    "ecosystem",
+    "starter",
+    "provider",
+    "n8n",
+    "dify",
+    "coze",
+    "comfyui",
+    "pack"
+  ],
+  "slots": [
+    {
+      "id": "workflow-providers",
+      "label": "外部工作流引擎提供方",
+      "domain": "workflow.provider",
+      "contract": "aboard.workflow-provider/1",
+      "role": "recommended",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.workflow.adapter.n8n",
+        "aboard.workflow.adapter.dify"
+      ],
+      "optionalPlugins": [
+        "aboard.workflow.adapter.coze",
+        "aboard.workflow.adapter.comfyui"
+      ]
+    },
+    {
+      "id": "dsl-migration",
+      "label": "工作流 DSL 迁移构建器",
+      "domain": "workspace.builder",
+      "contract": "aboard.workspace-builder/1",
+      "role": "optional",
+      "multi": false,
+      "defaultPlugins": [
+        "aboard.builder.dsl-migrator"
+      ]
+    },
+    {
+      "id": "knowledge-connectors",
+      "label": "外部与托管本地知识库联动",
+      "domain": "knowledge.provider",
+      "contract": "aboard.knowledge-provider/1",
+      "role": "optional",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.knowledge.provider.ragflow",
+        "aboard.knowledge.provider.maxkb"
+      ],
+      "optionalPlugins": [
+        "aboard.knowledge.provider.sag-wiki",
+        "aboard.knowledge.provider.qdrant-local"
+      ]
+    },
+    {
+      "id": "notification-channels",
+      "label": "执行结果与告警推送通道",
+      "domain": "notification.channel",
+      "contract": "aboard.notification-channel/1",
+      "role": "optional",
+      "multi": true,
+      "defaultPlugins": [
+        "aboard.notify.webhook"
+      ],
+      "optionalPlugins": [
+        "aboard.notify.feishu",
+        "aboard.notify.dingtalk",
+        "aboard.notify.wecom",
+        "aboard.notify.email",
+        "aboard.notify.telegram"
+      ]
+    }
+  ]
+}

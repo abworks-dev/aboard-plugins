@@ -1,13 +1,16 @@
 {
   "id": "aboard.pack.knowledge-local",
   "title": "本地文档知识库标准套装",
-  "summary": "一键配齐常见文档解析、词项索引与中文精确引用检索能力。",
+  "summary": "一键配齐常见文档解析、词项索引与中文精确引用检索能力，并可选加装语义/标题分块、离线与网关重排及 Wiki/大纲树非分块派生索引阅读器。",
   "category": "knowledge-capability",
   "tags": [
     "knowledge",
     "pack",
     "retrieval",
-    "local"
+    "local",
+    "chunker",
+    "rerank",
+    "wiki"
   ],
   "slots": [
     {
@@ -36,6 +39,9 @@
       "multi": false,
       "defaultPlugins": [
         "aboard.knowledge.index.attachment"
+      ],
+      "optionalPlugins": [
+        "aboard.knowledge.index.wiki-tree"
       ]
     },
     {
@@ -47,6 +53,28 @@
       "multi": false,
       "defaultPlugins": [
         "aboard.knowledge.retrieval.terms"
+      ]
+    },
+    {
+      "id": "chunker",
+      "label": "语义与标题分块层",
+      "domain": "knowledge.chunker",
+      "contract": "aboard.knowledge-runtime/1",
+      "role": "optional",
+      "multi": false,
+      "defaultPlugins": [
+        "aboard.knowledge.chunker.semantic"
+      ]
+    },
+    {
+      "id": "rerank",
+      "label": "候选结果重排层",
+      "domain": "knowledge.rerank",
+      "contract": "aboard.knowledge-runtime/1",
+      "role": "optional",
+      "multi": false,
+      "defaultPlugins": [
+        "aboard.knowledge.rerank.gateway"
       ]
     }
   ]

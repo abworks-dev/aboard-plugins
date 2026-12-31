@@ -5,7 +5,7 @@
     {
       "id": "aboard.agent.runtime.eino-adk",
       "title": "智能体多轮运行引擎（Eino ADK）",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "format": "aboard.plugin.v2",
       "category": "agent-runtime",
       "tags": [
@@ -20,23 +20,31 @@
       "contracts": [
         "aboard.agent-runtime/1"
       ],
-      "summary": "提供受控多轮智能体会话、统一模型网关调用、安全取消与工作区业务工具编排能力。",
+      "summary": "提供受控多轮智能体会话、统一模型网关调用、安全取消与空间工具编排能力。",
       "license": "Apache-2.0",
       "path": "plugins/agent/eino-adk",
       "readme": "plugins/agent/eino-adk/README.md",
       "changelog": "plugins/agent/eino-adk/CHANGELOG.md",
-      "updatedAt": "2026-12-26",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 agent SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-26",
@@ -56,88 +64,246 @@
       ]
     },
     {
-      "id": "aboard.business.desk",
-      "title": "业务工作台核算引擎",
-      "version": "1.0.0",
+      "id": "aboard.builder.dsl-migrator",
+      "title": "确定性 DSL 与 Schema 迁移构建引擎",
+      "version": "1.1.0",
       "format": "aboard.plugin.v2",
-      "category": "business",
+      "category": "workspace-builder",
       "tags": [
-        "business",
-        "desk",
-        "guest",
-        "resale"
+        "builder",
+        "dsl",
+        "dify",
+        "n8n",
+        "openapi",
+        "sql",
+        "deterministic"
       ],
-      "domains": [],
+      "domains": [
+        "workspace.builder"
+      ],
       "contracts": [
-        "aboard.tool/2"
+        "aboard.workspace-builder/1"
       ],
-      "summary": "提供离线业务工作台页面定义、字段校验、默认参数与确定性费用/利润核算，适用于读书会分桌与二手数码上架等场景。",
+      "summary": "无需模型的规则式空间构建器，离线解析 Dify（YAML/JSON）、n8n（JSON）、OpenAPI（JSON/YAML）与 SQL DDL，自动剥离敏感凭据并产出带实测证据的结构化规格、Aboard 工作流与声明式应用候选蓝图及覆盖率核验报告。",
       "license": "Apache-2.0",
-      "path": "plugins/business/desk",
-      "readme": "plugins/business/desk/README.md",
-      "changelog": "plugins/business/desk/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "path": "plugins/builder/dsl-migrator",
+      "readme": "plugins/builder/dsl-migrator/README.md",
+      "changelog": "plugins/builder/dsl-migrator/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.11.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
-          "version": "1.0.0",
-          "date": "2026-12-25",
+          "version": "1.1.0",
+          "date": "2026-12-31",
           "notes": [
-            "首次发布业务工作台核算引擎，支持读书会分桌与二手数码上架台的页面配置与结果核算。",
-            "支持离线本地运行与严格字段校验，覆盖 Windows 与 Linux 双平台。"
+            "统一接入共享工作流解析、脱敏与草稿校验基础库，移除重复的 YAML 子集解析器、凭据剥离逻辑及重复工作流草稿结构定义。",
+            "增强嵌入式 URL 鉴权信息与原始请求头凭据剥离，并在蓝图合成阶段对生成的工作流草稿执行静态拓扑与引用校验。"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": [
+            "首发控制台级确定性空间构建引擎，完整支持描述、参数校验、结构拆解、蓝图合成与覆盖率核验全流程。",
+            "支持零 Token 离线解析 Dify（YAML/JSON）、n8n（JSON）、OpenAPI（JSON/YAML）与 SQL DDL，自动剥离敏感凭据并产出带实测证据引用的结构化规格。",
+            "支持确定性生成符合宿主校验规则的工作流草稿、声明式应用草稿与覆盖率核验报告。"
           ]
         }
       ]
     },
     {
-      "id": "aboard.business.research-briefing",
-      "title": "文档研报与知识库工作台",
+      "id": "aboard.builder.mcp-reverse",
+      "title": "通用 MCP 逆向与洁净室复刻引擎",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
-      "category": "business",
+      "category": "workspace-builder",
       "tags": [
-        "business",
-        "research",
-        "briefing",
-        "ui-app",
-        "kv"
+        "builder",
+        "mcp",
+        "reverse",
+        "clean-room",
+        "rea",
+        "craft-anything"
       ],
-      "domains": [],
+      "domains": [
+        "workspace.builder"
+      ],
       "contracts": [
-        "aboard.tool/2"
+        "aboard.workspace-builder/1"
       ],
-      "summary": "提供结构化研报汇总、置信度与出处覆盖率核算、工作区快照持久化及隔离式交互看板，适配团队周期研报整理与审阅场景。",
+      "summary": "通过宿主受控只读 MCP 探针与模型代理编排多步逆向取证、洁净室行为级复刻、候选蓝图合成与覆盖率核验；内置 REA、Craft-Anything 与通用 MCP 预设 Profile，并支持自定义只读探测工具白名单。",
       "license": "Apache-2.0",
-      "path": "plugins/business/research-briefing",
-      "readme": "plugins/business/research-briefing/README.md",
-      "changelog": "plugins/business/research-briefing/CHANGELOG.md",
-      "updatedAt": "2026-12-26",
+      "path": "plugins/builder/mcp-reverse",
+      "readme": "plugins/builder/mcp-reverse/README.md",
+      "changelog": "plugins/builder/mcp-reverse/CHANGELOG.md",
+      "updatedAt": "2026-12-29",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
-          "date": "2026-12-26",
+          "date": "2026-12-29",
           "notes": [
-            "首发版本支持结构化研报汇总、置信度与出处覆盖率核算。",
-            "内置离线隔离式研报工作台面板，并支持在当前工作区持久化与回溯研报快照。"
+            "首发控制台级通用 MCP 逆向与洁净室复刻引擎，完整支持能力描述、只读环境探测、参数校验、多步逆向研究、蓝图合成与覆盖率核验。",
+            "内置 `rea-cleanroom`、`craft-anything-cleanroom` 与 `generic-mcp-probe` 三套声明式预设 Profile，并支持自定义只读探针工具白名单扩展。",
+            "实施只读探针白名单、写/破坏性工具失败关闭拦截、洁净室默认约束、深度模式双门禁与证据分级结构化规格生成。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.compute.rollup",
+      "title": "跨表汇总与回写引擎",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "business",
+      "tags": [
+        "business",
+        "rollup",
+        "aggregate",
+        "decimal",
+        "declarative-data"
+      ],
+      "domains": [],
+      "contracts": [
+        "aboard.tool/2"
+      ],
+      "summary": "对任意关联明细表执行精确十进制汇总（求和、均值、计数、最小值、最大值，支持行内字段相乘与条件筛选），通过乐观并发重试安全回写主表数值字段，并在数值未变化时自动跳过写入。",
+      "license": "Apache-2.0",
+      "path": "plugins/business/compute-rollup",
+      "readme": "plugins/business/compute-rollup/README.md",
+      "changelog": "plugins/business/compute-rollup/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "首次发布跨表汇总与回写引擎，支持对关联子表执行求和、均值、计数、最小值与最大值汇总，并可选行内字段相乘及等值条件筛选。",
+            "采用精确十进制有理数算术与远离零半舍入，兼容整数、金额与高精度小数目标字段，避免浮点舍入误差。",
+            "支持单条与批量主记录乐观并发重试回写、无变更自动跳过写入以及调用预算保护。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.adapter.sag-wiki",
+      "title": "SAG Wiki 快速检索适配器",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "sag-wiki",
+        "search",
+        "adapter"
+      ],
+      "domains": [],
+      "contracts": [
+        "aboard.tool/2"
+      ],
+      "summary": "为本机托管的 SAG 1.0.5 生成快速检索计划。只接收查询、结果上限及选中资料数量，服务与目录由 Host 管理，无需模型密钥。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/sag-wiki-adapter",
+      "readme": "plugins/knowledge/sag-wiki-adapter/README.md",
+      "changelog": "plugins/knowledge/sag-wiki-adapter/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.7.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "为 SAG 1.0.5 生成快速检索计划，校验查询长度、返回上限与选中资料数量，拒绝原始路径、自定义地址和深度检索参数。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.chunker.semantic",
+      "title": "语义与标题层级分块插件",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "chunker",
+        "semantic",
+        "markdown",
+        "parent-child",
+        "offline"
+      ],
+      "domains": [
+        "knowledge.chunker"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "纯离线知识分块插件，支持递归滑动窗口、Markdown 标题层级感知与父子分块策略，严格返回精确 UTF-8 字节区间与标题路径，零联网且不篡改源文本。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/chunker-semantic",
+      "readme": "plugins/knowledge/chunker-semantic/README.md",
+      "changelog": "plugins/knowledge/chunker-semantic/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.12.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-31",
+          "notes": [
+            "新增 `knowledge.chunker`（`aboard.knowledge-runtime/1`）纯离线语义与标题层级分块插件。",
+            "支持 `markdown-heading`、`sliding-window` 与 `parent-child` 三种确定性策略，返回精确 UTF-8 字节区间、`headingPath` 与 `parentChunkId`。",
+            "补充 CJK/Emoji 多字节边界、代码块防误判、帧往返与预算/参数防呆单测。"
           ]
         }
       ]
@@ -145,13 +311,15 @@
     {
       "id": "aboard.knowledge.connector.external",
       "title": "外部知识库连接与迁移工具",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
         "knowledge",
         "connector",
         "external",
+        "dify",
+        "ragflow",
         "dsl",
         "governance"
       ],
@@ -159,28 +327,38 @@
       "contracts": [
         "aboard.tool/2"
       ],
-      "summary": "提供外部知识库最小化查询、来源与版本一致性检查、引用可信度分级，以及 Dify / RAGFlow 知识管道离线迁移与敏感凭据自动剥离。",
+      "summary": "将 Host 只读查询的 Dify、RAGFlow 知识片段转换为带出处的检索线索，提供查询字段检查、引用分级与简化知识管道离线预览。插件不联网、不接收服务凭据。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/external-connector",
       "readme": "plugins/knowledge/external-connector/README.md",
       "changelog": "plugins/knowledge/external-connector/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-30",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-30",
+          "notes": [
+            "新增 Dify 与 RAGFlow 只读检索响应解析，凭据和出网由 Host 控制。无版本结果仅供核对。",
+            "修复必选步骤需改写或依赖厂商专属能力时离线预览漏报阻断的问题。",
+            "同步 v2 SDK v2.7.0，依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布外部知识库连接与迁移工具，支持外发查询最小化校验与跨工作区隔离。",
+            "首次发布外部知识库连接与迁移工具，支持外发查询最小化校验与跨空间隔离。",
             "支持上游结果版本检查、可验证引用与普通线索分级，以及 Dify / RAGFlow 知识管道离线转换与凭据剥离。"
           ]
         }
@@ -189,7 +367,7 @@
     {
       "id": "aboard.knowledge.embedding.gateway",
       "title": "模型驱动知识向量插件",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -205,23 +383,31 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分（区别于无模型哈希近似插件），不直接联网且不接触原始密钥。",
+      "summary": "搭配本机服务代理的外部真实向量模型执行文档分批、向量打包与混合检索评分，不直接联网且不接触原始密钥。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/embedding-gateway",
       "readme": "plugins/knowledge/embedding-gateway/README.md",
       "changelog": "plugins/knowledge/embedding-gateway/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
@@ -235,7 +421,7 @@
     {
       "id": "aboard.knowledge.index.attachment",
       "title": "知识附件索引构建器",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -250,121 +436,376 @@
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "为工作区文本及 TXT、PDF、XLSX、SRT、VTT 文档构建稳定词项索引，完整保留原文精确位置坐标。",
+      "summary": "为空间文本及 TXT、PDF、XLSX、SRT、VTT 文档构建稳定词项索引，完整保留原文精确位置坐标。",
       "license": "Apache-2.0",
       "path": "plugins/knowledge/index-attachment",
       "readme": "plugins/knowledge/index-attachment/README.md",
       "changelog": "plugins/knowledge/index-attachment/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "支持为工作区文本及常见文档、表格与字幕文件构建词项索引并保留精确原文定位。",
+            "支持为空间文本及常见文档、表格与字幕文件构建词项索引并保留精确原文定位。",
             "统一 Apache-2.0 开源许可，支持 Windows 与 Linux 双平台离线安装。"
           ]
         }
       ]
     },
     {
-      "id": "aboard.knowledge.index.semantic",
-      "title": "轻量离线哈希向量索引构建器（无模型近似）",
+      "id": "aboard.knowledge.index.wiki-tree",
+      "title": "Wiki / 大纲树派生索引与离线阅读插件",
       "version": "1.0.0",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
         "knowledge",
         "index",
-        "hash-vector",
-        "vector",
-        "offline"
-      ],
-      "domains": [
-        "knowledge.index"
-      ],
-      "contracts": [
-        "aboard.knowledge-runtime/1"
-      ],
-      "summary": "无需神经网络模型，纯离线通过 128 维特征哈希与内置 9 类常见业务中英同义词表构建轻量近似向量与词项索引；跨来源严格隔离并保留精确引用位置。如需真实大模型语义向量，请选用「模型驱动知识向量插件」。",
-      "license": "Apache-2.0",
-      "path": "plugins/knowledge/semantic-index",
-      "readme": "plugins/knowledge/semantic-index/README.md",
-      "changelog": "plugins/knowledge/semantic-index/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
-      "compatibility": {
-        "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
-      },
-      "platforms": [
-        "windows-amd64",
-        "linux-amd64",
-        "darwin-arm64",
-        "darwin-amd64"
-      ],
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-25",
-          "notes": [
-            "首次发布轻量离线哈希向量索引构建器（无需神经网络模型），基于 128 维特征哈希与内置 9 类常见业务中英同义词表离线生成近似向量与词项索引。",
-            "保持各来源文档独立隔离并完整保留原文引用定位，支持 Windows 与 Linux 双平台；如需真实大模型语义向量请选用模型驱动知识向量插件。"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "aboard.knowledge.retrieval.semantic",
-      "title": "轻量离线哈希向量混合检索器（无模型近似）",
-      "version": "1.0.0",
-      "format": "aboard.plugin.v2",
-      "category": "knowledge-capability",
-      "tags": [
-        "knowledge",
         "retrieval",
-        "hash-vector",
-        "hybrid",
+        "wiki",
+        "tree",
+        "outline",
         "offline"
       ],
       "domains": [
+        "knowledge.index",
         "knowledge.retrieval"
       ],
       "contracts": [
         "aboard.knowledge-runtime/1"
       ],
-      "summary": "无需神经网络模型，结合 128 维离线特征哈希近似向量与词项评分执行混合检索，仅针对内置 9 类常见业务词簇提供基础中英同义词匹配，并严格过滤未授权或已移除来源。如需真实大模型语义召回，请选用「模型驱动知识向量插件」。",
+      "summary": "纯离线非分块派生索引插件，支持构建 wiki-v1、tree-v1 与 graph-v1 层级章节大纲、交叉引用关系及 host_verified 精确字节锚点，并附带纯离线 CSP 合规大纲阅读视图。",
       "license": "Apache-2.0",
-      "path": "plugins/knowledge/semantic-retrieval",
-      "readme": "plugins/knowledge/semantic-retrieval/README.md",
-      "changelog": "plugins/knowledge/semantic-retrieval/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "path": "plugins/knowledge/index-wiki-tree",
+      "readme": "plugins/knowledge/index-wiki-tree/README.md",
+      "changelog": "plugins/knowledge/index-wiki-tree/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.12.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
-          "date": "2026-12-25",
+          "date": "2026-12-31",
           "notes": [
-            "首次发布轻量离线哈希向量混合检索器（无需神经网络模型），结合 128 维特征哈希近似向量、词项评分与内置 9 类常见业务同义词表定位精确原文片段。",
-            "强制执行授权范围过滤与完整性校验，支持 Windows 与 Linux 双平台离线安装；如需真实大模型语义召回请选用模型驱动知识向量插件。"
+            "新增 `aboard.knowledge.index.wiki-tree` 非分块派生索引与检索双域插件（`wiki-v1` / `tree-v1` / `graph-v1`）。",
+            "支持 Markdown 层级大纲提取、Wiki/锚点交叉引用建边、涵盖 `derivedProjection` 的规范 `indexDigest` 计算与 `host_verified` 字节区间检索。",
+            "随包提供纯离线 CSP 合规 `ui/index.html` 派生大纲阅读视图与完整离线单元测试。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.provider.dify",
+      "title": "Dify 双域知识库与工作流提供方",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "workflow",
+        "provider",
+        "dify",
+        "dual-domain"
+      ],
+      "domains": [
+        "knowledge.provider",
+        "workflow.provider"
+      ],
+      "contracts": [
+        "aboard.knowledge-provider/1",
+        "aboard.workflow-provider/1"
+      ],
+      "summary": "单包双域标准提供方，同时声明 knowledge.provider 与 workflow.provider 能力域并支持空间内独立启停，严格按能力域分槽隔离知识库与工作流密钥，覆盖数据集检索、文档切片治理、管道 DSL 脱敏导出及工作流运行编排。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/provider-dify",
+      "readme": "plugins/knowledge/provider-dify/README.md",
+      "changelog": "plugins/knowledge/provider-dify/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "首发单包双域 Dify 提供方，同时声明 `knowledge.provider`（`aboard.knowledge-provider/1`）与 `workflow.provider`（`aboard.workflow-provider/1`）并按首个握手帧协议字段安全分派。",
+            "实现 Dify Knowledge API 全部 16 项标准动作与 Dify Workflow API 同步/流式运行、表单转换、历史查询和任务停止。",
+            "强制分离 `datasetApiKey` 与 `workflowApiKey` 密钥槽位，全面接入共享 SSRF/回环出网围栏、密钥回显阻断与不确定结果保护。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.provider.maxkb",
+      "title": "MaxKB 知识库引擎提供方",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "provider",
+        "maxkb",
+        "rag",
+        "ui-app"
+      ],
+      "domains": [
+        "knowledge.provider"
+      ],
+      "contracts": [
+        "aboard.knowledge-provider/1"
+      ],
+      "summary": "通过标准公开 HTTP REST API Clean-Room 适配自托管 MaxKB 知识库服务，提供数据集目录浏览、文档与段落检索、混合命中测试及隔离式检索视图，零 GPL-3.0 代码耦合。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/provider-maxkb",
+      "readme": "plugins/knowledge/provider-maxkb/README.md",
+      "changelog": "plugins/knowledge/provider-maxkb/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-31",
+          "notes": [
+            "首发 Apache-2.0 Clean-Room MaxKB 知识库提供方插件（`aboard.knowledge-provider/1`）。",
+            "完整支持 `describe`、`validate_connection`、`test_connection`、`list_datasets`、`get_dataset`、`list_documents`、`get_document`、`list_chunks`、`retrieve` 及隔离视图 `ui/index.html`。",
+            "集成 `pluginsdk/knowledgeprovider/egress` SSRF/回环守卫、Route-A 凭据零回显脱敏与离线 `testkit` 合规套件验证。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.provider.qdrant-local",
+      "title": "Qdrant 本地托管向量知识引擎提供方",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "provider",
+        "qdrant",
+        "managed-local",
+        "vector"
+      ],
+      "domains": [
+        "knowledge.provider"
+      ],
+      "contracts": [
+        "aboard.knowledge-provider/1"
+      ],
+      "summary": "基于通用 aboard.managed-runtime/1 托管本地运行时与标准 aboard.knowledge-provider/1 契约接入本地 Qdrant 向量知识库引擎（Apache-2.0 洁净室 HTTP 适配器），仅限 127.0.0.1 回环令牌访问，验证 Host 零引擎特化扩展能力。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/provider-qdrant-local",
+      "readme": "plugins/knowledge/provider-qdrant-local/README.md",
+      "changelog": "plugins/knowledge/provider-qdrant-local/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-31",
+          "notes": [
+            "首发基于 `aboard.managed-runtime/1` 与 `aboard.knowledge-provider/1` 的 Qdrant 本地托管向量知识引擎提供方（`topologyMode: \"managed_local\"`）。",
+            "支持严格 `127.0.0.1` 回环 `api-key` 令牌鉴权、集合浏览、分段查询、混合检索与 Route-A 零回显脱敏。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.provider.ragflow",
+      "title": "RAGFlow 知识库引擎提供方",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "provider",
+        "ragflow",
+        "rag",
+        "ui-app"
+      ],
+      "domains": [
+        "knowledge.provider"
+      ],
+      "contracts": [
+        "aboard.knowledge-provider/1"
+      ],
+      "summary": "连接官方或自托管 RAGFlow 知识库服务，支持数据集目录浏览、文档上传与解析触发、切片管理、混合检索与 PDF 页码坐标溯源、管道 DSL 脱敏导出及隔离式文档解析视觉视图。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/provider-ragflow",
+      "readme": "plugins/knowledge/provider-ragflow/README.md",
+      "changelog": "plugins/knowledge/provider-ragflow/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "首发标准 `aboard.knowledge-provider/1` RAGFlow 知识库引擎提供方，完整覆盖 16 项目录、检索、受控写操作与管道 DSL 脱敏导出动作。",
+            "声明入库前、解析后与深度问答三类 Host 控制面工作流 Hook 槽位，并提供 PDF 视觉坐标定位框隔离界面面板（`uiApp`）。",
+            "启用共享出网 SSRF 与本机回环显式开关边界、Route-A 密钥回显阻断与远端写不确定状态保护。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.provider.sag-wiki",
+      "title": "SAG Wiki 本地托管知识引擎提供方",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "provider",
+        "sag-wiki",
+        "managed-local",
+        "ui-app"
+      ],
+      "domains": [
+        "knowledge.provider"
+      ],
+      "contracts": [
+        "aboard.knowledge-provider/1"
+      ],
+      "summary": "基于通用 aboard.managed-runtime/1 托管本地运行时与标准 aboard.knowledge-provider/1 契约接入 SAG Wiki 本地检索服务，仅限 127.0.0.1 回环令牌通信，内置纯离线段落与大纲阅读视图，替代历史硬编码集成。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/provider-sag-wiki",
+      "readme": "plugins/knowledge/provider-sag-wiki/README.md",
+      "changelog": "plugins/knowledge/provider-sag-wiki/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-31",
+          "notes": [
+            "首发基于 `aboard.managed-runtime/1` 与 `aboard.knowledge-provider/1` 的 SAG Wiki 本地托管知识引擎提供方（`topologyMode: \"managed_local\"`）。",
+            "支持严格 `127.0.0.1` 回环令牌通信、Route-A 零回显脱敏、`snapshot_verifiable` 行号定位引用与纯离线段落阅读 `uiApp`。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.knowledge.rerank.gateway",
+      "title": "离线词项与外部重排网关插件",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "rerank",
+        "bm25",
+        "gateway",
+        "retrieval"
+      ],
+      "domains": [
+        "knowledge.rerank"
+      ],
+      "contracts": [
+        "aboard.knowledge-runtime/1"
+      ],
+      "summary": "面向本地知识检索的重排插件：默认零联网执行确定性 BM25+短语+标题加权混合重排，也支持经 egress SSRF/DNS 重绑定守卫与 Route-A 密钥零回显保护的外部 HTTPS/回环 Rerank API 网关，仅返回 (candidateIndex, score, rationale) 绝不改写候选正文与坐标。",
+      "license": "Apache-2.0",
+      "path": "plugins/knowledge/rerank-gateway",
+      "readme": "plugins/knowledge/rerank-gateway/README.md",
+      "changelog": "plugins/knowledge/rerank-gateway/CHANGELOG.md",
+      "updatedAt": "2026-12-31",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.12.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-31",
+          "notes": [
+            "新增 `knowledge.rerank`（`aboard.knowledge-runtime/1`）重排插件。",
+            "实现零联网确定性 BM25 + 精确短语 + 标题路径混合重排，以及经 `egress` SSRF/DNS 重绑定守卫与 Route-A 密钥脱敏保护的外部 Rerank API 网关模式。",
+            "补充离线确定性、401 密钥零回显、SSRF/DNS 重绑定阻断及越界/重复索引防呆单测。"
           ]
         }
       ]
@@ -372,7 +813,7 @@
     {
       "id": "aboard.knowledge.retrieval.terms",
       "title": "知识词项检索器",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -392,18 +833,26 @@
       "path": "plugins/knowledge/retrieval-terms",
       "readme": "plugins/knowledge/retrieval-terms/README.md",
       "changelog": "plugins/knowledge/retrieval-terms/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
@@ -417,7 +866,7 @@
     {
       "id": "aboard.knowledge.source.pdf",
       "title": "PDF 文本知识源解析",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -437,18 +886,26 @@
       "path": "plugins/knowledge/source-pdf",
       "readme": "plugins/knowledge/source-pdf/README.md",
       "changelog": "plugins/knowledge/source-pdf/CHANGELOG.md",
-      "updatedAt": "2026-12-26",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.2",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.1",
           "date": "2026-12-26",
@@ -470,7 +927,7 @@
     {
       "id": "aboard.knowledge.source.srt",
       "title": "SRT 字幕知识源解析",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -490,18 +947,26 @@
       "path": "plugins/knowledge/source-srt",
       "readme": "plugins/knowledge/source-srt/README.md",
       "changelog": "plugins/knowledge/source-srt/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
@@ -515,7 +980,7 @@
     {
       "id": "aboard.knowledge.source.txt",
       "title": "TXT 纯文本知识源解析",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -535,18 +1000,26 @@
       "path": "plugins/knowledge/source-txt",
       "readme": "plugins/knowledge/source-txt/README.md",
       "changelog": "plugins/knowledge/source-txt/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
@@ -560,7 +1033,7 @@
     {
       "id": "aboard.knowledge.source.vtt",
       "title": "WebVTT 字幕知识源解析",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -580,18 +1053,26 @@
       "path": "plugins/knowledge/source-vtt",
       "readme": "plugins/knowledge/source-vtt/README.md",
       "changelog": "plugins/knowledge/source-vtt/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
@@ -605,7 +1086,7 @@
     {
       "id": "aboard.knowledge.source.xlsx",
       "title": "XLSX 表格知识源解析",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "knowledge-capability",
       "tags": [
@@ -625,18 +1106,26 @@
       "path": "plugins/knowledge/source-xlsx",
       "readme": "plugins/knowledge/source-xlsx/README.md",
       "changelog": "plugins/knowledge/source-xlsx/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 knowledge SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-25",
@@ -648,9 +1137,102 @@
       ]
     },
     {
+      "id": "aboard.notify.bark",
+      "title": "Bark iOS 推送通知渠道",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "notification-channel",
+      "tags": [
+        "notification",
+        "channel",
+        "bark",
+        "ios",
+        "push"
+      ],
+      "domains": [
+        "notification.channel"
+      ],
+      "contracts": [
+        "aboard.notification-channel/1"
+      ],
+      "summary": "支持官方及自建 HTTPS Bark 服务器的 iOS 实时推送，设备密钥由本机服务加密保管并严格脱敏，支持分组、提示音、严重级别自动映射时效性提醒及默认内网地址拦截保护。",
+      "license": "Apache-2.0",
+      "path": "plugins/notification/bark",
+      "readme": "plugins/notification/bark/README.md",
+      "changelog": "plugins/notification/bark/CHANGELOG.md",
+      "updatedAt": "2026-12-29",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.7.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": [
+            "首次发布 Bark iOS 推送通知渠道，支持控制台全局与各空间独立配置。",
+            "支持设备密钥加密隔离与错误脱敏、官方与自建 HTTPS 服务器、分组与提示音配置，以及严重级别自动映射时效性通知。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.notify.dingtalk",
+      "title": "钉钉自定义群机器人通知渠道",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "notification-channel",
+      "tags": [
+        "notification",
+        "channel",
+        "dingtalk",
+        "im"
+      ],
+      "domains": [
+        "notification.channel"
+      ],
+      "contracts": [
+        "aboard.notification-channel/1"
+      ],
+      "summary": "支持钉钉自定义群机器人外发通知与可选时间戳加签校验，提供 Markdown 卡片与纯文本模板、安全链接过滤及默认内网地址拦截保护。",
+      "license": "Apache-2.0",
+      "path": "plugins/notification/dingtalk",
+      "readme": "plugins/notification/dingtalk/README.md",
+      "changelog": "plugins/notification/dingtalk/CHANGELOG.md",
+      "updatedAt": "2026-12-29",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.7.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": [
+            "首次发布钉钉自定义群机器人通知渠道，支持控制台全局与各空间独立配置。",
+            "支持访问令牌密钥隔离、可选时间戳加签校验、Markdown 卡片与纯文本格式，以及默认内网地址拦截保护。"
+          ]
+        }
+      ]
+    },
+    {
       "id": "aboard.notify.email",
       "title": "SMTP 邮件通知渠道",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "notification-channel",
       "tags": [
@@ -670,23 +1252,31 @@
       "path": "plugins/notification/email",
       "readme": "plugins/notification/email/README.md",
       "changelog": "plugins/notification/email/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 notification SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布 SMTP 邮件通知渠道，支持控制台全局与各工作区独立配置。",
+            "首次发布 SMTP 邮件通知渠道，支持控制台全局与各空间独立配置。",
             "支持 STARTTLS 与隐式 TLS 加密、纯文本与 HTML 模板、邮件头安全校验及发送结果异常提示。"
           ]
         }
@@ -695,7 +1285,7 @@
     {
       "id": "aboard.notify.feishu",
       "title": "飞书 / Lark 通知渠道",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "notification-channel",
       "tags": [
@@ -715,23 +1305,31 @@
       "path": "plugins/notification/feishu",
       "readme": "plugins/notification/feishu/README.md",
       "changelog": "plugins/notification/feishu/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 notification SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布飞书 / Lark 通知渠道，支持控制台全局与各工作区独立配置。",
+            "首次发布飞书 / Lark 通知渠道，支持控制台全局与各空间独立配置。",
             "支持群机器人 Webhook 签名校验、应用消息推送，以及富交互卡片与纯文本模板。"
           ]
         }
@@ -740,7 +1338,7 @@
     {
       "id": "aboard.notify.qqbot",
       "title": "QQ 机器人开放平台通知渠道",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "notification-channel",
       "tags": [
@@ -760,24 +1358,78 @@
       "path": "plugins/notification/qqbot",
       "readme": "plugins/notification/qqbot/README.md",
       "changelog": "plugins/notification/qqbot/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 notification SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "首次发布 QQ 机器人开放平台通知渠道，支持控制台全局与各空间独立配置。",
+            "支持自动鉴权续期、QQ 群/私聊/频道消息推送、文本与 Markdown 模板及限流与发送异常提示。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.notify.telegram",
+      "title": "Telegram 机器人通知渠道",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "notification-channel",
+      "tags": [
+        "notification",
+        "channel",
+        "telegram",
+        "im"
+      ],
+      "domains": [
+        "notification.channel"
+      ],
+      "contracts": [
+        "aboard.notification-channel/1"
+      ],
+      "summary": "支持官方及自建 HTTPS Telegram Bot API 外发通知，令牌由本机服务加密保管并严格脱敏，支持会话与话题线程投递、安全 HTML 转义及默认内网地址拦截保护。",
+      "license": "Apache-2.0",
+      "path": "plugins/notification/telegram",
+      "readme": "plugins/notification/telegram/README.md",
+      "changelog": "plugins/notification/telegram/CHANGELOG.md",
+      "updatedAt": "2026-12-29",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.7.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
-          "date": "2026-12-25",
+          "date": "2026-12-29",
           "notes": [
-            "首次发布 QQ 机器人开放平台通知渠道，支持控制台全局与各工作区独立配置。",
-            "支持自动鉴权续期、QQ 群/私聊/频道消息推送、文本与 Markdown 模板及限流与发送异常提示。"
+            "首次发布 Telegram 机器人通知渠道，支持控制台全局与各空间独立配置。",
+            "支持 Bot Token 加密隔离与错误脱敏、会话及话题线程投递、安全 HTML 与纯文本格式，以及自建 HTTPS 服务基址与内网地址拦截保护。"
           ]
         }
       ]
@@ -785,7 +1437,7 @@
     {
       "id": "aboard.notify.webhook",
       "title": "通用 JSON Webhook 通知渠道",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "notification-channel",
       "tags": [
@@ -805,23 +1457,31 @@
       "path": "plugins/notification/webhook",
       "readme": "plugins/notification/webhook/README.md",
       "changelog": "plugins/notification/webhook/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 notification SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布通用 JSON Webhook 通知渠道，支持控制台全局与各工作区独立配置。",
+            "首次发布通用 JSON Webhook 通知渠道，支持控制台全局与各空间独立配置。",
             "支持自定义方法与请求头、HMAC-SHA256 签名、幂等请求头、SSRF 拦截保护及发送异常状态提示。"
           ]
         }
@@ -830,7 +1490,7 @@
     {
       "id": "aboard.notify.wechat-clawbot",
       "title": "微信 ClawBot (iLink) 通知渠道",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "format": "aboard.plugin.v2",
       "category": "notification-channel",
       "tags": [
@@ -851,24 +1511,233 @@
       "path": "plugins/notification/wechat-clawbot",
       "readme": "plugins/notification/wechat-clawbot/README.md",
       "changelog": "plugins/notification/wechat-clawbot/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-28",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.7.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-28",
+          "notes": [
+            "同步 notification SDK v1.0.1，新版依赖归档包含 LICENSE 和 NOTICE。"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "notes": [
+            "首次发布微信 ClawBot (iLink) 通知渠道，支持控制台全局与各空间独立配置。",
+            "支持二维码扫码绑定、长消息 UTF-8 安全分片、会话失效识别及发送异常状态提示。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.notify.wecom",
+      "title": "企业微信群机器人通知渠道",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "notification-channel",
+      "tags": [
+        "notification",
+        "channel",
+        "wecom",
+        "im"
+      ],
+      "domains": [
+        "notification.channel"
+      ],
+      "contracts": [
+        "aboard.notification-channel/1"
+      ],
+      "summary": "支持企业微信群机器人 Webhook 外发通知，密钥由本机服务加密保管，提供带级别徽章的 Markdown 与纯文本模板、安全链接过滤及默认内网地址拦截保护。",
+      "license": "Apache-2.0",
+      "path": "plugins/notification/wecom",
+      "readme": "plugins/notification/wecom/README.md",
+      "changelog": "plugins/notification/wecom/CHANGELOG.md",
+      "updatedAt": "2026-12-29",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.7.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
           "version": "1.0.0",
-          "date": "2026-12-25",
+          "date": "2026-12-29",
           "notes": [
-            "首次发布微信 ClawBot (iLink) 通知渠道，支持控制台全局与各工作区独立配置。",
-            "支持二维码扫码绑定、长消息 UTF-8 安全分片、会话失效识别及发送异常状态提示。"
+            "首次发布企业微信群机器人通知渠道，支持控制台全局与各空间独立配置。",
+            "支持密钥加密隔离、带严重级别徽章的 Markdown 与纯文本推送，以及默认内网地址拦截保护。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.workflow.adapter.comfyui",
+      "title": "ComfyUI 生成式工作流适配器",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "workflow-integration",
+      "tags": [
+        "workflow",
+        "comfyui",
+        "adapter",
+        "external",
+        "media",
+        "ui-app"
+      ],
+      "domains": [
+        "workflow.provider"
+      ],
+      "contracts": [
+        "aboard.workflow-provider/1"
+      ],
+      "summary": "连接本地或反向代理部署的 ComfyUI 服务，通过节点图模板与动态参数内省生成标准表单，支持队列提交、进度追踪、任务取消、结构化媒体产出及隔离式队列画廊面板。",
+      "license": "Apache-2.0",
+      "path": "plugins/workflow/comfyui-adapter",
+      "readme": "plugins/workflow/comfyui-adapter/README.md",
+      "changelog": "plugins/workflow/comfyui-adapter/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "首发版本支持声明式 ComfyUI 节点图模板离线校验、连通探测与节点参数动态内省。",
+            "支持参数安全注入、队列提交、运行状态与历史合并查询、排队删除与运行中断取消，以及脱敏媒体产出映射。",
+            "内置离线隔离式队列与作品画廊面板，支持主题同步与实时运行事件展示。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.workflow.adapter.coze",
+      "title": "Coze 工作流适配器",
+      "version": "1.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "workflow-integration",
+      "tags": [
+        "workflow",
+        "coze",
+        "adapter",
+        "external",
+        "streaming",
+        "hitl"
+      ],
+      "domains": [
+        "workflow.provider"
+      ],
+      "contracts": [
+        "aboard.workflow-provider/1"
+      ],
+      "summary": "连接 Coze 开放平台或自托管 Coze Studio 工作流，支持目录发现、参数表单自动转换、同步/异步/流式执行、历史记录查询与人工中断恢复。",
+      "license": "Apache-2.0",
+      "path": "plugins/workflow/coze-adapter",
+      "readme": "plugins/workflow/coze-adapter/README.md",
+      "changelog": "plugins/workflow/coze-adapter/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "首发版本支持连接 Coze 开放平台与自托管 Coze Studio，提供工作流列表、详情查询与参数表单自动转换。",
+            "支持同步、异步及流式运行模式，实时推送节点事件进度，并在遇到人工交互中断时生成待办确认表单与恢复执行。",
+            "支持运行状态回查、执行历史列表、预设工作流回退清单，以及统一的内网拦截、代理支持、凭据脱敏与不确定结果保护。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.workflow.adapter.dify",
+      "title": "Dify 外部工作流适配器",
+      "version": "2.0.0",
+      "format": "aboard.plugin.v2",
+      "category": "workflow-integration",
+      "tags": [
+        "workflow",
+        "dify",
+        "adapter",
+        "external"
+      ],
+      "domains": [
+        "workflow.provider"
+      ],
+      "contracts": [
+        "aboard.workflow-provider/1"
+      ],
+      "summary": "连接已发布的 Dify 工作流应用，自动转换应用输入表单，支持按版本运行、流式进度推送、执行历史查询与任务停止，并在远端状态不明确时安全保留关联线索。",
+      "license": "Apache-2.0",
+      "path": "plugins/workflow/dify-adapter",
+      "readme": "plugins/workflow/dify-adapter/README.md",
+      "changelog": "plugins/workflow/dify-adapter/CHANGELOG.md",
+      "updatedAt": "2026-12-30",
+      "compatibility": {
+        "pluginFormat": "aboard.plugin.v2",
+        "platformSdk": "v2.11.0"
+      },
+      "platforms": [
+        "windows-amd64",
+        "linux-amd64",
+        "linux-arm64",
+        "darwin-arm64",
+        "darwin-amd64"
+      ],
+      "versions": [
+        {
+          "version": "2.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "升级为标准外部工作流服务，由空间凭据保险箱独立管理应用密钥，提供离线连接校验与连通性检测。",
+            "内置 Dify 输入表单到标准表单结构的自动转换，支持单行文本、多行文本、数字、下拉选择等控件提示。",
+            "支持阻塞与流式实时进度推送、按发布版本运行、统一游标分页的执行历史查询以及按任务标识停止执行。",
+            "切换为共享出网安全边界与敏感信息脱敏机制，在网络中断、异常响应或标识冲突时严格保留未知状态且不自动重发。"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": [
+            "新增 Dify 应用信息、输入参数、运行记录与结果查询。",
+            "支持执行已发布工作流、按工作流版本标识发起运行、汇总事件进度及按任务标识停止。",
+            "限制目标地址与响应大小，保留不确定的执行结果，不自动重发请求。"
           ]
         }
       ]
@@ -876,42 +1745,73 @@
     {
       "id": "aboard.workflow.adapter.n8n",
       "title": "n8n 外部工作流适配器",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "format": "aboard.plugin.v2",
       "category": "workflow-integration",
       "tags": [
         "workflow",
         "n8n",
         "adapter",
+        "webhook",
         "external"
       ],
-      "domains": [],
-      "contracts": [
-        "aboard.tool/2"
+      "domains": [
+        "workflow.provider"
       ],
-      "summary": "连接预先核准的 n8n 外部工作流，提供发布状态检查、受控订单派发与只读执行查询，并执行严格的来源与请求头安全隔离。",
+      "contracts": [
+        "aboard.workflow-provider/1"
+      ],
+      "summary": "浏览 n8n 工作流与执行历史，查看发布版本与 Webhook 触发地址，通过幂等键安全发起异步触发、查询脱敏结果并取消活动执行。",
       "license": "Apache-2.0",
       "path": "plugins/workflow/n8n-adapter",
       "readme": "plugins/workflow/n8n-adapter/README.md",
       "changelog": "plugins/workflow/n8n-adapter/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-30",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.11.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "2.0.0",
+          "date": "2026-12-30",
+          "notes": [
+            "升级为标准外部工作流服务，由空间凭据保险箱独立保管 API Key 与 Webhook 密钥，提供离线连接校验与连通性测试。",
+            "新增执行取消能力，支持调用远端取消接口并在结果未明确确认时严格保留未知状态。",
+            "统一执行详情顶层错误摘要与已取消状态映射，自动剥离 Webhook 回显中的敏感请求头。",
+            "切换为共享出网安全边界，统一防御私网地址访问、DNS 重绑定与自动重定向。"
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-29",
+          "notes": [
+            "新增工作流与执行记录的分页查询，支持按名称、启用状态、所属工作流和执行状态筛选。",
+            "仅使用明确标注且一致的执行编号，忽略业务对象编号。支持在画布中选择已授权的空间连接。"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-27",
+          "notes": [
+            "全面升级为通用生产级 n8n 适配器，移除旧版固定订单字段限制，提供工作流巡检、任意结构化载荷 Webhook 触发与执行结果查询三个标准动作。",
+            "支持嵌套对象与扩展消息帧上限，允许携带幂等键、白名单自定义请求头与可选版本一致性预检。",
+            "新增完整私网与内网地址访问拦截（默认仅开放可公网路由的 HTTPS 端点，本地回环测试须显式开启）、无重定向约束、不确定结果保护及错误摘要密钥脱敏。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布 n8n 外部工作流适配器，支持发布版本校验、受控订单派发与只读执行状态查询。",
-            "内置来源与回环地址限制、请求头隔离及严格金额/结构校验，支持 Windows 与 Linux 双平台。"
+            "首次发布 n8n 外部工作流适配器，支持发布版本校验、受控派发与只读执行状态查询。",
+            "内置来源与回环地址限制、请求头隔离及严格结构校验。"
           ]
         }
       ]
@@ -919,12 +1819,14 @@
     {
       "id": "aboard.workflow.converter.dsl",
       "title": "工作流迁移与模板合并工具",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "format": "aboard.plugin.v2",
       "category": "workflow-integration",
       "tags": [
         "workflow",
         "dsl",
+        "dify",
+        "n8n",
         "converter",
         "template",
         "merge"
@@ -933,29 +1835,53 @@
       "contracts": [
         "aboard.tool/2"
       ],
-      "summary": "离线将 Dify、Coze、n8n、Langflow 等外部工作流转换为本机流程草案并自动剥离敏感凭据，同时支持工作区模板的三方差异合并。",
+      "summary": "将 Dify（JSON/YAML）和 n8n（JSON）导出文件转换为工作流草稿，保留可转换的复合判断，提示未绑定动作，对无法还原的流程阻止发布。支持空间模板三方合并预览。",
       "license": "Apache-2.0",
       "path": "plugins/workflow/dsl-converter",
       "readme": "plugins/workflow/dsl-converter/README.md",
       "changelog": "plugins/workflow/dsl-converter/CHANGELOG.md",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "compatibility": {
         "pluginFormat": "aboard.plugin.v2",
-        "platformSdk": "v2.5.0"
+        "platformSdk": "v2.11.0"
       },
       "platforms": [
         "windows-amd64",
         "linux-amd64",
+        "linux-arm64",
         "darwin-arm64",
         "darwin-amd64"
       ],
       "versions": [
         {
+          "version": "1.2.0",
+          "date": "2026-12-31",
+          "notes": [
+            "统一迁移至共享工作流解析与脱敏基础库，移除重复的 YAML 子集解析器、凭据剥离逻辑与工作流静态校验实现，并对齐统一转换报告结构与输出校验。",
+            "保留模板三方合并预览动作以兼容现有空间模板更新入口，并在说明文档中明确工作流离线转换与模板合并的职责边界。"
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-29",
+          "notes": [
+            "保留多条件的判断顺序和短路行为。提示缺少的动作绑定，阻止发布无法保真转换的逻辑。"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-27",
+          "notes": [
+            "升级为真实 Dify（JSON 与 YAML）及 n8n 导出工作流解析器，输出严格符合内置编排内核校验规则的可执行有向无环图，全面移除已退役的旧节点映射表。",
+            "自动识别并折叠扇出分支为并发节点，支持循环迭代、条件分支、人工审批、知识检索、智能体调用、工具调用与外发通知节点映射。",
+            "新增结构化迁移告警与不支持节点清单（附具体改造建议）、环路检测失败关闭、凭据路径自动剥离，并将帧上限与模板合并上限同步扩展至生产容量。"
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-25",
           "notes": [
-            "首次发布工作流迁移与模板合并工具，支持 Dify、Coze、n8n、Langflow 工作流节点映射预览与敏感凭据自动剥离。",
-            "支持可移植模板的三方合并与冲突标注，自动剔除凭据、授权与运行态信息。"
+            "首次发布工作流迁移与模板合并工具，支持外部工作流节点映射预览、敏感凭据剥离与可移植模板三方合并。"
           ]
         }
       ]
@@ -989,13 +1915,16 @@
     {
       "id": "aboard.pack.knowledge-local",
       "title": "本地文档知识库标准套装",
-      "summary": "一键配齐常见文档解析、词项索引与中文精确引用检索能力。",
+      "summary": "一键配齐常见文档解析、词项索引与中文精确引用检索能力，并可选加装语义/标题分块、离线与网关重排及 Wiki/大纲树非分块派生索引阅读器。",
       "category": "knowledge-capability",
       "tags": [
         "knowledge",
         "pack",
         "retrieval",
-        "local"
+        "local",
+        "chunker",
+        "rerank",
+        "wiki"
       ],
       "slots": [
         {
@@ -1024,6 +1953,9 @@
           "multi": false,
           "defaultPlugins": [
             "aboard.knowledge.index.attachment"
+          ],
+          "optionalPlugins": [
+            "aboard.knowledge.index.wiki-tree"
           ]
         },
         {
@@ -1036,13 +1968,68 @@
           "defaultPlugins": [
             "aboard.knowledge.retrieval.terms"
           ]
+        },
+        {
+          "id": "chunker",
+          "label": "语义与标题分块层",
+          "domain": "knowledge.chunker",
+          "contract": "aboard.knowledge-runtime/1",
+          "role": "optional",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.knowledge.chunker.semantic"
+          ]
+        },
+        {
+          "id": "rerank",
+          "label": "候选结果重排层",
+          "domain": "knowledge.rerank",
+          "contract": "aboard.knowledge-runtime/1",
+          "role": "optional",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.knowledge.rerank.gateway"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.pack.knowledge-providers",
+      "title": "外部知识库引擎与双域联动套装",
+      "summary": "一键配齐标准外部知识库提供方（RAGFlow、Dify 双域引擎与 MaxKB Clean-Room 适配器），支持目录浏览、混合检索、隔离式解析视图与工作流中介联动。",
+      "category": "knowledge-capability",
+      "tags": [
+        "knowledge",
+        "provider",
+        "pack",
+        "ragflow",
+        "dify",
+        "maxkb"
+      ],
+      "slots": [
+        {
+          "id": "providers",
+          "label": "标准知识库提供方",
+          "domain": "knowledge.provider",
+          "contract": "aboard.knowledge-provider/1",
+          "role": "recommended",
+          "multi": true,
+          "defaultPlugins": [
+            "aboard.knowledge.provider.ragflow",
+            "aboard.knowledge.provider.dify",
+            "aboard.knowledge.provider.maxkb"
+          ],
+          "optionalPlugins": [
+            "aboard.knowledge.provider.sag-wiki",
+            "aboard.knowledge.provider.qdrant-local"
+          ]
         }
       ]
     },
     {
       "id": "aboard.pack.notification-channels",
       "title": "官方外发通知渠道套装",
-      "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持全局与各工作区独立配置。",
+      "summary": "一键配齐通用 JSON Webhook、SMTP 邮件与飞书、微信 ClawBot (iLink)、QQ 机器人官方外发通知渠道，支持全局与各空间独立配置。",
       "category": "notification-channel",
       "tags": [
         "notification",
@@ -1078,6 +2065,117 @@
           "optionalPlugins": [
             "aboard.notify.wechat-clawbot",
             "aboard.notify.qqbot"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.pack.workflow-adapters",
+      "title": "外部工作流平台适配器套装",
+      "summary": "一键配齐多平台外部工作流适配器（Dify、n8n、Coze Studio 与 ComfyUI），支持参数表单自动生成、流式进度推送、人工确认中断恢复与生成式媒体产出联动。",
+      "category": "workflow-integration",
+      "tags": [
+        "workflow",
+        "provider",
+        "pack",
+        "dify",
+        "n8n",
+        "coze",
+        "comfyui"
+      ],
+      "slots": [
+        {
+          "id": "providers",
+          "label": "外部工作流提供方",
+          "domain": "workflow.provider",
+          "contract": "aboard.workflow-provider/1",
+          "role": "recommended",
+          "multi": true,
+          "defaultPlugins": [
+            "aboard.workflow.adapter.dify",
+            "aboard.workflow.adapter.n8n",
+            "aboard.workflow.adapter.coze",
+            "aboard.workflow.adapter.comfyui"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aboard.pack.workflow-ecosystem-starters",
+      "title": "工作流生态联动起步套装",
+      "summary": "一键配齐主流外部工作流引擎适配器（n8n、Dify、Coze、ComfyUI），并按需选装工作流 DSL 迁移构建器、知识库提供方与通知推送通道（搭配 aboard.workflow.converter.dsl 可完成静态 DSL 转换），开箱支持 workflow/2 工作流提供方调用节点与跨系统自动化编排。",
+      "category": "workflow-integration",
+      "tags": [
+        "workflow",
+        "ecosystem",
+        "starter",
+        "provider",
+        "n8n",
+        "dify",
+        "coze",
+        "comfyui",
+        "pack"
+      ],
+      "slots": [
+        {
+          "id": "workflow-providers",
+          "label": "外部工作流引擎提供方",
+          "domain": "workflow.provider",
+          "contract": "aboard.workflow-provider/1",
+          "role": "recommended",
+          "multi": true,
+          "defaultPlugins": [
+            "aboard.workflow.adapter.n8n",
+            "aboard.workflow.adapter.dify"
+          ],
+          "optionalPlugins": [
+            "aboard.workflow.adapter.coze",
+            "aboard.workflow.adapter.comfyui"
+          ]
+        },
+        {
+          "id": "dsl-migration",
+          "label": "工作流 DSL 迁移构建器",
+          "domain": "workspace.builder",
+          "contract": "aboard.workspace-builder/1",
+          "role": "optional",
+          "multi": false,
+          "defaultPlugins": [
+            "aboard.builder.dsl-migrator"
+          ]
+        },
+        {
+          "id": "knowledge-connectors",
+          "label": "外部与托管本地知识库联动",
+          "domain": "knowledge.provider",
+          "contract": "aboard.knowledge-provider/1",
+          "role": "optional",
+          "multi": true,
+          "defaultPlugins": [
+            "aboard.knowledge.provider.ragflow",
+            "aboard.knowledge.provider.maxkb"
+          ],
+          "optionalPlugins": [
+            "aboard.knowledge.provider.sag-wiki",
+            "aboard.knowledge.provider.qdrant-local"
+          ]
+        },
+        {
+          "id": "notification-channels",
+          "label": "执行结果与告警推送通道",
+          "domain": "notification.channel",
+          "contract": "aboard.notification-channel/1",
+          "role": "optional",
+          "multi": true,
+          "defaultPlugins": [
+            "aboard.notify.webhook"
+          ],
+          "optionalPlugins": [
+            "aboard.notify.feishu",
+            "aboard.notify.dingtalk",
+            "aboard.notify.wecom",
+            "aboard.notify.email",
+            "aboard.notify.telegram"
           ]
         }
       ]

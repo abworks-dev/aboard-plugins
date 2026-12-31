@@ -1,12 +1,13 @@
 """Unit tests for tools/plugin_ctl.py static guards, market generation, and immutable release ledger."""
 
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import sys
 
@@ -407,6 +408,12 @@ class PluginCtlGuardTests(unittest.TestCase):
         self.assertEqual(notify_scope["plugins"], ["notification/webhook"])
         self.assertEqual(notify_scope["buildPlugins"], ["notification/webhook"])
 
+        # Single Workspace Builder plugin PR only rebuilds that plugin.
+        builder_scope = plugin_ctl.classify_changed_paths(["plugins/builder/dsl-migrator/main.go"], records)
+        self.assertEqual(builder_scope["mode"], "subset")
+        self.assertEqual(builder_scope["plugins"], ["builder/dsl-migrator"])
+        self.assertEqual(builder_scope["buildPlugins"], ["builder/dsl-migrator"])
+
         # Shared SDK/tools/workflow change forces full rebuild.
         sdk_scope = plugin_ctl.classify_changed_paths(["sdk/sdk-locks.json"], records)
         self.assertEqual(sdk_scope["mode"], "all")
@@ -420,13 +427,30 @@ class PluginCtlGuardTests(unittest.TestCase):
         self.assertEqual(bundle["mode"], "all")
         self.assertEqual(len(bundle["buildPlugins"]), len(records))
 
-        single = plugin_ctl.resolve_release_tag_scope("aboard.knowledge.source.pdf-v1.0.1", records, packs=packs)
+        versions = {r["id"]: r["version"] for r in records}
+        single = plugin_ctl.resolve_release_tag_scope(
+            "aboard.knowledge.source.pdf-v" + versions["aboard.knowledge.source.pdf"], records, packs=packs
+        )
         self.assertEqual(single["mode"], "subset")
         self.assertEqual(single["buildPlugins"], ["knowledge/source-pdf"])
 
-        single_notify = plugin_ctl.resolve_release_tag_scope("aboard.notify.webhook-v1.0.0", records, packs=packs)
+        single_notify = plugin_ctl.resolve_release_tag_scope(
+            "aboard.notify.webhook-v" + versions["aboard.notify.webhook"], records, packs=packs
+        )
         self.assertEqual(single_notify["mode"], "subset")
         self.assertEqual(single_notify["buildPlugins"], ["notification/webhook"])
+
+        single_builder = plugin_ctl.resolve_release_tag_scope(
+            "aboard.builder.dsl-migrator-v" + versions["aboard.builder.dsl-migrator"], records, packs=packs
+        )
+        self.assertEqual(single_builder["mode"], "subset")
+        self.assertEqual(single_builder["buildPlugins"], ["builder/dsl-migrator"])
+
+        single_mcp_builder = plugin_ctl.resolve_release_tag_scope(
+            "aboard.builder.mcp-reverse-v" + versions["aboard.builder.mcp-reverse"], records, packs=packs
+        )
+        self.assertEqual(single_mcp_builder["mode"], "subset")
+        self.assertEqual(single_mcp_builder["buildPlugins"], ["builder/mcp-reverse"])
 
         pack_notify = plugin_ctl.resolve_release_tag_scope("aboard.pack.notification-channels-v1.0.0", records, packs=packs)
         self.assertEqual(pack_notify["mode"], "subset")
@@ -519,6 +543,69 @@ class PluginCtlGuardTests(unittest.TestCase):
             kn_manifest_path.write_text(plugin_ctl.format_json(kn_doc), encoding="utf-8")
             with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid domain entry"):
                 plugin_ctl.load_and_validate_plugins(root)
+
+    def test_workspace_builder_domain_console_scope_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            pdir = root / "plugins/builder/dsl-migrator"
+            pdir.mkdir(parents=True)
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/builder/dsl-migrator\n\ngo 1.27.2\n",
+                encoding="utf-8",
+            )
+            (pdir / "README.md").write_text("# DSL Migrator\n", encoding="utf-8")
+            (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-29\n\n- 首发。\n", encoding="utf-8")
+            (pdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "DSL 迁移引擎",
+                        "summary": "确定性迁移工作区构建引擎。",
+                        "category": "workspace-builder",
+                        "tags": ["builder", "dsl"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["builder"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.7.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            manifest_path = pdir / "manifest.json"
+            base_manifest = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.builder.dsl-migrator",
+                "version": "1.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/builder/dsl-migrator",
+                "license": "Apache-2.0",
+                "permissions": {"network": False},
+                "domains": [
+                    {
+                        "id": "workspace.builder",
+                        "label": "Workspace Builder Engine",
+                        "contract": "aboard.workspace-builder/1",
+                        "scope": "console",
+                    }
+                ],
+            }
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            records = plugin_ctl.load_and_validate_plugins(root)
+            self.assertIn("aboard.builder.dsl-migrator", {r["id"] for r in records})
+
+            # Missing scope on workspace-builder domain must fail closed.
+            missing_scope = json.loads(json.dumps(base_manifest))
+            missing_scope["domains"][0].pop("scope")
+            manifest_path.write_text(plugin_ctl.format_json(missing_scope), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must declare exactly id, label, contract, and scope"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Non-console scope must fail closed in v1.
+            for bad_scope_val in ("workspace", "both", "global"):
+                bad_scope = json.loads(json.dumps(base_manifest))
+                bad_scope["domains"][0]["scope"] = bad_scope_val
+                manifest_path.write_text(plugin_ctl.format_json(bad_scope), encoding="utf-8")
+                with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid workspace builder domain scope"):
+                    plugin_ctl.load_and_validate_plugins(root)
 
     def _add_synthetic_plugin(
         self,
@@ -689,15 +776,30 @@ class PluginCtlGuardTests(unittest.TestCase):
             [
                 "aboard.pack.agent-workflow-suite",
                 "aboard.pack.knowledge-local",
+                "aboard.pack.knowledge-providers",
                 "aboard.pack.notification-channels",
+                "aboard.pack.workflow-adapters",
+                "aboard.pack.workflow-ecosystem-starters",
             ],
         )
         market = json.loads((REPO_ROOT / "market.json").read_text(encoding="utf-8"))
         self.assertEqual(market["packs"], packs)
         by_id = {p["id"]: p for p in packs}
         self.assertEqual(
+            [s["id"] for s in by_id["aboard.pack.workflow-adapters"]["slots"]],
+            ["providers"],
+        )
+        self.assertEqual(
+            [s["id"] for s in by_id["aboard.pack.workflow-ecosystem-starters"]["slots"]],
+            ["workflow-providers", "dsl-migration", "knowledge-connectors", "notification-channels"],
+        )
+        self.assertEqual(
             [s["id"] for s in by_id["aboard.pack.knowledge-local"]["slots"]],
-            ["source", "index", "retrieval"],
+            ["source", "index", "retrieval", "chunker", "rerank"],
+        )
+        self.assertEqual(
+            [s["id"] for s in by_id["aboard.pack.knowledge-providers"]["slots"]],
+            ["providers"],
         )
         self.assertEqual(
             [s["id"] for s in by_id["aboard.pack.agent-workflow-suite"]["slots"]],
@@ -1015,46 +1117,50 @@ class PluginCtlGuardTests(unittest.TestCase):
                 )
             self.assertFalse(out_yanked.exists())
 
-            # 6. CLI `export-offline-pack` returns non-zero cleanly against real repo when archives are missing.
+            # 6. A release candidate may not have a ledger entry yet. Exercise
+            # both rejection paths with a controlled ledger and no archives.
+            ledger["yanked"] = []
+            ledger_path.write_text(plugin_ctl.format_json(ledger), encoding="utf-8")
             empty_archives = Path(tmp) / "empty-archives"
             empty_archives.mkdir()
             cli_out = Path(tmp) / "cli-out"
             stderr_buf = io.StringIO()
-            with redirect_stderr(stderr_buf):
-                rc = plugin_ctl.main(
-                    [
-                        "export-offline-pack",
-                        "--pack",
-                        "aboard.pack.knowledge-local",
-                        "--platform",
-                        "windows-amd64",
-                        "--archives-dir",
-                        str(empty_archives),
-                        "--out",
-                        str(cli_out),
-                    ]
-                )
+            args = [
+                "export-offline-pack", "--pack", "aboard.pack.knowledge-test",
+                "--platform", "windows-amd64", "--archives-dir", str(empty_archives), "--out", str(cli_out),
+            ]
+            with patch.object(plugin_ctl, "REPO_ROOT", root), redirect_stderr(stderr_buf):
+                rc = plugin_ctl.main(args)
             self.assertEqual(rc, 1)
             self.assertIn("missing required archive", stderr_buf.getvalue())
             self.assertFalse(cli_out.exists())
 
-    def test_four_platforms_and_v250_sdk_accepted_and_unknown_platform_rejected(self):
+            ledger["packages"] = [p for p in ledger["packages"] if p["archive"] != target_name]
+            ledger_path.write_text(plugin_ctl.format_json(ledger), encoding="utf-8")
+            stderr_buf = io.StringIO()
+            with patch.object(plugin_ctl, "REPO_ROOT", root), redirect_stderr(stderr_buf):
+                rc = plugin_ctl.main(args)
+            self.assertEqual(rc, 1)
+            self.assertIn("missing release/plugins.json entry", stderr_buf.getvalue())
+            self.assertFalse(cli_out.exists())
+
+    def test_five_platforms_and_v260_sdk_accepted_and_unknown_platform_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._make_synthetic_repo(root)
             meta_path = root / "plugins/knowledge/source-txt/plugin.meta.json"
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            meta["platforms"] = ["windows-amd64", "linux-amd64", "darwin-arm64", "darwin-amd64"]
-            meta["compatibility"]["platformSdk"] = "v2.5.0"
+            meta["platforms"] = ["windows-amd64", "linux-amd64", "linux-arm64", "darwin-arm64", "darwin-amd64"]
+            meta["compatibility"]["platformSdk"] = "v2.6.0"
             meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
             records = plugin_ctl.load_and_validate_plugins(root)
             self.assertEqual(len(records), 1)
             self.assertEqual(
                 records[0]["platforms"],
-                ["windows-amd64", "linux-amd64", "darwin-arm64", "darwin-amd64"],
+                ["windows-amd64", "linux-amd64", "linux-arm64", "darwin-arm64", "darwin-amd64"],
             )
-            self.assertEqual(records[0]["compatibility"]["platformSdk"], "v2.5.0")
+            self.assertEqual(records[0]["compatibility"]["platformSdk"], "v2.6.0")
 
             meta["platforms"] = ["windows-amd64", "freebsd-amd64"]
             meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -1170,6 +1276,7 @@ class PluginCtlGuardTests(unittest.TestCase):
             ("darwin-arm64", True),
             ("darwin-amd64", True),
             ("linux-amd64", True),
+            ("linux-arm64", True),
             ("windows-amd64", False),
         ):
             with self.subTest(platform=platform):
@@ -1199,6 +1306,999 @@ class PluginCtlGuardTests(unittest.TestCase):
                         chmod_mock.assert_called_once_with(0o700)
                     else:
                         chmod_mock.assert_not_called()
+
+    def test_update_release_ledger_append_missing_only_preserves_immutable_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger_dir = root / "release"
+            ledger_dir.mkdir()
+            existing_win = {
+                "id": "aboard.knowledge.source.txt",
+                "version": "1.0.0",
+                "platform": "windows-amd64",
+                "releaseTag": "v2.0.0",
+                "archive": "aboard.knowledge.source.txt-1.0.0-windows-amd64.zip",
+                "sha256": "1" * 64,
+                "size": 1024,
+                "workerSha256": "2" * 64,
+            }
+            (ledger_dir / "plugins.json").write_text(
+                plugin_ctl.format_json({"version": 1, "packages": [existing_win]}),
+                encoding="utf-8",
+            )
+            rebuilt_win_different = {
+                "id": "aboard.knowledge.source.txt",
+                "version": "1.0.0",
+                "platform": "windows-amd64",
+                "archive": "aboard.knowledge.source.txt-1.0.0-windows-amd64.zip",
+                "sha256": "9" * 64,
+                "size": 2048,
+                "workerSha256": "8" * 64,
+            }
+            new_darwin = {
+                "id": "aboard.knowledge.source.txt",
+                "version": "1.0.0",
+                "platform": "darwin-arm64",
+                "archive": "aboard.knowledge.source.txt-1.0.0-darwin-arm64.zip",
+                "sha256": "3" * 64,
+                "size": 1500,
+                "workerSha256": "4" * 64,
+            }
+
+            # Default mode must still reject mutating an existing immutable entry.
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "immutable release ledger violation"):
+                plugin_ctl.update_release_ledger(
+                    [rebuilt_win_different, new_darwin],
+                    "v2.1.0",
+                    replace_unreleased=False,
+                    append_missing_only=False,
+                    repo_root=root,
+                )
+
+            # append_missing_only=True preserves existing v2.0.0 entry verbatim and appends only missing darwin-arm64.
+            recorded = plugin_ctl.update_release_ledger(
+                [rebuilt_win_different, new_darwin],
+                "v2.1.0",
+                append_missing_only=True,
+                repo_root=root,
+            )
+            self.assertEqual(len(recorded), 1)
+            self.assertEqual(recorded[0]["platform"], "darwin-arm64")
+            self.assertEqual(recorded[0]["releaseTag"], "v2.1.0")
+
+            doc = json.loads((ledger_dir / "plugins.json").read_text(encoding="utf-8"))
+            by_plat = {p["platform"]: p for p in doc["packages"]}
+            self.assertEqual(by_plat["windows-amd64"], existing_win)
+            self.assertEqual(by_plat["darwin-arm64"]["sha256"], "3" * 64)
+
+            # verify_built_against_ledger with allow_prior_tags=True verifies new tag strictly while honoring prior tag.
+            matched = plugin_ctl.verify_built_against_ledger(
+                [rebuilt_win_different, new_darwin],
+                "v2.1.0",
+                repo_root=root,
+                allow_prior_tags=True,
+            )
+            self.assertEqual([m["platform"] for m in matched], ["darwin-arm64"])
+
+            # Mutating the new tag digest must still fail closed.
+            tampered_darwin = dict(new_darwin, sha256="f" * 64)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "differs from signed release/plugins.json"):
+                plugin_ctl.verify_built_against_ledger(
+                    [rebuilt_win_different, tampered_darwin],
+                    "v2.1.0",
+                    repo_root=root,
+                    allow_prior_tags=True,
+                )
+
+    def test_connector_category_v280_connector_daemon_and_sdk_lock_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+
+            # Register synthetic connector SDK v1.0.0 in sdk/sdk-locks.json
+            fake_conn_sdk = b"synthetic-connector-sdk-bytes"
+            (root / "sdk/pluginsdk-connector-v1.0.0.zip").write_bytes(fake_conn_sdk)
+            lock_path = root / "sdk/sdk-locks.json"
+            lock_doc = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock_doc["sdks"]["connector"] = {
+                "module": "github.com/abworks-dev/aboard-host/pluginsdk/connector",
+                "version": "v1.0.0",
+                "archive": "sdk/pluginsdk-connector-v1.0.0.zip",
+                "sha256": plugin_ctl.sha256_bytes(fake_conn_sdk),
+                "size": len(fake_conn_sdk),
+            }
+            lock_path.write_text(plugin_ctl.format_json(lock_doc), encoding="utf-8")
+
+            pdir = root / "plugins/connector/sample-relay"
+            (pdir / "ui").mkdir(parents=True)
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/connector/sample-relay\n\n"
+                "go 1.27.2\n\n"
+                "require (\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/connector v1.0.0\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/v2 v2.8.0\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            (pdir / "README.md").write_text("# Sample Relay\n", encoding="utf-8")
+            (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-30\n\n- 首发。\n", encoding="utf-8")
+            (pdir / "ui/index.html").write_text("<main><h1>Inbox</h1></main>\n", encoding="utf-8")
+            (pdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "示例连接器",
+                        "summary": "用于校验连接器分类与守护清单约束。",
+                        "category": "connector",
+                        "tags": ["connector", "daemon", "webhook"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["platform", "connector"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.8.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            base_manifest = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.connector.sample-relay",
+                "version": "1.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/connector/sample-relay",
+                "license": "Apache-2.0",
+                "permissions": {"storage": ["kv"], "network": True},
+                "domains": [
+                    {"id": "connector.daemon", "label": "Daemon", "contract": "aboard.connector-daemon/1"},
+                    {"id": "connector.webhook", "label": "Webhook", "contract": "aboard.connector-webhook/1"},
+                ],
+                "connectorDaemon": {
+                    "heartbeatIntervalMs": 15000,
+                    "maxEventBytes": 32768,
+                    "maxEventsPerMinute": 60,
+                    "declaredTopics": ["connector.message.received", "plugin.custom.relay_status"],
+                    "requiredSecretKeys": ["relay_token"],
+                    "supportsActionDispatch": True,
+                },
+                "uiApp": {
+                    "title": "Inbox",
+                    "entry": "ui/index.html",
+                    "allowedActions": ["relay.inbox.list"],
+                },
+                "actions": [
+                    {
+                        "id": "relay.inbox.list",
+                        "label": "List",
+                        "scope": "workspace",
+                        "input": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+                        "output": {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False},
+                    }
+                ],
+            }
+            manifest_path = pdir / "manifest.json"
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+
+            sdks = plugin_ctl.validate_repo_independence(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+            rec = next(r for r in records if r["id"] == "aboard.connector.sample-relay")
+            self.assertEqual(rec["category"], "connector")
+            self.assertEqual(rec["compatibility"]["platformSdk"], "v2.8.0")
+            self.assertEqual(
+                rec["contracts"],
+                ["aboard.connector-daemon/1", "aboard.connector-webhook/1", "aboard.tool/2"],
+            )
+
+            # Workspace-only connector domain must reject explicit scope.
+            bad_scope = json.loads(json.dumps(base_manifest))
+            bad_scope["domains"][0]["scope"] = "workspace"
+            manifest_path.write_text(plugin_ctl.format_json(bad_scope), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid domain entry"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Missing connectorDaemon when aboard.connector-daemon/1 is declared must fail closed.
+            missing_cd = json.loads(json.dumps(base_manifest))
+            missing_cd.pop("connectorDaemon")
+            manifest_path.write_text(plugin_ctl.format_json(missing_cd), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must provide a connectorDaemon object"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Disallowed topic namespace in connectorDaemon must fail closed.
+            bad_topic = json.loads(json.dumps(base_manifest))
+            bad_topic["connectorDaemon"]["declaredTopics"] = ["workspace.records.created"]
+            manifest_path.write_text(plugin_ctl.format_json(bad_topic), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must stay under connector.message"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # connectorDaemon without connector-daemon domain must fail closed.
+            extra_cd = json.loads(json.dumps(base_manifest))
+            extra_cd["domains"] = [extra_cd["domains"][1]]
+            manifest_path.write_text(plugin_ctl.format_json(extra_cd), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "connectorDaemon is forbidden"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Mismatched connector SDK pin in go.mod must fail validate_plugin_sdk_locks.
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/connector/sample-relay\n\ngo 1.27.2\n",
+                encoding="utf-8",
+            )
+            records = plugin_ctl.load_and_validate_plugins(root)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must pin locked connector SDK"):
+                plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+
+    def test_v290_connector_v110_and_declarative_data_permission_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+
+            fake_conn_sdk = b"synthetic-connector-sdk-v110-bytes"
+            (root / "sdk/pluginsdk-connector-v1.1.0.zip").write_bytes(fake_conn_sdk)
+            lock_path = root / "sdk/sdk-locks.json"
+            lock_doc = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock_doc["sdks"]["connector"] = {
+                "module": "github.com/abworks-dev/aboard-host/pluginsdk/connector",
+                "version": "v1.1.0",
+                "archive": "sdk/pluginsdk-connector-v1.1.0.zip",
+                "sha256": plugin_ctl.sha256_bytes(fake_conn_sdk),
+                "size": len(fake_conn_sdk),
+            }
+            lock_path.write_text(plugin_ctl.format_json(lock_doc), encoding="utf-8")
+
+            pdir = root / "plugins/connector/decl-relay"
+            pdir.mkdir(parents=True)
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/connector/decl-relay\n\n"
+                "go 1.27.2\n\n"
+                "require (\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/connector v1.1.0\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/v2 v2.9.0\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            (pdir / "README.md").write_text("# Decl Relay\n", encoding="utf-8")
+            (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-30\n\n- 首发。\n", encoding="utf-8")
+            (pdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "声明数据中继器",
+                        "summary": "验证 v2.9.0、connector v1.1.0 与 declarativeData 权限守卫。",
+                        "category": "connector",
+                        "tags": ["connector", "declarative"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["platform", "connector"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.9.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            base_manifest = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.connector.decl-relay",
+                "version": "1.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/connector/decl-relay",
+                "license": "Apache-2.0",
+                "permissions": {
+                    "storage": ["kv"],
+                    "network": True,
+                    "declarativeData": {"read": True, "writeCas": True, "mediaRead": False},
+                },
+                "domains": [
+                    {"id": "connector.daemon", "label": "Daemon", "contract": "aboard.connector-daemon/1"},
+                ],
+                "connectorDaemon": {
+                    "declaredTopics": ["connector.message.received"],
+                },
+            }
+            mpath = pdir / "manifest.json"
+            mpath.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+
+            sdks = plugin_ctl.validate_repo_independence(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+            rec = next(r for r in records if r["id"] == "aboard.connector.decl-relay")
+            self.assertEqual(rec["compatibility"]["platformSdk"], "v2.9.0")
+
+            # Empty declarativeData {} must fail closed.
+            bad_empty = json.loads(json.dumps(base_manifest))
+            bad_empty["permissions"]["declarativeData"] = {}
+            mpath.write_text(plugin_ctl.format_json(bad_empty), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must enable at least one capability"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # All-false declarativeData must fail closed.
+            bad_false = json.loads(json.dumps(base_manifest))
+            bad_false["permissions"]["declarativeData"] = {"read": False, "writeCas": False, "mediaRead": False}
+            mpath.write_text(plugin_ctl.format_json(bad_false), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must enable at least one capability"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Unknown key inside declarativeData must fail closed.
+            bad_key = json.loads(json.dumps(base_manifest))
+            bad_key["permissions"]["declarativeData"] = {"read": True, "admin": True}
+            mpath.write_text(plugin_ctl.format_json(bad_key), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid manifest.permissions.declarativeData"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Console-only plugin declaring declarativeData must fail closed.
+            cdir = root / "plugins/builder/console-decl"
+            cdir.mkdir(parents=True)
+            (cdir / "go.mod").write_text("module github.com/abworks-dev/aboard-plugins/plugins/builder/console-decl\n\ngo 1.27.2\n", encoding="utf-8")
+            (cdir / "README.md").write_text("# Console Builder\n", encoding="utf-8")
+            (cdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-30\n\n- 首发。\n", encoding="utf-8")
+            (cdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "控制台构建器",
+                        "summary": "验证控制台专用插件禁止声明 declarativeData。",
+                        "category": "workspace-builder",
+                        "tags": ["builder"],
+                        "platforms": ["windows-amd64"],
+                        "build": {"entry": ".", "sdks": [], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.9.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (cdir / "manifest.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "format": "aboard.plugin.v2",
+                        "id": "aboard.builder.console-decl",
+                        "version": "1.0.0",
+                        "publisher": "aboard",
+                        "source": "github.com/abworks-dev/aboard-plugins/plugins/builder/console-decl",
+                        "license": "Apache-2.0",
+                        "permissions": {"declarativeData": {"read": True}},
+                        "domains": [
+                            {
+                                "id": "workspace.builder",
+                                "label": "Builder",
+                                "contract": "aboard.workspace-builder/1",
+                                "scope": "console",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            mpath.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "console-only plugin cannot declare"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+    def test_workflow_provider_domain_v2100_ui_app_and_sdk_lock_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+
+            fake_wp_sdk = b"synthetic-workflow-provider-sdk-bytes"
+            (root / "sdk/pluginsdk-workflowprovider-v1.0.0.zip").write_bytes(fake_wp_sdk)
+            lock_path = root / "sdk/sdk-locks.json"
+            lock_doc = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock_doc["sdks"]["workflow-provider"] = {
+                "module": "github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider",
+                "version": "v1.0.0",
+                "archive": "sdk/pluginsdk-workflowprovider-v1.0.0.zip",
+                "sha256": plugin_ctl.sha256_bytes(fake_wp_sdk),
+                "size": len(fake_wp_sdk),
+            }
+            lock_path.write_text(plugin_ctl.format_json(lock_doc), encoding="utf-8")
+
+            pdir = root / "plugins/workflow/sample-provider"
+            (pdir / "ui").mkdir(parents=True)
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/workflow/sample-provider\n\n"
+                "go 1.27.2\n\n"
+                "require (\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/v2 v2.10.0\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/workflowprovider v1.0.0\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            (pdir / "README.md").write_text("# Sample Provider\n", encoding="utf-8")
+            (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [2.0.0] - 2026-12-30\n\n- 升级为标准外部工作流服务。\n", encoding="utf-8")
+            (pdir / "ui/index.html").write_text("<main><h1>Queue</h1></main>\n", encoding="utf-8")
+            (pdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "示例外部工作流服务",
+                        "summary": "用于校验外部工作流服务清单与依赖锁。",
+                        "category": "workflow-integration",
+                        "tags": ["workflow", "provider"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["platform", "workflow-provider"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.10.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            base_manifest = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.workflow.adapter.sample",
+                "version": "2.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/workflow/sample-provider",
+                "license": "Apache-2.0",
+                "maxFrameBytes": 4194304,
+                "permissions": {"network": True},
+                "domains": [
+                    {
+                        "id": "workflow.provider",
+                        "label": "示例外部工作流服务",
+                        "contract": "aboard.workflow-provider/1",
+                    }
+                ],
+                "uiApp": {
+                    "title": "队列视图",
+                    "entry": "ui/index.html",
+                    "allowedActions": [],
+                },
+            }
+            manifest_path = pdir / "manifest.json"
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+
+            sdks = plugin_ctl.validate_repo_independence(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+            rec = next(r for r in records if r["id"] == "aboard.workflow.adapter.sample")
+            self.assertEqual(rec["category"], "workflow-integration")
+            self.assertEqual(rec["compatibility"]["platformSdk"], "v2.10.0")
+            self.assertEqual(rec["contracts"], ["aboard.workflow-provider/1"])
+
+            # Workspace-only workflow.provider domain must omit scope (matches pluginsdk/v2).
+            bad_scope = json.loads(json.dumps(base_manifest))
+            bad_scope["domains"][0]["scope"] = "workspace"
+            manifest_path.write_text(plugin_ctl.format_json(bad_scope), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid domain entry"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Missing workflow-provider SDK pin in go.mod must fail validate_plugin_sdk_locks.
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/workflow/sample-provider\n\ngo 1.27.2\n",
+                encoding="utf-8",
+            )
+            records = plugin_ctl.load_and_validate_plugins(root)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must pin locked workflow-provider SDK"):
+                plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+
+    def test_workflow_provider_v110_shared_dsl_sdk_lock_for_tool_and_builder_plugins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+
+            fake_wp_sdk = b"synthetic-workflow-provider-v110-sdk-bytes"
+            (root / "sdk/pluginsdk-workflowprovider-v1.1.0.zip").write_bytes(fake_wp_sdk)
+            lock_path = root / "sdk/sdk-locks.json"
+            lock_doc = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock_doc["sdks"]["workflow-provider"] = {
+                "module": "github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider",
+                "version": "v1.1.0",
+                "archive": "sdk/pluginsdk-workflowprovider-v1.1.0.zip",
+                "sha256": plugin_ctl.sha256_bytes(fake_wp_sdk),
+                "size": len(fake_wp_sdk),
+            }
+            lock_path.write_text(plugin_ctl.format_json(lock_doc), encoding="utf-8")
+
+            cdir = root / "plugins/workflow/sample-converter"
+            cdir.mkdir(parents=True)
+            (cdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/workflow/sample-converter\n\n"
+                "go 1.27.2\n\n"
+                "require (\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/v2 v2.11.0\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/workflowprovider v1.1.0\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            (cdir / "README.md").write_text("# Sample Converter\n", encoding="utf-8")
+            (cdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.2.0] - 2026-12-31\n\n- 迁移至共享解析库。\n", encoding="utf-8")
+            (cdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "示例离线转换工具",
+                        "summary": "用于校验工具插件消费共享工作流解析库的依赖锁。",
+                        "category": "workflow-integration",
+                        "tags": ["workflow", "dsl"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["platform", "workflow-provider"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.11.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (cdir / "manifest.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "format": "aboard.plugin.v2",
+                        "id": "aboard.workflow.converter.sample",
+                        "version": "1.2.0",
+                        "publisher": "aboard",
+                        "source": "github.com/abworks-dev/aboard-plugins/plugins/workflow/sample-converter",
+                        "license": "Apache-2.0",
+                        "maxFrameBytes": 4194304,
+                        "permissions": {"network": False},
+                        "actions": [
+                            {
+                                "id": "dsl.sample",
+                                "label": "Sample",
+                                "scope": "workspace",
+                                "input": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+                                "output": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            sdks = plugin_ctl.validate_repo_independence(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+
+            # Dropping workflow-provider pin in go.mod while keeping it in build.sdks must fail closed.
+            (cdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/workflow/sample-converter\n\n"
+                "go 1.27.2\n\n"
+                "require github.com/abworks-dev/aboard-host/pluginsdk/v2 v2.11.0\n",
+                encoding="utf-8",
+            )
+            records = plugin_ctl.load_and_validate_plugins(root)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must pin locked workflow-provider SDK"):
+                plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+
+    def test_knowledge_provider_domain_v2110_ui_app_dual_domain_and_sdk_lock_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+
+            fake_kp_sdk = b"synthetic-knowledge-provider-sdk-bytes"
+            fake_wp_sdk = b"synthetic-workflow-provider-sdk-bytes"
+            (root / "sdk/pluginsdk-knowledgeprovider-v1.0.0.zip").write_bytes(fake_kp_sdk)
+            (root / "sdk/pluginsdk-workflowprovider-v1.0.0.zip").write_bytes(fake_wp_sdk)
+            lock_path = root / "sdk/sdk-locks.json"
+            lock_doc = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock_doc["sdks"]["knowledge-provider"] = {
+                "module": "github.com/abworks-dev/aboard-host/pluginsdk/knowledgeprovider",
+                "version": "v1.0.0",
+                "archive": "sdk/pluginsdk-knowledgeprovider-v1.0.0.zip",
+                "sha256": plugin_ctl.sha256_bytes(fake_kp_sdk),
+                "size": len(fake_kp_sdk),
+            }
+            lock_doc["sdks"]["workflow-provider"] = {
+                "module": "github.com/abworks-dev/aboard-host/pluginsdk/workflowprovider",
+                "version": "v1.0.0",
+                "archive": "sdk/pluginsdk-workflowprovider-v1.0.0.zip",
+                "sha256": plugin_ctl.sha256_bytes(fake_wp_sdk),
+                "size": len(fake_wp_sdk),
+            }
+            lock_path.write_text(plugin_ctl.format_json(lock_doc), encoding="utf-8")
+
+            pdir = root / "plugins/knowledge/provider-dual"
+            (pdir / "ui").mkdir(parents=True)
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-dual\n\n"
+                "go 1.27.2\n\n"
+                "require (\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/knowledgeprovider v1.0.0\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/v2 v2.11.0\n"
+                "\tgithub.com/abworks-dev/aboard-host/pluginsdk/workflowprovider v1.0.0\n"
+                ")\n",
+                encoding="utf-8",
+            )
+            (pdir / "README.md").write_text("# Dual Provider\n", encoding="utf-8")
+            (pdir / "CHANGELOG.md").write_text("# Changelog\n\n## [1.0.0] - 2026-12-30\n\n- 首发双域提供方。\n", encoding="utf-8")
+            (pdir / "ui/index.html").write_text("<main><h1>KB View</h1></main>\n", encoding="utf-8")
+            (pdir / "plugin.meta.json").write_text(
+                plugin_ctl.format_json(
+                    {
+                        "title": "示例双域知识库与工作流提供方",
+                        "summary": "校验 knowledge.provider、v2.11.0、uiApp 与双域组合守卫。",
+                        "category": "knowledge-capability",
+                        "tags": ["knowledge", "provider", "dual-domain"],
+                        "platforms": ["windows-amd64", "linux-amd64"],
+                        "build": {"entry": ".", "sdks": ["platform", "knowledge-provider", "workflow-provider"], "thirdPartyProxy": False},
+                        "compatibility": {"pluginFormat": "aboard.plugin.v2", "platformSdk": "v2.11.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            base_manifest = {
+                "format": "aboard.plugin.v2",
+                "id": "aboard.knowledge.provider.dual",
+                "version": "1.0.0",
+                "publisher": "aboard",
+                "source": "github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-dual",
+                "license": "Apache-2.0",
+                "maxFrameBytes": 4194304,
+                "permissions": {"network": True},
+                "domains": [
+                    {"id": "knowledge.provider", "label": "知识库提供方", "contract": "aboard.knowledge-provider/1"},
+                    {"id": "workflow.provider", "label": "工作流提供方", "contract": "aboard.workflow-provider/1"},
+                ],
+                "uiApp": {"title": "知识解析视图", "entry": "ui/index.html", "allowedActions": []},
+            }
+            manifest_path = pdir / "manifest.json"
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+
+            sdks = plugin_ctl.validate_repo_independence(root)
+            records = plugin_ctl.load_and_validate_plugins(root)
+            plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+            rec = next(r for r in records if r["id"] == "aboard.knowledge.provider.dual")
+            self.assertEqual(rec["compatibility"]["platformSdk"], "v2.11.0")
+            self.assertEqual(rec["contracts"], ["aboard.knowledge-provider/1", "aboard.workflow-provider/1"])
+
+            bad_scope = json.loads(json.dumps(base_manifest))
+            bad_scope["domains"][0]["scope"] = "workspace"
+            manifest_path.write_text(plugin_ctl.format_json(bad_scope), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "invalid domain entry"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            manifest_path.write_text(plugin_ctl.format_json(base_manifest), encoding="utf-8")
+            (pdir / "go.mod").write_text(
+                "module github.com/abworks-dev/aboard-plugins/plugins/knowledge/provider-dual\n\ngo 1.27.2\n",
+                encoding="utf-8",
+            )
+            records = plugin_ctl.load_and_validate_plugins(root)
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must pin locked workflow-provider SDK|must pin locked knowledge-provider SDK"):
+                plugin_ctl.validate_plugin_sdk_locks(records, sdks)
+
+    def test_upstream_watch_validation_positive_and_negative(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_synthetic_repo(root)
+            meta_path = root / "plugins/knowledge/source-txt/plugin.meta.json"
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta["upstreamWatch"] = {
+                "sourceUrl": "https://github.com/example/upstream-engine",
+                "upstreamLicense": "Apache-2.0",
+                "pinnedVersion": "v1.2.3",
+                "schedule": "weekly",
+                "apiSpecRef": "docs/openapi.yaml",
+            }
+            meta_path.write_text(plugin_ctl.format_json(meta), encoding="utf-8")
+
+            records = plugin_ctl.load_and_validate_plugins(root)
+            self.assertEqual(len(records), 1)
+            market_doc = plugin_ctl.generate_market_doc(records)
+            self.assertNotIn("upstreamWatch", market_doc["items"][0])
+
+            # Invalid schedule
+            bad = json.loads(json.dumps(meta))
+            bad["upstreamWatch"]["schedule"] = "hourly"
+            meta_path.write_text(plugin_ctl.format_json(bad), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "upstreamWatch.schedule"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Insecure http:// sourceUrl
+            bad = json.loads(json.dumps(meta))
+            bad["upstreamWatch"]["sourceUrl"] = "http://github.com/example/upstream-engine"
+            meta_path.write_text(plugin_ctl.format_json(bad), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "upstreamWatch.sourceUrl"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+            # Unknown key
+            bad = json.loads(json.dumps(meta))
+            bad["upstreamWatch"]["extraKey"] = "nope"
+            meta_path.write_text(plugin_ctl.format_json(bad), encoding="utf-8")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "unknown plugin.meta.json upstreamWatch keys"):
+                plugin_ctl.load_and_validate_plugins(root)
+
+    def test_skill_sync_guard_passes_and_detects_drift(self):
+        sdks = plugin_ctl.load_sdk_locks(plugin_ctl.REPO_ROOT)
+        plugin_ctl.validate_skill_sync(sdks, plugin_ctl.REPO_ROOT)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill_path = root / plugin_ctl.SKILL_DOC_REL
+            skill_path.parent.mkdir(parents=True, exist_ok=True)
+            skill_path.write_text(plugin_ctl.render_skill_doc(sdks), encoding="utf-8", newline="\n")
+            plugin_ctl.validate_skill_sync(sdks, root)
+
+            # Drift inside managed block must fail closed.
+            drifted = skill_path.read_text(encoding="utf-8").replace(sdks["platform"]["version"], "v2.0.0", 1)
+            # Ensure managed block specifically drifted
+            drifted = skill_path.read_text(encoding="utf-8").replace(sdks["platform"]["sha256"][:16], "0000000000000000")
+            skill_path.write_text(drifted, encoding="utf-8", newline="\n")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "drifted from sdk/sdk-locks.json"):
+                plugin_ctl.validate_skill_sync(sdks, root)
+
+            # Missing markers must fail closed.
+            skill_path.write_text("# Unmanaged skill doc\n", encoding="utf-8", newline="\n")
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "missing managed markers"):
+                plugin_ctl.validate_skill_sync(sdks, root)
+
+    def test_verify_custom_market_positive_and_negative(self):
+        go_bin = shutil.which("go")
+        self.assertIsNotNone(go_bin, "Go executable required for custom-market verification test")
+        logs_dir = plugin_ctl.REPO_ROOT / ".data/logs"
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".test-custom-market-", dir=logs_dir) as tmp:
+            work = Path(tmp)
+            priv_path = work / "priv.json"
+            pub_path = work / "pub.json"
+            other_priv = work / "other-priv.json"
+            other_pub = work / "other-pub.json"
+
+            env = plugin_ctl.isolated_go_env(work / "gocache", goproxy="off")
+            tool_dir = (plugin_ctl.REPO_ROOT / "tools/ledgersign").resolve()
+            plugin_ctl.run_cmd(
+                [go_bin, "run", "-mod=readonly", ".", "keygen", "-key-id", "acme-2026-v1", "-out-private", priv_path, "-out-public", pub_path],
+                tool_dir,
+                env,
+            )
+            plugin_ctl.run_cmd(
+                [go_bin, "run", "-mod=readonly", ".", "keygen", "-key-id", "other-2026-v1", "-out-private", other_priv, "-out-public", other_pub],
+                tool_dir,
+                env,
+            )
+            pub_b64 = json.loads(pub_path.read_text(encoding="utf-8"))["keys"][0]["publicKey"]
+            other_pub_b64 = json.loads(other_pub.read_text(encoding="utf-8"))["keys"][0]["publicKey"]
+
+            # 5-platform custom market matching Host wireCustomMarketDoc (incl. linux-arm64)
+            market_doc = {
+                "version": 2,
+                "kind": "plugins",
+                "items": [
+                    {
+                        "id": "acme.workflow.custom",
+                        "title": "Acme Custom Workflow",
+                        "version": "1.0.0",
+                        "format": "aboard.plugin.v2",
+                        "license": "Apache-2.0",
+                        "platforms": list(plugin_ctl.PLATFORMS),
+                        "archives": {
+                            plat: {
+                                "url": f"https://example.com/releases/acme.workflow.custom-1.0.0-{plat}.zip",
+                                "sha256": "a" * 64,
+                                "size": 1024,
+                            }
+                            for plat in plugin_ctl.PLATFORMS
+                        },
+                    }
+                ],
+            }
+            market_path = work / "market.json"
+            sig_path = work / "market.json.sig"
+            market_path.write_text(plugin_ctl.format_json(market_doc), encoding="utf-8", newline="\n")
+            plugin_ctl.run_cmd(
+                [go_bin, "run", "-mod=readonly", ".", "sign", "-domain", "custom-market", "-market", market_path, "-private-key-file", priv_path, "-out", sig_path],
+                tool_dir,
+                env,
+            )
+
+            info = plugin_ctl.verify_custom_market_signature(market_path, sig_path, pub_key_b64=pub_b64, go_bin=go_bin)
+            self.assertTrue(info["verified"])
+            self.assertEqual(info["itemCount"], 1)
+
+            # Wrong public key must fail.
+            with self.assertRaises(plugin_ctl.GuardError):
+                plugin_ctl.verify_custom_market_signature(market_path, sig_path, pub_key_b64=other_pub_b64, go_bin=go_bin)
+
+            # Tampered market.json must fail.
+            tampered_path = work / "tampered.json"
+            tampered_doc = json.loads(json.dumps(market_doc))
+            tampered_doc["items"][0]["version"] = "1.0.1"
+            tampered_path.write_text(plugin_ctl.format_json(tampered_doc), encoding="utf-8", newline="\n")
+            with self.assertRaises(plugin_ctl.GuardError):
+                plugin_ctl.verify_custom_market_signature(tampered_path, sig_path, pub_key_b64=pub_b64, go_bin=go_bin)
+
+            # Official namespace spoofing (aboard.*) must fail before signature verification.
+            spoof_doc = json.loads(json.dumps(market_doc))
+            spoof_doc["items"][0]["id"] = "aboard.spoofed.tool"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "reserved official namespace"):
+                plugin_ctl.validate_custom_market_document(plugin_ctl.format_json(spoof_doc).encode("utf-8"))
+
+            # Unknown item key (such as 'publisher', rejected by Host DisallowUnknownFields) must fail.
+            unknown_doc = json.loads(json.dumps(market_doc))
+            unknown_doc["items"][0]["publisher"] = "acme"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "unknown wireCustomMarketItem keys"):
+                plugin_ctl.validate_custom_market_document(plugin_ctl.format_json(unknown_doc).encode("utf-8"))
+
+            # Non-HTTPS URL must fail.
+            http_doc = json.loads(json.dumps(market_doc))
+            http_doc["items"][0]["archives"]["linux-arm64"]["url"] = "http://insecure.example/a.zip"
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "must use https://"):
+                plugin_ctl.validate_custom_market_document(plugin_ctl.format_json(http_doc).encode("utf-8"))
+
+    def test_scaffold_from_plugin_spec_and_dev_build_all_three_contracts(self):
+        from tools import workshop_scaffold
+
+        go_bin = shutil.which("go")
+        self.assertIsNotNone(go_bin, "Go executable required for scaffold --spec & dev-build E2E test")
+        host_plat = plugin_ctl._detect_host_platform()
+        logs_dir = plugin_ctl.REPO_ROOT / ".data/logs"
+        logs_dir.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory(prefix=".test-workshop-scaffold-", dir=logs_dir) as tmp:
+            work = Path(tmp)
+
+            # Negative clean-room & loopback guards
+            bad_spec = work / "bad-cleanroom.json"
+            bad_spec.write_text(
+                plugin_ctl.format_json(
+                    {
+                        "schemaVersion": "plugin-spec/1",
+                        "pluginIdentity": {"id": "acme.bad.tool", "publisher": "acme", "version": "1.0.0"},
+                        "contracts": {"domains": [], "actions": ["bad.run"]},
+                        "compliance": {"upstreamCodeCopied": True},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "upstreamCodeCopied"):
+                workshop_scaffold.load_and_validate_plugin_spec(bad_spec)
+
+            bad_mr = work / "bad-mr.json"
+            bad_mr.write_text(
+                plugin_ctl.format_json(
+                    {
+                        "schemaVersion": "plugin-spec/1",
+                        "pluginIdentity": {"id": "acme.bad.mr", "publisher": "acme", "version": "1.0.0"},
+                        "contracts": {"domains": [], "actions": ["mr.run"]},
+                        "securityEnvelope": {"managedRuntime": {"runtimeId": "acme.rt", "loopbackOnly": False}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(plugin_ctl.GuardError, "loopbackOnly"):
+                workshop_scaffold.load_and_validate_plugin_spec(bad_mr)
+
+            specs = [
+                (
+                    "tool",
+                    {
+                        "schemaVersion": "plugin-spec/1",
+                        "specId": "spec-tool-1",
+                        "pluginIdentity": {
+                            "id": "acme.workshop.echo",
+                            "publisher": "acme",
+                            "version": "1.0.0",
+                            "category": "business",
+                            "displayName": "Acme Echo Tool",
+                            "summary": "Clean-room tool scaffold test.",
+                            "license": "Apache-2.0",
+                        },
+                        "contracts": {
+                            "platformSdk": "v2.11.0",
+                            "domains": [],
+                            "actions": ["echo.run"],
+                            "hasUiApp": False,
+                        },
+                        "securityEnvelope": {
+                            "permissions": {"network": False, "storage": ["kv"]},
+                            "maxFrameBytes": 1048576,
+                        },
+                        "compliance": {"cleanRoomVerified": True, "upstreamCodeCopied": False},
+                    },
+                ),
+                (
+                    "workflow",
+                    {
+                        "schemaVersion": "plugin-spec/1",
+                        "specId": "spec-wf-1",
+                        "pluginIdentity": {
+                            "id": "acme.workflow.sample",
+                            "publisher": "acme",
+                            "version": "1.0.0",
+                            "category": "workflow-integration",
+                            "displayName": "Acme Workflow Adapter",
+                            "summary": "Clean-room workflow provider scaffold test.",
+                            "license": "Apache-2.0",
+                        },
+                        "contracts": {
+                            "platformSdk": "v2.11.0",
+                            "domains": [
+                                {"id": "workflow.provider", "contract": "aboard.workflow-provider/1", "scope": "workspace"}
+                            ],
+                            "actions": [],
+                            "hasUiApp": True,
+                            "uiAppSpec": {"title": "Acme Queue", "entry": "ui/index.html", "maxBytes": 65536, "allowForms": False, "allowedActions": []},
+                        },
+                        "securityEnvelope": {
+                            "permissions": {"network": True, "storage": []},
+                            "maxFrameBytes": 4194304,
+                            "secretFields": [{"key": "apiKey", "label": "API Key", "required": True}],
+                        },
+                        "compliance": {"cleanRoomVerified": True, "upstreamCodeCopied": False},
+                    },
+                ),
+                (
+                    "knowledge",
+                    {
+                        "schemaVersion": "plugin-spec/1",
+                        "specId": "spec-kp-1",
+                        "pluginIdentity": {
+                            "id": "acme.knowledge.sample",
+                            "publisher": "acme",
+                            "version": "1.0.0",
+                            "category": "knowledge-capability",
+                            "displayName": "Acme Knowledge Adapter",
+                            "summary": "Clean-room knowledge provider scaffold test.",
+                            "license": "Apache-2.0",
+                        },
+                        "contracts": {
+                            "platformSdk": "v2.11.0",
+                            "domains": [
+                                {"id": "knowledge.provider", "contract": "aboard.knowledge-provider/1", "scope": "workspace"}
+                            ],
+                            "actions": [],
+                            "hasUiApp": False,
+                        },
+                        "securityEnvelope": {
+                            "permissions": {"network": True, "storage": []},
+                            "maxFrameBytes": 4194304,
+                            "secretFields": [{"key": "apiKey", "label": "API Key", "required": True}],
+                        },
+                        "upstreamBaseline": {
+                            "sourceUrl": "https://github.com/example/kb-engine",
+                            "upstreamLicense": "Apache-2.0",
+                            "pinnedVersion": "v1.0.0",
+                            "watchEnabled": True,
+                            "watchSchedule": "weekly",
+                        },
+                        "compliance": {"cleanRoomVerified": True, "upstreamCodeCopied": False},
+                    },
+                ),
+            ]
+
+            tool_v1_zip: Path | None = None
+            tool_src_dir: Path | None = None
+            for name, spec_doc in specs:
+                spec_path = work / f"spec-{name}.json"
+                src_dir = work / f"src-{name}"
+                dist_dir = work / f"dist-{name}"
+                spec_path.write_text(plugin_ctl.format_json(spec_doc), encoding="utf-8", newline="\n")
+
+                stdout_buf = io.StringIO()
+                with redirect_stdout(stdout_buf):
+                    rc = plugin_ctl.main(["scaffold", "--spec", str(spec_path), "--out", str(src_dir)])
+                self.assertEqual(rc, 0, stdout_buf.getvalue())
+                self.assertTrue((src_dir / "manifest.json").is_file())
+                self.assertTrue((src_dir / "plugin.meta.json").is_file())
+                self.assertTrue((src_dir / "main_test.go").is_file())
+
+                stdout_buf = io.StringIO()
+                with redirect_stdout(stdout_buf):
+                    rc = plugin_ctl.main(["dev-build", "--dir", str(src_dir), "--platform", host_plat, "--out", str(dist_dir), "--go", go_bin])
+                self.assertEqual(rc, 0, stdout_buf.getvalue())
+                self.assertTrue((dist_dir / "permission-disclosure.json").is_file())
+                self.assertTrue((dist_dir / "build-manifest.json").is_file())
+                zips = list(dist_dir.glob("*.zip"))
+                self.assertEqual(len(zips), 1)
+                if name == "tool":
+                    tool_v1_zip = zips[0]
+                    tool_src_dir = src_dir
+
+            # Exercise dev-build --base diff emission on an escalated v1.1.0 tool build
+            self.assertIsNotNone(tool_v1_zip)
+            self.assertIsNotNone(tool_src_dir)
+            mpath = tool_src_dir / "manifest.json"
+            m = json.loads(mpath.read_text(encoding="utf-8"))
+            m["version"] = "1.1.0"
+            m["permissions"]["network"] = True
+            mpath.write_text(plugin_ctl.format_json(m), encoding="utf-8", newline="\n")
+            dist_v2 = work / "dist-tool-v2"
+            stdout_buf = io.StringIO()
+            with redirect_stdout(stdout_buf):
+                rc = plugin_ctl.main(
+                    [
+                        "dev-build",
+                        "--dir",
+                        str(tool_src_dir),
+                        "--platform",
+                        host_plat,
+                        "--out",
+                        str(dist_v2),
+                        "--base",
+                        str(tool_v1_zip),
+                        "--go",
+                        go_bin,
+                    ]
+                )
+            self.assertEqual(rc, 0, stdout_buf.getvalue())
+            diff_doc = json.loads((dist_v2 / "permission-diff.json").read_text(encoding="utf-8"))
+            self.assertEqual(diff_doc["riskDelta"], "elevated")
+            self.assertTrue(diff_doc["permissionEscalated"])
+            self.assertTrue((dist_v2 / "permission-diff.md").is_file())
 
 
 if __name__ == "__main__":

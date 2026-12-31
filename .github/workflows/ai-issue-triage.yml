@@ -1,0 +1,80 @@
+name: ai-issue-triage
+
+on:
+  issues:
+    types:
+      - opened
+      - labeled
+
+concurrency:
+  group: ai-issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  sanitize-and-triage:
+    name: Sanitize Untrusted Issue, Triage & Guarded Draft PR (Human Review Required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository default branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Sanitize untrusted Issue payload strictly from GITHUB_EVENT_PATH (no shell interpolation)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -c '
+          import json, os
+          from pathlib import Path
+          ev = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          issue = ev.get("issue") or {}
+          payload = {
+              "number": issue.get("number", 0),
+              "title": issue.get("title", ""),
+              "body": issue.get("body") or "",
+              "authorAssociation": issue.get("author_association") or "NONE",
+              "labels": issue.get("labels") or [],
+              "comments": [],
+          }
+          Path(".triage-raw-issue.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+          '
+          python3 -B tools/ai_triage_guard.py sanitize-issue \
+            --input .triage-raw-issue.json \
+            --output delivery/triage/sanitized-issue.json
+          rm -f .triage-raw-issue.json
+
+      - name: Upload sanitized triage summary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue-triage-${{ github.event.issue.number }}
+          path: delivery/triage/sanitized-issue.json
+          retention-days: 14
+
+      - name: Enforce maintainer ai-fix-approved gate, 2-round stop-loss & protected-path write lock
+        if: contains(github.event.issue.labels.*.name, 'ai-fix-approved')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          PRIOR_ROUNDS="$(gh pr list --state all --search "head:ai-fix/issue-${ISSUE_NUMBER}" --json number --jq 'length' 2>/dev/null || echo 0)"
+          python3 -B tools/ai_triage_guard.py check-gate \
+            --sanitized-issue delivery/triage/sanitized-issue.json \
+            --prior-rounds "$PRIOR_ROUNDS" \
+            --output delivery/triage/gate-decision.json
+          python3 -B tools/ai_triage_guard.py check-protected-paths --staged
+          echo "Maintainer gate passed (draft PR only; human review and merge required)." >> "$GITHUB_STEP_SUMMARY"

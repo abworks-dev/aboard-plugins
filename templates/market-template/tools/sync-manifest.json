@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aboard.market-template-sync/1",
+  "platformSdk": "v2.12.0",
+  "syncedFiles": {
+    "LICENSE": "ee54f26e86fe6e9659ed5f5ee2e20dee75232d7539252aa6fe4cea45036d6226",
+    "tools/inspect_plugin_permissions.py": "0a81e431d45b3a9a6657aa39d4cd72dd660cae192c6cd142dac58a1dc35480f2",
+    "tools/upstream_watch.py": "10bf757853b01e491c79986f50dab25876cb4a2515f344a67098594463f5ee23",
+    "tools/ai_triage_guard.py": "bb015d87d769ffddb684a6b289b91579231f02c1dc90bb5d894824427b3e5b0c",
+    "tools/ledgersign/go.mod": "faf3cd7c1f11d99221b1ad4e2bbd55a5d4e37f4ea797e3a369d91ab7a842ebc8",
+    "tools/ledgersign/main.go": "4c6e88ec5d71093031af5b00916adb0c6663dd3f580a758d7ace8f4424c3a0da",
+    "sdk/sdk-locks.json": "0dfc376d2063e85cf733c5bae9381f2c41ec912249b793cd68b900d21bdc536f"
+  }
+}

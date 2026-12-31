@@ -1,0 +1,176 @@
+name: release-custom-market
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'plugins/**'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Immutable release tag (e.g. v1.0.0; defaults to UTC timestamp tag if omitted)'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: release-custom-market-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  sign-and-publish-custom-market:
+    name: Reproducible 5-Platform Build, Ed25519 Sign, SLSA L3 Attest & Release
+    runs-on: ubuntu-latest
+    environment: custom-market-release
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Resolve and validate immutable release tag
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          TAG="$(printf '%s' "${INPUT_TAG:-}" | tr -d '[:space:]')"
+          if [ -z "$TAG" ]; then
+            TAG="release-$(date -u +%Y%m%d-%H%M%S)"
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'; then
+            echo "ERROR: invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "ERROR: release $TAG already exists; immutable release policy forbids overwriting." >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "ERROR: git tag $TAG already exists; immutable release policy forbids overwriting." >&2
+            exit 1
+          fi
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Run static anti-spoof guards and tools/ledgersign unit checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py check-plugins
+          GOPROXY=off go -C tools/ledgersign test -count=1 ./...
+
+      - name: Dual-cache 5-platform reproducible build and generate market.json v2
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
+          REPO_FULL_NAME: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py build-plugins \
+            --all \
+            --platforms all \
+            --dual-cache \
+            --out delivery/publish \
+            --fetch-locked-sdks \
+            --release-base-url "https://github.com/${REPO_FULL_NAME}/releases/download/${RELEASE_TAG}" \
+            --write-market market.json
+
+      - name: Sign market.json (ABOARD-CUSTOM-MARKET/v1) and immediately shred key
+        shell: bash
+        env:
+          ABOARD_CUSTOM_MARKET_SIGNING_KEY: ${{ secrets.ABOARD_CUSTOM_MARKET_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [ -z "${ABOARD_CUSTOM_MARKET_SIGNING_KEY:-}" ]; then
+            echo "ERROR: ABOARD_CUSTOM_MARKET_SIGNING_KEY secret is not configured in environment custom-market-release" >&2
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/custom-market.ed25519.key"
+          trap 'shred -u "$KEY_FILE" 2>/dev/null || rm -f "$KEY_FILE"' EXIT
+          umask 077
+          printf '%s\n' "$ABOARD_CUSTOM_MARKET_SIGNING_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          GOPROXY=off go -C tools/ledgersign run -mod=readonly . sign \
+            -domain custom-market \
+            -market "$GITHUB_WORKSPACE/market.json" \
+            -private-key-file "$KEY_FILE" \
+            -out "$GITHUB_WORKSPACE/market.json.sig"
+          shred -u "$KEY_FILE" 2>/dev/null || rm -f "$KEY_FILE"
+
+      - name: Verify signed custom market.json against repository public-key.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/custom_market_ctl.py verify-market \
+            --market market.json \
+            --sig market.json.sig \
+            --keys public-key.json
+          cp market.json delivery/publish/market.json
+          cp market.json.sig delivery/publish/market.json.sig
+          cp public-key.json delivery/publish/public-key.json
+          cp LICENSE delivery/publish/LICENSE
+
+      - name: Generate SLSA Build Level 3 provenance attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            delivery/publish/*.zip
+            delivery/publish/SHA256SUMS
+            delivery/publish/market.json
+            delivery/publish/market.json.sig
+
+      - name: Commit signed catalog, push immutable tag, and publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.plan.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market.json market.json.sig
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): sign custom market catalog for $TAG [skip ci]"
+            git push origin HEAD:main
+          fi
+          git tag -a "$TAG" -m "Custom Aboard Plugin Market $TAG"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" \
+            delivery/publish/*.zip \
+            delivery/publish/SHA256SUMS \
+            delivery/publish/market.json \
+            delivery/publish/market.json.sig \
+            delivery/publish/public-key.json \
+            delivery/publish/LICENSE \
+            --title "Custom Plugin Market $TAG" \
+            --generate-notes
+
+      - name: Guarantee temporary signing key cleanup
+        if: always()
+        shell: bash
+        run: |
+          KEY_FILE="$RUNNER_TEMP/custom-market.ed25519.key"
+          if [ -f "$KEY_FILE" ]; then
+            shred -u "$KEY_FILE" 2>/dev/null || rm -f "$KEY_FILE"
+          fi
